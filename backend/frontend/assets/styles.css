@@ -35,15 +35,56 @@ body {
 
 /* Light theme text colors */
 h1, h2, h3, h4, h5, h6 {
-  color: #2c3e50;
+  color: #1a202c;
+  font-weight: 600;
 }
 
 p, div, span {
-  color: #2c3e50;
+  color: #2d3748;
 }
 
 strong {
-  color: #2c3e50;
+  color: #1a202c;
+  font-weight: 700;
+}
+
+/* Light mode specific improvements */
+body {
+  color: #2d3748;
+}
+
+.main-content,
+.dashboard,
+.content-area {
+  color: #2d3748;
+}
+
+.card h1,
+.card h2,
+.card h3,
+.card h4,
+.card h5,
+.card h6 {
+  color: #1a202c;
+}
+
+.card p,
+.card span,
+.card div {
+  color: #4a5568;
+}
+
+.metric-value,
+.metric-label {
+  color: #2d3748;
+}
+
+.table th {
+  color: #1a202c;
+}
+
+.table td {
+  color: #4a5568;
 }
 
 .app-container {
@@ -558,58 +599,560 @@ canvas {
 
 /* Dark Theme Support */
 .dark-theme {
-  --card: #2c3e50;
-  --muted: #bdc3c7;
-  --bg1: #34495e;
-  --bg2: #2c3e50;
+  --card: #1a1d29;
+  --muted: #a0a8b8;
+  --bg1: #0f1419;
+  --bg2: #1a1d29;
+  --text-primary: #ffffff;
+  --text-secondary: #cbd5e0;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --hover-bg: rgba(255, 255, 255, 0.05);
+  --gradient-primary: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  --gradient-success: linear-gradient(135deg, #065f46 0%, #047857 100%);
+  --gradient-danger: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+  --gradient-warning: linear-gradient(135deg, #92400e 0%, #f59e0b 100%);
+  --gradient-info: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
 }
 
 .dark-theme body {
   background: linear-gradient(135deg, var(--bg1), var(--bg2));
-  color: #ecf0f1;
+  color: var(--text-primary);
+}
+
+.dark-theme .sidebar {
+  background: rgba(15, 20, 25, 0.98);
+  border-right: 1px solid var(--border-color);
 }
 
 .dark-theme .header {
-  background: rgba(44, 62, 80, 0.95);
-  color: #ecf0f1;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(26, 29, 41, 0.95);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-color);
+  backdrop-filter: blur(20px);
 }
 
 .dark-theme .header h2 {
-  color: #ecf0f1;
+  color: var(--text-primary);
 }
 
 .dark-theme .card {
   background: var(--card);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #ecf0f1;
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  backdrop-filter: blur(10px);
+}
+
+.dark-theme .card:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
 }
 
 .dark-theme .card h3,
 .dark-theme .card h4 {
-  color: #ecf0f1;
+  color: var(--text-primary);
+}
+
+.dark-theme .card p,
+.dark-theme .card span,
+.dark-theme .card div {
+  color: var(--text-secondary);
+}
+
+.dark-theme .metric-card {
+  background: var(--card);
+  border: 1px solid var(--border-color);
+}
+
+.dark-theme .metric-card:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-3px);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+}
+
+.dark-theme .metric-value {
+  color: var(--text-primary);
+}
+
+.dark-theme .metric-label {
+  color: var(--text-secondary);
 }
 
 .dark-theme .form-grid input,
 .dark-theme .form-grid select,
 .dark-theme .filter-controls select {
-  background: #34495e;
-  border-color: #4a5f7a;
-  color: #ecf0f1;
+  background: rgba(26, 29, 41, 0.8);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
 }
 
 .dark-theme .form-grid input:focus,
 .dark-theme .form-grid select:focus,
 .dark-theme .filter-controls select:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  background: rgba(26, 29, 41, 1);
+}
+
+.dark-theme .form-grid input::placeholder {
+  color: var(--text-secondary);
 }
 
 .dark-theme .icon-btn {
-  color: #bdc3c7;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
 }
 
 .dark-theme .icon-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ecf0f1;
+  background: var(--hover-bg);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.dark-theme .nav-item {
+  color: var(--text-secondary);
+}
+
+.dark-theme .nav-item:hover {
+  background: var(--hover-bg);
+  color: var(--text-primary);
+}
+
+.dark-theme .nav-item.active {
+  background: rgba(59, 130, 246, 0.2);
+  color: #3b82f6;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.dark-theme .nav-item.active::before {
+  background: #3b82f6;
+}
+
+.dark-theme .table {
+  background: var(--card);
+  border: 1px solid var(--border-color);
+}
+
+.dark-theme .table th {
+  background: rgba(26, 29, 41, 0.6);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.dark-theme .table td {
+  color: var(--text-secondary);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.dark-theme .table tr:hover {
+  background: var(--hover-bg);
+}
+
+.dark-theme .status-badge {
+  background: rgba(26, 29, 41, 0.8);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.dark-theme .status-badge.status-service {
+  background: rgba(5, 150, 105, 0.2);
+  border-color: rgba(5, 150, 105, 0.4);
+  color: #10b981;
+}
+
+.dark-theme .status-badge.status-standby {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #f59e0b;
+}
+
+.dark-theme .status-badge.status-maintenance {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #ef4444;
+}
+
+.dark-theme .chart-container {
+  background: var(--card);
+  border: 1px solid var(--border-color);
+}
+
+.dark-theme .progress-bar {
+  background: rgba(26, 29, 41, 0.6);
+  border: 1px solid var(--border-color);
+}
+
+.dark-theme .progress-fill {
+  background: var(--gradient-primary);
+}
+
+.dark-theme .alert {
+  background: rgba(26, 29, 41, 0.9);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.dark-theme .alert.alert-success {
+  background: rgba(5, 150, 105, 0.1);
+  border-color: rgba(5, 150, 105, 0.3);
+  color: #10b981;
+}
+
+.dark-theme .alert.alert-warning {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #f59e0b;
+}
+
+.dark-theme .alert.alert-danger {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+}
+
+.dark-theme .btn {
+  background: rgba(26, 29, 41, 0.8);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.dark-theme .btn:hover {
+  background: rgba(26, 29, 41, 1);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.dark-theme .btn.btn-primary {
+  background: var(--gradient-primary);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: white;
+}
+
+.dark-theme .btn.btn-primary:hover {
+  background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+}
+
+/* Dark Mode Text Color Fixes */
+.dark-theme h1,
+.dark-theme h2,
+.dark-theme h3,
+.dark-theme h4,
+.dark-theme h5,
+.dark-theme h6 {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme p,
+.dark-theme span,
+.dark-theme div,
+.dark-theme td,
+.dark-theme th,
+.dark-theme label {
+  color: var(--text-secondary) !important;
+}
+
+.dark-theme strong,
+.dark-theme b {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme .metric-value,
+.dark-theme .metric-label,
+.dark-theme .card-title,
+.dark-theme .section-title {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme .card-subtitle,
+.dark-theme .card-description {
+  color: var(--text-secondary) !important;
+}
+
+.dark-theme .train-id,
+.dark-theme .station-name,
+.dark-theme .depot-name {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme .train-status,
+.dark-theme .performance-score {
+  color: var(--text-secondary) !important;
+}
+
+.dark-theme .time,
+.dark-theme .date,
+.dark-theme .eta {
+  color: var(--text-secondary) !important;
+}
+
+.dark-theme .passenger-count,
+.dark-theme .speed-value,
+.dark-theme .delay-value {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme .alert-message,
+.dark-theme .notification-text {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme .filter-label,
+.dark-theme .search-label {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme .legend-text,
+.dark-theme .axis-label {
+  color: var(--text-secondary) !important;
+}
+
+.dark-theme .data-point,
+.dark-theme .chart-label {
+  color: var(--text-primary) !important;
+}
+
+/* Override any remaining black text */
+.dark-theme * {
+  color: inherit;
+}
+
+.dark-theme *:not(.card):not(.header):not(.sidebar) {
+  color: var(--text-secondary);
+}
+
+.dark-theme h1:not(.card h1),
+.dark-theme h2:not(.card h2),
+.dark-theme h3:not(.card h3),
+.dark-theme h4:not(.card h4),
+.dark-theme h5:not(.card h5),
+.dark-theme h6:not(.card h6) {
+  color: var(--text-primary) !important;
+}
+
+/* Dashboard Specific Text Fixes */
+.dark-theme .main-content,
+.dark-theme .dashboard,
+.dark-theme .dashboard-section,
+.dark-theme .content-area {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme .main-content h1,
+.dark-theme .main-content h2,
+.dark-theme .main-content h3,
+.dark-theme .main-content h4,
+.dark-theme .main-content h5,
+.dark-theme .main-content h6,
+.dark-theme .dashboard h1,
+.dark-theme .dashboard h2,
+.dark-theme .dashboard h3,
+.dark-theme .dashboard h4,
+.dark-theme .dashboard h5,
+.dark-theme .dashboard h6 {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme .main-content p,
+.dark-theme .main-content span,
+.dark-theme .main-content div,
+.dark-theme .dashboard p,
+.dark-theme .dashboard span,
+.dark-theme .dashboard div,
+.dark-theme .dashboard-section p,
+.dark-theme .dashboard-section span,
+.dark-theme .dashboard-section div {
+  color: var(--text-secondary) !important;
+}
+
+/* Section Content Fixes */
+.dark-theme .section,
+.dark-theme .panel,
+.dark-theme .widget,
+.dark-theme .module {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme .section h1,
+.dark-theme .section h2,
+.dark-theme .section h3,
+.dark-theme .section h4,
+.dark-theme .section h5,
+.dark-theme .section h6,
+.dark-theme .panel h1,
+.dark-theme .panel h2,
+.dark-theme .panel h3,
+.dark-theme .panel h4,
+.dark-theme .panel h5,
+.dark-theme .panel h6 {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme .section p,
+.dark-theme .section span,
+.dark-theme .section div,
+.dark-theme .panel p,
+.dark-theme .panel span,
+.dark-theme .panel div,
+.dark-theme .widget p,
+.dark-theme .widget span,
+.dark-theme .widget div {
+  color: var(--text-secondary) !important;
+}
+
+/* Specific Dashboard Elements */
+.dark-theme .metrics-grid,
+.dark-theme .fleet-grid,
+.dark-theme .maintenance-grid,
+.dark-theme .analytics-grid {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme .metrics-grid h1,
+.dark-theme .metrics-grid h2,
+.dark-theme .metrics-grid h3,
+.dark-theme .fleet-grid h1,
+.dark-theme .fleet-grid h2,
+.dark-theme .fleet-grid h3,
+.dark-theme .maintenance-grid h1,
+.dark-theme .maintenance-grid h2,
+.dark-theme .maintenance-grid h3,
+.dark-theme .analytics-grid h1,
+.dark-theme .analytics-grid h2,
+.dark-theme .analytics-grid h3 {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme .metrics-grid p,
+.dark-theme .metrics-grid span,
+.dark-theme .metrics-grid div,
+.dark-theme .fleet-grid p,
+.dark-theme .fleet-grid span,
+.dark-theme .fleet-grid div,
+.dark-theme .maintenance-grid p,
+.dark-theme .maintenance-grid span,
+.dark-theme .maintenance-grid div,
+.dark-theme .analytics-grid p,
+.dark-theme .analytics-grid span,
+.dark-theme .analytics-grid div {
+  color: var(--text-secondary) !important;
+}
+
+/* Force all text elements in dark mode */
+.dark-theme body * {
+  color: var(--text-secondary) !important;
+}
+
+.dark-theme body h1,
+.dark-theme body h2,
+.dark-theme body h3,
+.dark-theme body h4,
+.dark-theme body h5,
+.dark-theme body h6,
+.dark-theme body .title,
+.dark-theme body .heading {
+  color: var(--text-primary) !important;
+}
+
+.dark-theme body strong,
+.dark-theme body b,
+.dark-theme body .bold,
+.dark-theme body .highlight {
+  color: var(--text-primary) !important;
+}
+
+/* Override any inline styles or other color declarations */
+.dark-theme *[style*="color"] {
+  color: var(--text-secondary) !important;
+}
+
+.dark-theme h1[style*="color"],
+.dark-theme h2[style*="color"],
+.dark-theme h3[style*="color"],
+.dark-theme h4[style*="color"],
+.dark-theme h5[style*="color"],
+.dark-theme h6[style*="color"] {
+  color: var(--text-primary) !important;
+}
+
+/* Light Mode Text Improvements */
+body:not(.dark-theme) h1,
+body:not(.dark-theme) h2,
+body:not(.dark-theme) h3,
+body:not(.dark-theme) h4,
+body:not(.dark-theme) h5,
+body:not(.dark-theme) h6 {
+  color: #1a202c !important;
+  font-weight: 600;
+}
+
+body:not(.dark-theme) p,
+body:not(.dark-theme) span,
+body:not(.dark-theme) div,
+body:not(.dark-theme) td,
+body:not(.dark-theme) th {
+  color: #2d3748 !important;
+}
+
+body:not(.dark-theme) strong,
+body:not(.dark-theme) b {
+  color: #1a202c !important;
+  font-weight: 700;
+}
+
+body:not(.dark-theme) .card h1,
+body:not(.dark-theme) .card h2,
+body:not(.dark-theme) .card h3,
+body:not(.dark-theme) .card h4,
+body:not(.dark-theme) .card h5,
+body:not(.dark-theme) .card h6 {
+  color: #1a202c !important;
+}
+
+body:not(.dark-theme) .card p,
+body:not(.dark-theme) .card span,
+body:not(.dark-theme) .card div {
+  color: #4a5568 !important;
+}
+
+/* Dark Mode Text Improvements */
+.dark-theme h1,
+.dark-theme h2,
+.dark-theme h3,
+.dark-theme h4,
+.dark-theme h5,
+.dark-theme h6 {
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+.dark-theme p,
+.dark-theme span,
+.dark-theme div,
+.dark-theme td,
+.dark-theme th {
+  color: #cbd5e0 !important;
+}
+
+.dark-theme strong,
+.dark-theme b {
+  color: #ffffff !important;
+  font-weight: 700;
+}
+
+.dark-theme .card h1,
+.dark-theme .card h2,
+.dark-theme .card h3,
+.dark-theme .card h4,
+.dark-theme .card h5,
+.dark-theme .card h6 {
+  color: #ffffff !important;
+}
+
+.dark-theme .card p,
+.dark-theme .card span,
+.dark-theme .card div {
+  color: #cbd5e0 !important;
 }
