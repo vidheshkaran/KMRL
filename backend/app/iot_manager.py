@@ -442,3 +442,4 @@ class IoTSensorManager:
         
         return trend_analysis
 
+

@@ -375,3 +375,4 @@ class EnergyConsumptionOptimizer:
             'efficiency_score': avg_passengers / max(avg_distance, 1)
         }
 
+

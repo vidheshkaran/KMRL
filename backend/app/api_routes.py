@@ -2833,7 +2833,7 @@ async def analyze_timetable():
 async def get_ml_performance():
     """Get ML model performance metrics"""
     try:
-        from app.branding_ml_predictor import AdvertisementMLPredictor
+        from branding_ml_predictor import AdvertisementMLPredictor
         
         predictor = AdvertisementMLPredictor()
         if predictor.load_data():
@@ -2854,7 +2854,7 @@ async def get_ml_performance():
 async def get_campaign_insights():
     """Get campaign insights and analytics"""
     try:
-        from app.branding_ml_predictor import AdvertisementMLPredictor
+        from branding_ml_predictor import AdvertisementMLPredictor
         
         predictor = AdvertisementMLPredictor()
         if predictor.load_data():
@@ -2873,7 +2873,7 @@ async def get_campaign_insights():
 async def predict_campaign_performance(campaign_data: dict):
     """Predict campaign performance using ML models"""
     try:
-        from app.branding_ml_predictor import AdvertisementMLPredictor
+        from branding_ml_predictor import AdvertisementMLPredictor
         
         predictor = AdvertisementMLPredictor()
         if predictor.load_data():
@@ -2902,7 +2902,7 @@ async def predict_campaign_performance(campaign_data: dict):
 async def get_campaign_data():
     """Get all campaign data for analysis"""
     try:
-        from app.branding_ml_predictor import AdvertisementMLPredictor
+        from branding_ml_predictor import AdvertisementMLPredictor
         
         predictor = AdvertisementMLPredictor()
         if predictor.load_data():
@@ -2922,7 +2922,7 @@ async def get_campaign_data():
 async def get_campaign_categories():
     """Get unique categories and subcategories for dropdowns"""
     try:
-        from app.branding_ml_predictor import AdvertisementMLPredictor
+        from branding_ml_predictor import AdvertisementMLPredictor
         
         predictor = AdvertisementMLPredictor()
         if predictor.load_data():

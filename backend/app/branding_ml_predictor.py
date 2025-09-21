@@ -254,9 +254,9 @@ class AdvertisementMLPredictor:
             roi_rmse = np.sqrt(mean_squared_error(y_roi, roi_pred))
             
             return {
-                'revenue': {'r2': revenue_r2, 'rmse': revenue_rmse},
-                'engagement': {'r2': engagement_r2, 'rmse': engagement_rmse},
-                'roi': {'r2': roi_r2, 'rmse': roi_rmse}
+                'revenue': {'r2': float(revenue_r2), 'rmse': float(revenue_rmse)},
+                'engagement': {'r2': float(engagement_r2), 'rmse': float(engagement_rmse)},
+                'roi': {'r2': float(roi_r2), 'rmse': float(roi_rmse)}
             }
             
         except Exception as e:
@@ -269,23 +269,33 @@ class AdvertisementMLPredictor:
             return {}
         
         try:
-            total_revenue = self.data['revenue_generated'].sum()
-            total_investment = self.data['investment'].sum()
-            avg_roi = self.data['roi'].mean()
-            total_campaigns = len(self.data)
+            # Convert numpy types to Python native types for JSON serialization
+            total_revenue = float(self.data['revenue_generated'].sum())
+            total_investment = float(self.data['investment'].sum())
+            avg_roi = float(self.data['roi'].mean())
+            total_campaigns = int(len(self.data))
             
             # Top performer
-            top_performer_idx = self.data['roi'].idxmax()
+            top_performer_idx = int(self.data['roi'].idxmax())
             top_performer = self.data.loc[top_performer_idx]
             
-            # Category analysis
-            category_revenue = self.data.groupby('category')['revenue_generated'].sum().to_dict()
-            category_roi = self.data.groupby('category')['roi'].mean().to_dict()
+            # Category analysis - convert numpy types to native types
+            category_revenue = {k: float(v) for k, v in self.data.groupby('category')['revenue_generated'].sum().to_dict().items()}
+            category_roi = {k: float(v) for k, v in self.data.groupby('category')['roi'].mean().to_dict().items()}
             
-            # Top campaigns by ROI
-            top_campaigns = self.data.nlargest(10, 'roi')[
+            # Top campaigns by ROI - convert numpy types
+            top_campaigns_data = self.data.nlargest(10, 'roi')[
                 ['advertiser', 'category', 'revenue_generated', 'roi', 'engagement_rate']
-            ].to_dict('records')
+            ]
+            top_campaigns = []
+            for _, row in top_campaigns_data.iterrows():
+                top_campaigns.append({
+                    'advertiser': str(row['advertiser']),
+                    'category': str(row['category']),
+                    'revenue_generated': float(row['revenue_generated']),
+                    'roi': float(row['roi']),
+                    'engagement_rate': float(row['engagement_rate'])
+                })
             
             return {
                 'total_revenue': total_revenue,
@@ -293,8 +303,8 @@ class AdvertisementMLPredictor:
                 'avg_roi': avg_roi,
                 'total_campaigns': total_campaigns,
                 'top_performer': {
-                    'advertiser': top_performer['advertiser'],
-                    'roi': top_performer['roi']
+                    'advertiser': str(top_performer['advertiser']),
+                    'roi': float(top_performer['roi'])
                 },
                 'category_revenue': category_revenue,
                 'category_roi': category_roi,

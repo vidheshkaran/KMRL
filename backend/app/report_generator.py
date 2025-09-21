@@ -493,3 +493,4 @@ class ReportGenerator:
         
         return all_reports
 
+

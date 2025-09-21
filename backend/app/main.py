@@ -51,6 +51,9 @@ async def read_root():
     return FileResponse(os.path.join(frontend_path, "index.html"))
 
 # Data loading functions
+import sys
+import os
+sys.path.append(os.path.dirname(__file__))
 from data_loader import load_comprehensive_datasets, load_stations_data, load_trains_data
 from optimization_classes import MultiObjectiveOptimizer, PredictiveMaintenanceModel
 from station_manager import SmartStationManager
@@ -140,4 +143,4 @@ register_routes(app)
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8002)
+    uvicorn.run(app, host="127.0.0.1", port=8003)

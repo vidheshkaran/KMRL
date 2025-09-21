@@ -348,3 +348,4 @@ class FleetPerformanceAnalytics:
         df = pd.DataFrame(export_data)
         return df, insights
 
+

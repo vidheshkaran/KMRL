@@ -29,13 +29,14 @@ if %errorlevel% neq 0 (
 
 REM Start the backend
 echo 🚀 Starting backend server...
-echo 📍 Backend will be available at: http://localhost:8000
-echo 📚 API Documentation: http://localhost:8000/docs
-echo 🌐 Frontend Example: http://localhost:8000/frontend_example.html
+echo 📍 Backend will be available at: http://localhost:8003
+echo 📚 API Documentation: http://localhost:8003/docs
+echo 🌐 Frontend Example: http://localhost:8003/frontend_example.html
 echo.
 echo Press Ctrl+C to stop the server
 echo ================================================
 
 REM Start with reload for development
-uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+uvicorn main:app --host 127.0.0.1 --port 8003 --reload
+
 

@@ -275,3 +275,4 @@ class AITimetableOptimizer:
         """Generate optimized timetable for trainsets"""
         return self.optimize_timetable(trainsets_df)
 
+

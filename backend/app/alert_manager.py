@@ -180,3 +180,4 @@ class AlertManager:
         """Clear all alerts"""
         self.alerts = []
 
+
