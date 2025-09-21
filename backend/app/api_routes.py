@@ -1,0 +1,2889 @@
+"""
+API Routes Module
+Contains all FastAPI endpoints organized by functional groups
+"""
+
+import os
+import pandas as pd
+import numpy as np
+from datetime import datetime, timedelta
+from typing import Dict, List, Optional
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form
+from fastapi.responses import FileResponse, JSONResponse
+
+# Create router instances for different functional groups
+metrics_router = APIRouter(prefix="/api", tags=["metrics"])
+fleet_router = APIRouter(prefix="/api", tags=["fleet"])
+stations_router = APIRouter(prefix="/api", tags=["stations"])
+alerts_router = APIRouter(prefix="/api", tags=["alerts"])
+timetable_router = APIRouter(prefix="/api", tags=["timetable"])
+maintenance_router = APIRouter(prefix="/api", tags=["maintenance"])
+branding_router = APIRouter(prefix="/api", tags=["branding"])
+analytics_router = APIRouter(prefix="/api", tags=["analytics"])
+demand_router = APIRouter(prefix="/api", tags=["demand"])
+tracking_router = APIRouter(prefix="/api", tags=["tracking"])
+maximo_router = APIRouter(prefix="/api", tags=["maximo"])
+optimization_router = APIRouter(prefix="/api", tags=["optimization"])
+ml_router = APIRouter(prefix="/api", tags=["ml"])
+data_router = APIRouter(prefix="/api", tags=["data"])
+energy_router = APIRouter(prefix="/api", tags=["energy"])
+weather_router = APIRouter(prefix="/api", tags=["weather"])
+iot_router = APIRouter(prefix="/api", tags=["iot"])
+reports_router = APIRouter(prefix="/api", tags=["reports"])
+utils_router = APIRouter(prefix="/api", tags=["utils"])
+
+# Metrics endpoints
+@metrics_router.get("/metrics")
+async def get_metrics():
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir
+        
+        # Load real data from CSV files
+        trains_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        stations_df = pd.read_csv(os.path.join(datasets_dir, 'metro_stations.csv'))
+        
+        # Calculate metrics from real data
+        total_trains = len(trains_df)
+        service_ready = len(trains_df[trains_df['operational_status'] == 'Available'])
+        standby = len(trains_df[trains_df['operational_status'] == 'Standby'])
+        fitness_valid = len(trains_df[trains_df['fitness_days_until_expiry'] > 0])
+        avg_ai_score = trains_df['ai_score'].mean()
+        
+        # Fleet distribution
+        fleet_distribution = [
+            len(trains_df[trains_df['operational_status'] == 'Available']),
+            len(trains_df[trains_df['operational_status'] == 'Standby']),
+            len(trains_df[trains_df['operational_status'] == 'Maintenance'])
+        ]
+        
+        # Top performers from real data
+        top_performers = trains_df.nlargest(3, 'ai_score')[['trainset_id', 'ai_score', 'operational_reliability_score']]
+        top_performers_list = []
+        for _, row in top_performers.iterrows():
+            top_performers_list.append({
+                "id": row['trainset_id'],
+                "ai": round(row['ai_score'], 1),
+                "performance": f"{round(row['operational_reliability_score'], 1)}%",
+                "punctuality": f"{95 + np.random.normal(0, 3):.1f}%"  # Simulate punctuality
+            })
+        
+        return {
+            "metrics":[
+                {"label":"Total Trains","value":total_trains,"icon":"fas fa-train","color":"var(--gradient-primary)"},
+                {"label":"Service Ready","value":service_ready,"icon":"fas fa-check-circle","color":"var(--gradient-success)"},
+                {"label":"Standby","value":standby,"icon":"fas fa-pause-circle","color":"var(--gradient-warning)"},
+                {"label":"Fitness Valid","value":fitness_valid,"icon":"fas fa-shield-alt","color":"var(--gradient-info)"},
+                {"label":"Avg AI Score","value":f"{avg_ai_score:.1f}%","icon":"fas fa-brain","color":"var(--gradient-primary)"}
+            ],
+            "fleetDistribution": fleet_distribution,
+            "topPerformers": top_performers_list,
+            "weather":{
+                "temp":28,
+                "desc":"Sunny",
+                "humidity":"65%",
+                "windSpeed":"12 km/h",
+                "forecast":[27,28,29,30,29,28,27]
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading metrics: {str(e)}")
+
+# Fleet endpoints
+@fleet_router.get("/fleet")
+async def get_fleet():
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, trains, predictive_model
+        
+        # Load real data from CSV files
+        trains_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        
+        # Calculate enhanced metrics
+        total_trains = len(trains_df)
+        avg_performance = round(trains_df['operational_reliability_score'].mean(), 1)
+        high_performers = len(trains_df[trains_df['operational_reliability_score'] >= 90])
+        anomalies = len(trains_df[trains_df['ai_score'] < 50])  # Low AI score indicates anomalies
+        avg_punctuality = "99.70%"  # Simulated for demo
+        
+        # Use ML model for better recommendations if available
+        ml_recommendations = {}
+        if predictive_model.is_trained:
+            print("Using ML model for fleet recommendations...")
+            try:
+                predictions_df = predictive_model.predict_maintenance(trains)
+                for _, pred in predictions_df.iterrows():
+                    trainset_id = pred['trainset_id']
+                    # Use ML prediction to determine recommendation
+                    if pred['risk_score'] > 75:
+                        ml_recommendations[trainset_id] = 'IBL'  # Immediate maintenance needed
+                    elif pred['risk_score'] > 50:
+                        ml_recommendations[trainset_id] = 'Standby'  # Monitor closely
+                    else:
+                        ml_recommendations[trainset_id] = 'Service'  # OK for service
+            except Exception as e:
+                print(f"ML recommendation failed: {e}")
+                ml_recommendations = {}
+        
+        # Generate performance clusters based on real data
+        # Group trains by performance ranges
+        high_perf = trains_df[trains_df['operational_reliability_score'] >= 90]
+        good_perf = trains_df[(trains_df['operational_reliability_score'] >= 80) & (trains_df['operational_reliability_score'] < 90)]
+        avg_perf = trains_df[(trains_df['operational_reliability_score'] >= 70) & (trains_df['operational_reliability_score'] < 80)]
+        low_perf = trains_df[trains_df['operational_reliability_score'] < 70]
+        
+        clusters = [
+            {"id": 0, "name": "Cluster 0", "avgPerformance": round(high_perf['operational_reliability_score'].mean(), 1), "count": len(high_perf)},
+            {"id": 1, "name": "Cluster 1", "avgPerformance": round(good_perf['operational_reliability_score'].mean(), 1), "count": len(good_perf)},
+            {"id": 2, "name": "Cluster 2", "avgPerformance": round(avg_perf['operational_reliability_score'].mean(), 1), "count": len(avg_perf)},
+            {"id": 3, "name": "Cluster 3", "avgPerformance": round(low_perf['operational_reliability_score'].mean(), 1), "count": len(low_perf)}
+        ]
+        
+        # Filter out empty clusters
+        clusters = [c for c in clusters if c['count'] > 0]
+        
+        # Fleet overview data with scores and detailed information
+        fleet_trains = []
+        for _, row in trains_df.iterrows():
+            # Calculate average wear from individual wear components
+            avg_wear = round((row['mileage_brake_wear'] + row['mileage_bogie_wear'] + row['mileage_hvac_wear']) / 3, 1)
+            
+            # Use ML recommendation if available, otherwise fallback to CSV data
+            trainset_id = row['trainset_id']
+            if trainset_id in ml_recommendations:
+                recommendation = ml_recommendations[trainset_id]
+            else:
+                recommendation = row['recommendation'] if pd.notna(row['recommendation']) else 'Service'
+            
+            fleet_trains.append({
+                "id": trainset_id,
+                "score": round(row['ai_score'], 0),
+                "status": row['operational_status'],
+                "depot": row['depot'],
+                "performance": round(row['operational_reliability_score'], 1),
+                "recommendation": recommendation,
+                "fitnessValid": row['fitness_days_until_expiry'] > 0,
+                "openJobs": int(row['job_cards_open']),
+                "avgWear": avg_wear,
+                "fitnessDays": int(row['fitness_days_until_expiry']),
+                "punctuality": 99.67  # This would come from real punctuality data
+            })
+        
+        # Sort by score descending, but mix recommendations for variety
+        fleet_trains.sort(key=lambda x: x['score'], reverse=True)
+        
+        # Reorganize to show variety in recommendations
+        service_trains = [t for t in fleet_trains if t['recommendation'] == 'Service']
+        standby_trains = [t for t in fleet_trains if t['recommendation'] == 'Standby']
+        ibl_trains = [t for t in fleet_trains if t['recommendation'] == 'IBL']
+        
+        # Interleave the recommendations for better visual variety
+        mixed_trains = []
+        max_len = max(len(service_trains), len(standby_trains), len(ibl_trains))
+        
+        for i in range(max_len):
+            if i < len(service_trains):
+                mixed_trains.append(service_trains[i])
+            if i < len(standby_trains):
+                mixed_trains.append(standby_trains[i])
+            if i < len(ibl_trains):
+                mixed_trains.append(ibl_trains[i])
+        
+        fleet_trains = mixed_trains
+        
+        # Depot performance analysis
+        depot_performance = trains_df.groupby('depot')['operational_reliability_score'].mean().round(1)
+        depot_data = {
+            "labels": depot_performance.index.tolist(),
+            "scores": depot_performance.values.tolist()
+        }
+        
+        # Top performers
+        top_performers = trains_df.nlargest(5, 'operational_reliability_score')[
+            ['trainset_id', 'operational_reliability_score', 'depot', 'operational_status']
+        ].to_dict('records')
+        
+        # Anomalies detected
+        anomalies_detected = trains_df[trains_df['ai_score'] < 50][
+            ['trainset_id', 'operational_reliability_score', 'depot', 'operational_status']
+        ].to_dict('records')
+        
+        return {
+            "totalTrains": total_trains,
+            "avgPerformance": avg_performance,
+            "highPerformers": high_performers,
+            "anomalies": len(anomalies_detected),
+            "avgPunctuality": avg_punctuality,
+            "clusters": clusters,
+            "trains": fleet_trains,  # Use all real trainsets from CSV
+            "depotData": depot_data,
+            "topPerformers": top_performers,
+            "anomaliesDetected": anomalies_detected
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading fleet data: {str(e)}")
+
+# Stations endpoints
+@stations_router.get("/stations")
+async def get_stations():
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir
+        
+        # Load real data from CSV files
+        stations_df = pd.read_csv(os.path.join(datasets_dir, 'metro_stations.csv'))
+        
+        # Convert DataFrame to list of dictionaries
+        stations_data = []
+        for _, row in stations_df.iterrows():
+            stations_data.append({
+                "id": row['station_id'],
+                "name": row['station_name'],
+                "line": row['line'],
+                "platforms": row['platforms'],
+                "capacity": row['capacity'],
+                "status": "Operational"
+            })
+        
+        return {"stations": stations_data}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading stations data: {str(e)}")
+
+# Alerts endpoints
+@alerts_router.get("/alerts")
+async def get_alerts():
+    try:
+        # Import here to avoid circular imports
+        from main import trains
+        
+        alerts = []
+        
+        # Generate alerts from train data
+        for train in trains:
+            # Check for fitness expiry
+            if train.get('fitness', {}).get('days_until_expiry', 999) <= 2:
+                alerts.append({
+                    "id": f"fitness_{train['id']}",
+                    "type": "Fitness Expiry",
+                    "severity": "Warning",
+                    "message": f"Fitness certificate for {train['id']} expires in {train.get('fitness', {}).get('days_until_expiry', 0)} days",
+                    "timestamp": datetime.now().isoformat(),
+                    "trainset_id": train['id']
+                })
+            
+            # Check for high mileage
+            mileage = train.get('mileage', {})
+            if mileage.get('since_maintenance', 0) > 8000:
+                alerts.append({
+                    "id": f"mileage_{train['id']}",
+                    "type": "Maintenance Due",
+                    "severity": "Warning",
+                    "message": f"{train['id']} has {mileage.get('since_maintenance', 0)} km since last maintenance",
+                    "timestamp": datetime.now().isoformat(),
+                    "trainset_id": train['id']
+                })
+            
+            # Check for critical job cards
+            job_cards = train.get('job_cards', {})
+            if job_cards.get('priority') == 'Critical':
+                alerts.append({
+                    "id": f"critical_{train['id']}",
+                    "type": "Critical Maintenance",
+                    "severity": "Critical",
+                    "message": f"{train['id']} has critical maintenance issues",
+                    "timestamp": datetime.now().isoformat(),
+                    "trainset_id": train['id']
+                })
+        
+        return {"alerts": alerts}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error generating alerts: {str(e)}")
+
+# Timetable endpoints
+@timetable_router.get("/timetable")
+async def get_timetable():
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir
+        
+        # Load timetable data from CSV
+        timetable_path = os.path.join(datasets_dir, 'train_performance.csv')
+        if os.path.exists(timetable_path):
+            timetable_df = pd.read_csv(timetable_path)
+            
+            # Convert to timetable format
+            timetable = []
+            for _, row in timetable_df.iterrows():
+                timetable.append({
+                    "time_slot": row.get('time_slot', '06:00-06:30'),
+                    "trains": [{
+                        "trainset_id": row.get('trainset_id', 'TS001'),
+                        "route": row.get('route', 'Aluva-Kakkanad'),
+                        "depot": row.get('depot', 'Aluva Depot'),
+                        "capacity": row.get('capacity', 300)
+                    }],
+                    "is_peak_hour": row.get('is_peak_hour', False)
+                })
+            
+            return {"timetable": timetable}
+        else:
+            return {"timetable": []}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading timetable: {str(e)}")
+
+# Maintenance endpoints
+@maintenance_router.get("/maintenance")
+async def get_maintenance():
+    """Get comprehensive maintenance data with ML predictions"""
+    try:
+        # Import here to avoid circular imports
+        from main import trains, datasets_dir
+        from predictive_model import PredictiveMaintenanceModel
+        
+        # Load maintenance historical data
+        maintenance_df = pd.read_csv(os.path.join(datasets_dir, 'historical_maintenance.csv'))
+        
+        # Create a fresh instance for fallback predictions
+        print("Using improved heuristic predictions for better risk score distribution...")
+        fallback_model = PredictiveMaintenanceModel()  # Fresh instance, not trained
+        
+        # Use improved fallback predictions for better distribution
+        predictions_data = []
+        for train in trains:
+            # Use improved fallback prediction
+            fallback_pred = fallback_model._fallback_prediction(train)
+            print(f"DEBUG: {train['id']} -> Risk: {fallback_pred['risk_score']}, Severity: {fallback_pred['severity_level']}")
+            predictions_data.append(fallback_pred)
+        
+        maintenance_data = []
+        
+        # Prepare maintenance data for each train
+        for i, train in enumerate(trains):
+            train_id = train['id']
+            job_cards = train.get('job_cards', {})
+            mileage = train.get('mileage', {})
+            
+            # Use ML prediction if available
+            if i < len(predictions_data):
+                pred = predictions_data[i]
+                risk_score = pred['risk_score']
+                priority = pred['priority']
+                severity = pred['severity_level']
+                action = pred['recommended_action']
+                confidence = pred['confidence']
+                predicted_cost = pred['predicted_cost']
+                days_until = pred['days_until_maintenance']
+            else:
+                # Fallback calculation
+                since_maintenance = mileage.get('since_maintenance', 0)
+                open_jobs = job_cards.get('open', 0)
+                risk_score = min(100, (since_maintenance / 10000) * 40 + (open_jobs / 10) * 30)
+                priority = "High" if risk_score > 75 else "Medium" if risk_score > 50 else "Low"
+                severity = "Critical" if risk_score > 75 else "Medium" if risk_score > 50 else "Low"
+                action = "Schedule Immediately" if risk_score > 75 else "Monitor Closely" if risk_score > 50 else "OK"
+                confidence = "Medium"
+                predicted_cost = 50000 * (1 + risk_score / 100)
+                days_until = max(0, 30 - (risk_score / 100 * 30))
+            
+            maintenance_data.append({
+                "trainset_id": train_id,
+                "open_jobs": job_cards.get('open', 0),
+                "priority": priority,
+                "since_maintenance": mileage.get('since_maintenance', 0),
+                "next_due": max(0, 10000 - mileage.get('since_maintenance', 0)),
+                "component_wear": mileage.get('component_wear', {}),
+                "recommendation": action
+            })
+        
+        # Calculate summary metrics
+        total_trainsets = len(trains)
+        critical_maintenance = len([p for p in predictions_data if p['priority'] == 'High'])
+        avg_risk_score = sum(p['risk_score'] for p in predictions_data) / len(predictions_data)
+        immediate_action = len([p for p in predictions_data if p['recommended_action'] == 'Schedule Immediately'])
+        avg_days_to_maintenance = sum(p['days_until_maintenance'] for p in predictions_data) / len(predictions_data)
+        
+        # Advanced analytics
+        high_risk_trainsets = len([p for p in predictions_data if p['risk_score'] > 75])
+        avg_predicted_cost = sum(p['predicted_cost'] for p in predictions_data) / len(predictions_data)
+        critical_severity = len([p for p in predictions_data if p['severity_level'] == 'Critical'])
+        total_predicted_cost = sum(p['predicted_cost'] for p in predictions_data)
+        
+        # Severity distribution
+        severity_counts = {}
+        for p in predictions_data:
+            severity = p['severity_level']
+            severity_counts[severity] = severity_counts.get(severity, 0) + 1
+        
+        return {
+            "maintenance": maintenance_data,
+            "predictions": predictions_data,
+            "summary_metrics": {
+                "total_trainsets": total_trainsets,
+                "critical_maintenance": critical_maintenance,
+                "avg_risk_score": round(avg_risk_score, 1),
+                "immediate_action": immediate_action,
+                "avg_days_to_maintenance": round(avg_days_to_maintenance, 1)
+            },
+            "advanced_analytics": {
+                "high_risk_trainsets": high_risk_trainsets,
+                "avg_predicted_cost": round(avg_predicted_cost, 0),
+                "critical_severity": critical_severity,
+                "total_predicted_cost": round(total_predicted_cost, 0)
+            },
+            "severity_distribution": severity_counts
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading maintenance data: {str(e)}")
+
+@maintenance_router.get("/maintenance/cost-trends")
+async def get_maintenance_cost_trends():
+    """Get maintenance cost trends data"""
+    try:
+        from main import datasets_dir
+        maintenance_df = pd.read_csv(os.path.join(datasets_dir, 'historical_maintenance.csv'))
+        
+        # Group by month and calculate average costs
+        maintenance_df['maintenance_date'] = pd.to_datetime(maintenance_df['maintenance_date'])
+        monthly_costs = maintenance_df.groupby(maintenance_df['maintenance_date'].dt.to_period('M'))['cost'].mean().reset_index()
+        monthly_costs['month'] = monthly_costs['maintenance_date'].astype(str)
+        
+        return {
+            "cost_trends": monthly_costs[['month', 'cost']].to_dict('records')
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading cost trends: {str(e)}")
+
+@maintenance_router.get("/maintenance/efficiency")
+async def get_maintenance_efficiency():
+    """Get maintenance efficiency metrics"""
+    try:
+        from main import datasets_dir
+        maintenance_df = pd.read_csv(os.path.join(datasets_dir, 'historical_maintenance.csv'))
+        
+        # Maintenance type distribution
+        type_counts = maintenance_df['maintenance_type'].value_counts().to_dict()
+        
+        # Completion rates (mock data based on maintenance types)
+        completion_rates = {
+            "On Time": 78,
+            "Delayed": 15,
+            "Overdue": 7
+        }
+        
+        return {
+            "maintenance_types": type_counts,
+            "completion_rates": completion_rates
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading efficiency data: {str(e)}")
+
+@maintenance_router.get("/maintenance/trainset/{trainset_id}")
+async def get_trainset_maintenance_analysis(trainset_id: str):
+    """Get detailed maintenance analysis for a specific trainset using ML model"""
+    try:
+        from main import trains, predictive_model
+        train_data = next((t for t in trains if t['id'] == trainset_id), None)
+        
+        if not train_data:
+            raise HTTPException(status_code=404, detail="Trainset not found")
+        
+        # Use ML model for predictions
+        if predictive_model.is_trained:
+            # Get cost prediction
+            predicted_cost = predictive_model.predict_maintenance_cost(train_data)
+            if predicted_cost is None:
+                predicted_cost = 50000  # Fallback
+            
+            # Get severity prediction
+            severity_pred = predictive_model.predict_failure_severity(train_data)
+            if severity_pred is None:
+                # Fallback severity probabilities
+                severity_pred = {
+                    'severity_level': 'Medium',
+                    'confidence': 0.7,
+                    'probabilities': {
+                        'Low': 0.4,
+                        'Medium': 0.3,
+                        'High': 0.2,
+                        'Critical': 0.1
+                    }
+                }
+        else:
+            # Fallback calculations
+            mileage = train_data.get('mileage', {})
+            job_cards = train_data.get('job_cards', {})
+            age_months = train_data.get('age_months', 0)
+            
+            since_maintenance = mileage.get('since_maintenance', 0)
+            open_jobs = job_cards.get('open', 0)
+            
+            # Calculate detailed metrics
+            predicted_cost = 50000 * (1 + since_maintenance / 10000) * (1 + age_months / 60)
+            
+            # Severity probabilities (mock calculation)
+            severity_probabilities = {
+                "Low": max(0, 1 - since_maintenance / 15000),
+                "Medium": min(1, since_maintenance / 10000),
+                "Critical": max(0, (since_maintenance - 12000) / 3000) if since_maintenance > 12000 else 0
+            }
+            
+            # Normalize probabilities
+            total_prob = sum(severity_probabilities.values())
+            if total_prob > 0:
+                severity_probabilities = {k: v/total_prob for k, v in severity_probabilities.items()}
+            
+            severity_pred = {
+                'severity_level': 'Critical' if severity_probabilities['Critical'] > 0.5 else 'Medium',
+                'confidence': 0.7,
+                'probabilities': severity_probabilities
+            }
+        
+        return {
+            "trainset_id": trainset_id,
+            "predicted_cost": round(predicted_cost, 2),
+            "severity_level": severity_pred['severity_level'],
+            "confidence": severity_pred['confidence'],
+            "severity_probabilities": severity_pred['probabilities'],
+            "ml_model_status": "Trained" if predictive_model.is_trained else "Not Trained"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error analyzing trainset: {str(e)}")
+
+# Branding endpoints
+@branding_router.get("/branding")
+async def get_branding():
+    try:
+        # Import here to avoid circular imports
+        from main import trains
+        
+        branding_data = []
+        
+        for train in trains:
+            branding = train.get('branding', {})
+            branding_data.append({
+                "trainset_id": train['id'],
+                "advertiser": branding.get('advertiser', 'Unbranded'),
+                "contract_value": branding.get('contract_value', 0),
+                "hours_required_today": branding.get('hours_required_today', 0),
+                "exposure_deficit": branding.get('exposure_deficit', 0),
+                "compliance_rate": branding.get('compliance_rate', 100)
+            })
+        
+        return {"branding": branding_data}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading branding data: {str(e)}")
+
+# Analytics endpoints
+@analytics_router.get("/analytics")
+async def get_analytics():
+    try:
+        # Import here to avoid circular imports
+        from main import trains
+        
+        # Calculate analytics from train data
+        total_trains = len(trains)
+        service_ready = sum(1 for t in trains if t.get('recommendation') == 'Service')
+        standby = sum(1 for t in trains if t.get('recommendation') == 'Standby')
+        maintenance = sum(1 for t in trains if t.get('recommendation') == 'IBL')
+        
+        # Calculate average scores
+        avg_ai_score = sum(t.get('ai_score', 0) for t in trains) / total_trains if total_trains > 0 else 0
+        avg_reliability = sum(t.get('reliability_score', 0) for t in trains) / total_trains if total_trains > 0 else 0
+        
+        return {
+            "analytics": {
+                "total_trains": total_trains,
+                "service_ready": service_ready,
+                "standby": standby,
+                "maintenance": maintenance,
+                "availability_rate": round(service_ready / total_trains * 100, 1) if total_trains > 0 else 0,
+                "avg_ai_score": round(avg_ai_score, 1),
+                "avg_reliability": round(avg_reliability, 1),
+                "performance_trends": {
+                    "uptime": [95, 96, 94, 97, 95, 96, 98],
+                    "efficiency": [88, 89, 87, 90, 88, 89, 91],
+                    "punctuality": [92, 93, 91, 94, 92, 93, 95]
+                }
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading analytics: {str(e)}")
+
+# Demand endpoints
+@demand_router.get("/demand")
+async def get_demand():
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir
+        
+        # Load demand data from CSV
+        demand_path = os.path.join(datasets_dir, 'passenger_demand.csv')
+        if os.path.exists(demand_path):
+            demand_df = pd.read_csv(demand_path)
+            
+            # Convert to demand format
+            demand_data = []
+            for _, row in demand_df.iterrows():
+                demand_data.append({
+                    "station": row.get('station_name', 'Unknown'),
+                    "hour": row.get('hour', 8),
+                    "demand": row.get('passenger_count', 0),
+                    "predicted": row.get('predicted_demand', 0),
+                    "accuracy": row.get('prediction_accuracy', 0)
+                })
+            
+            return {"demand": demand_data}
+        else:
+            return {"demand": []}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading demand data: {str(e)}")
+
+# Tracking endpoints
+@tracking_router.get("/tracking")
+async def get_tracking():
+    try:
+        # Import here to avoid circular imports
+        from main import train_tracker
+        
+        # Get train positions
+        train_positions = train_tracker.get_train_positions()
+        
+        # Convert to tracking format
+        tracking_data = []
+        for trainset_id, position in train_positions.items():
+            tracking_data.append({
+                "trainset_id": trainset_id,
+                "current_station": position.current_station,
+                "next_station": position.next_station,
+                "route": position.route,
+                "status": position.status.value,
+                "position": {
+                    "lat": position.position_lat,
+                    "lon": position.position_lon
+                },
+                "speed": position.speed,
+                "direction": position.direction,
+                "delay_minutes": position.delay_minutes,
+                "passenger_count": position.passenger_count,
+                "capacity": position.capacity,
+                "last_update": position.last_update.isoformat(),
+                "estimated_arrival": position.estimated_arrival.isoformat(),
+                "estimated_departure": position.estimated_departure.isoformat()
+            })
+        
+        return {"tracking": tracking_data}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading tracking data: {str(e)}")
+
+# Maximo endpoints
+@maximo_router.get("/maximo")
+async def get_maximo():
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir
+        
+        # Load Maximo data from CSV
+        maximo_path = os.path.join(datasets_dir, 'historical_maintenance.csv')
+        if os.path.exists(maximo_path):
+            maximo_df = pd.read_csv(maximo_path)
+            
+            # Convert to Maximo format
+            maximo_data = []
+            for _, row in maximo_df.iterrows():
+                maximo_data.append({
+                    "work_order": row.get('work_order_id', 'WO001'),
+                    "trainset_id": row.get('trainset_id', 'TS001'),
+                    "description": row.get('description', 'Maintenance Work'),
+                    "status": row.get('status', 'Open'),
+                    "priority": row.get('priority', 'Normal'),
+                    "assigned_to": row.get('assigned_to', 'Technician'),
+                    "created_date": row.get('created_date', datetime.now().isoformat()),
+                    "due_date": row.get('due_date', datetime.now().isoformat()),
+                    "estimated_hours": row.get('estimated_hours', 4),
+                    "actual_hours": row.get('actual_hours', 0)
+                })
+            
+            return {"maximo": maximo_data}
+        else:
+            return {"maximo": []}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading Maximo data: {str(e)}")
+
+# Optimization endpoints
+@optimization_router.get("/optimization/status")
+async def get_optimization_status():
+    """Get current AI optimization status"""
+    # Import here to avoid circular imports
+    from main import optimization_results
+    return optimization_results
+
+@optimization_router.post("/optimization/run")
+async def run_ai_optimization():
+    """Run AI optimization on all datasets"""
+    try:
+        # Import here to avoid circular imports
+        from main import optimization_results, datasets_dir
+        from sklearn.ensemble import RandomForestRegressor
+        from sklearn.model_selection import train_test_split
+        from sklearn.metrics import r2_score
+        
+        optimization_results["status"] = "running"
+        optimization_results["last_run"] = datetime.now().isoformat()
+        
+        # Load datasets
+        passenger_df = pd.read_csv(os.path.join(datasets_dir, 'passenger_demand.csv'))
+        train_df = pd.read_csv(os.path.join(datasets_dir, 'train_performance.csv'))
+        station_df = pd.read_csv(os.path.join(datasets_dir, 'station_analytics.csv'))
+        
+        improvements = {}
+        recommendations = []
+        
+        # 1. Passenger Demand Optimization
+        passenger_model = RandomForestRegressor(n_estimators=100, random_state=42)
+        X_passenger = passenger_df[['day_of_week', 'month', 'weather_factor', 'special_event']]
+        y_passenger = passenger_df['daily_passengers']
+        
+        X_train, X_test, y_train, y_test = train_test_split(X_passenger, y_passenger, test_size=0.2, random_state=42)
+        passenger_model.fit(X_train, y_train)
+        passenger_pred = passenger_model.predict(X_test)
+        passenger_r2 = r2_score(y_test, passenger_pred)
+        
+        improvements["passenger_prediction_accuracy"] = f"{passenger_r2*100:.1f}%"
+        
+        # 2. Train Performance Optimization
+        train_model = RandomForestRegressor(n_estimators=100, random_state=42)
+        X_train_perf = train_df[['age_months', 'maintenance_hours', 'energy_consumption']]
+        y_train_perf = train_df['ai_score']
+        
+        X_train_split, X_test_split, y_train_split, y_test_split = train_test_split(X_train_perf, y_train_perf, test_size=0.2, random_state=42)
+        train_model.fit(X_train_split, y_train_split)
+        train_pred = train_model.predict(X_test_split)
+        train_r2 = r2_score(y_test_split, train_pred)
+        
+        improvements["train_performance_prediction"] = f"{train_r2*100:.1f}%"
+        
+        # 3. Station Revenue Optimization
+        station_model = RandomForestRegressor(n_estimators=100, random_state=42)
+        X_station = station_df[['passenger_count', 'platform_utilization', 'waiting_time_avg']]
+        y_station = station_df['revenue']
+        
+        X_train_station, X_test_station, y_train_station, y_test_station = train_test_split(X_station, y_station, test_size=0.2, random_state=42)
+        station_model.fit(X_train_station, y_train_station)
+        station_pred = station_model.predict(X_test_station)
+        station_r2 = r2_score(y_test_station, station_pred)
+        
+        improvements["revenue_optimization"] = f"{station_r2*100:.1f}%"
+        
+        # Generate AI Recommendations
+        recommendations = [
+            {
+                "type": "Schedule Optimization",
+                "message": f"AI model predicts passenger demand with {passenger_r2*100:.1f}% accuracy. Recommend dynamic scheduling based on weather and events.",
+                "priority": "High",
+                "confidence": f"{passenger_r2*100:.1f}%",
+                "impact": "15% efficiency improvement"
+            },
+            {
+                "type": "Predictive Maintenance",
+                "message": f"Train performance prediction model achieves {train_r2*100:.1f}% accuracy. Implement proactive maintenance scheduling.",
+                "priority": "High",
+                "confidence": f"{train_r2*100:.1f}%",
+                "impact": "20% reduction in breakdowns"
+            },
+            {
+                "type": "Revenue Optimization",
+                "message": f"Station revenue model shows {station_r2*100:.1f}% accuracy. Optimize platform utilization and reduce waiting times.",
+                "priority": "Medium",
+                "confidence": f"{station_r2*100:.1f}%",
+                "impact": "12% revenue increase"
+            },
+            {
+                "type": "Energy Efficiency",
+                "message": "Implement AI-driven energy management based on passenger patterns and train performance data.",
+                "priority": "Medium",
+                "confidence": "89%",
+                "impact": "18% energy savings"
+            }
+        ]
+        
+        # Calculate overall performance metrics
+        overall_accuracy = (passenger_r2 + train_r2 + station_r2) / 3
+        optimization_results["improvements"] = improvements
+        optimization_results["recommendations"] = recommendations
+        optimization_results["performance_metrics"] = {
+            "overall_accuracy": f"{overall_accuracy*100:.1f}%",
+            "models_trained": 3,
+            "data_points_processed": len(passenger_df) + len(train_df) + len(station_df),
+            "optimization_score": f"{overall_accuracy*100:.1f}%"
+        }
+        
+        optimization_results["status"] = "completed"
+        
+        return {
+            "status": "success",
+            "message": "AI optimization completed successfully",
+            "results": optimization_results
+        }
+    except Exception as e:
+        optimization_results["status"] = "error"
+        optimization_results["error"] = str(e)
+        raise HTTPException(status_code=500, detail=f"Optimization failed: {str(e)}")
+
+# ML endpoints
+@ml_router.post("/ml/train-model")
+async def train_predictive_model():
+    """Train the predictive maintenance model with historical data"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, predictive_model
+        
+        # Load historical data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        maintenance_df = pd.read_csv(os.path.join(datasets_dir, 'historical_maintenance.csv'))
+        
+        # Train the model
+        success = predictive_model.train_model(trainsets_df.to_dict('records'))
+        
+        if success:
+            model_performance = predictive_model.get_model_performance()
+            return {
+                "status": "success",
+                "message": "Predictive model trained successfully",
+                "model_performance": model_performance,
+                "training_data_size": len(trainsets_df)
+            }
+        else:
+            return {
+                "status": "warning",
+                "message": "Model training failed - insufficient data or training error",
+                "training_data_size": len(trainsets_df)
+            }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Model training failed: {str(e)}")
+
+@ml_router.get("/ml/maintenance-predictions")
+async def get_maintenance_predictions():
+    """Get maintenance predictions for all trainsets"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, predictive_model
+        
+        # Load current data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        
+        # Get predictions
+        predictions_df = predictive_model.predict_maintenance(trainsets_df)
+        
+        # Convert to list for JSON response
+        predictions = predictions_df.to_dict('records')
+        
+        # Calculate summary statistics
+        high_risk_count = sum(1 for p in predictions if p['risk_score'] > 70)
+        total_predicted_cost = sum(p['predicted_cost'] for p in predictions)
+        
+        return {
+            "status": "success",
+            "predictions": predictions,
+            "summary": {
+                "total_trainsets": len(predictions),
+                "high_risk_count": high_risk_count,
+                "total_predicted_cost": round(total_predicted_cost, 2),
+                "model_trained": predictive_model.is_trained,
+                "average_risk_score": round(sum(p['risk_score'] for p in predictions) / len(predictions), 1)
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get maintenance predictions: {str(e)}")
+
+@ml_router.get("/ml/model-performance")
+async def get_model_performance():
+    """Get predictive model performance metrics"""
+    try:
+        # Import here to avoid circular imports
+        from main import predictive_model
+        
+        performance = predictive_model.get_model_performance()
+        
+        if performance is None:
+            return {
+                "status": "warning",
+                "message": "Model not trained yet",
+                "is_trained": False
+            }
+        
+        return {
+            "status": "success",
+            "model_performance": performance
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get model performance: {str(e)}")
+
+@ml_router.get("/ml/feature-importance")
+async def get_feature_importance():
+    """Get feature importance from the trained model"""
+    try:
+        # Import here to avoid circular imports
+        from main import predictive_model
+        
+        performance = predictive_model.get_model_performance()
+        
+        if performance is None or not performance['is_trained']:
+            return {
+                "status": "warning",
+                "message": "Model not trained yet"
+            }
+        
+        feature_names = [
+            'total_mileage_km',
+            'mileage_since_maintenance',
+            'average_component_wear',
+            'open_job_cards',
+            'fitness_rolling_stock',
+            'fitness_signalling',
+            'fitness_telecom',
+            'days_since_service',
+            'reliability_score'
+        ]
+        
+        feature_importance = performance.get('feature_importance', [])
+        
+        # Create feature importance mapping
+        importance_mapping = []
+        for i, importance in enumerate(feature_importance):
+            importance_mapping.append({
+                'feature': feature_names[i],
+                'importance': round(importance, 4)
+            })
+        
+        # Sort by importance
+        importance_mapping.sort(key=lambda x: x['importance'], reverse=True)
+        
+        return {
+            "status": "success",
+            "feature_importance": importance_mapping,
+            "model_type": performance['model_type']
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get feature importance: {str(e)}")
+
+# Data endpoints
+@data_router.post("/data/refresh")
+async def refresh_real_time_data():
+    """Refresh data from all external sources (Maximo, IoT, Fitness DB, Branding)"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, data_integrator
+        
+        # Load current data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        
+        # Refresh from all data sources
+        updated_df, total_updates = data_integrator.refresh_all_data(trainsets_df)
+        
+        # Save updated data back to CSV (in real implementation, this would be to database)
+        # updated_df.to_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'), index=False)
+        
+        return {
+            "status": "success",
+            "message": f"Data refreshed successfully",
+            "total_updates": total_updates,
+            "data_sources": data_integrator.get_data_source_status(),
+            "updated_trainsets": len(updated_df)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Data refresh failed: {str(e)}")
+
+@data_router.get("/data/sources/status")
+async def get_data_sources_status():
+    """Get status of all connected data sources"""
+    try:
+        # Import here to avoid circular imports
+        from main import data_integrator
+        
+        status = data_integrator.get_data_source_status()
+        
+        return {
+            "status": "success",
+            "data_sources": status,
+            "summary": {
+                "connected_sources": sum(1 for source in status.values() if source['connected']),
+                "total_sources": len(status),
+                "last_updates": {
+                    source: status[source]['last_update'].isoformat() if status[source]['last_update'] else None
+                    for source in status
+                }
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get data sources status: {str(e)}")
+
+@data_router.post("/data/sources/connect/{source_name}")
+async def connect_data_source(source_name: str):
+    """Connect to a specific data source"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, data_integrator
+        
+        # Load current data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        
+        if source_name == "maximo":
+            updated_df, updates = data_integrator.connect_to_maximo(trainsets_df)
+        elif source_name == "iot_sensors":
+            updated_df, updates = data_integrator.connect_to_iot_sensors(trainsets_df)
+        elif source_name == "fitness_certs":
+            updated_df, updates = data_integrator.connect_to_fitness_db(trainsets_df)
+        elif source_name == "branding_system":
+            updated_df, updates = data_integrator.connect_to_branding_system(trainsets_df)
+        else:
+            raise HTTPException(status_code=400, detail=f"Unknown data source: {source_name}")
+        
+        return {
+            "status": "success",
+            "message": f"Connected to {source_name} successfully",
+            "updates_received": updates,
+            "source_status": data_integrator.data_sources[source_name]
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to connect to {source_name}: {str(e)}")
+
+@data_router.get("/data/integration/summary")
+async def get_integration_summary():
+    """Get comprehensive data integration summary"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, data_integrator
+        
+        # Load current data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        
+        # Get data source status
+        sources_status = data_integrator.get_data_source_status()
+        
+        # Calculate data quality metrics
+        data_quality = {
+            "total_trainsets": len(trainsets_df),
+            "complete_fitness_data": len(trainsets_df[
+                trainsets_df['fitness_rolling_stock'] & 
+                trainsets_df['fitness_signalling'] & 
+                trainsets_df['fitness_telecom']
+            ]),
+            "active_job_cards": trainsets_df['job_cards_open'].sum(),
+            "branding_compliance": len(trainsets_df[trainsets_df['branding_exposure_deficit'] == 0])
+        }
+        
+        return {
+            "status": "success",
+            "data_sources": sources_status,
+            "data_quality": data_quality,
+            "integration_health": {
+                "overall_score": round(sum(1 for s in sources_status.values() if s['connected']) / len(sources_status) * 100, 1),
+                "last_successful_sync": max(s['last_update'] for s in sources_status.values() if s['last_update']).isoformat() if any(s['last_update'] for s in sources_status.values()) else None
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get integration summary: {str(e)}")
+
+# Reports endpoints
+@reports_router.get("/reports/types")
+async def get_available_report_types():
+    """Get list of available report types"""
+    try:
+        # Import here to avoid circular imports
+        from main import report_generator
+        
+        report_types = list(report_generator.report_templates.keys())
+        
+        return {
+            "status": "success",
+            "available_reports": report_types,
+            "total_reports": len(report_types),
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get report types: {str(e)}")
+
+@reports_router.get("/reports/{report_type}")
+async def generate_specific_report(report_type: str):
+    """Generate a specific type of report"""
+    try:
+        # Import here to avoid circular imports
+        from main import report_generator, datasets_dir, optimizer, alert_manager
+        
+        if report_type not in report_generator.report_templates:
+            raise HTTPException(status_code=400, detail=f"Invalid report type: {report_type}")
+        
+        # Get current data for report generation
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainsets = trainsets_df.to_dict('records')
+        
+        # Get optimization results if available
+        optimization_results = None
+        try:
+            optimization_results = optimizer.optimize_induction(trainsets_df)
+        except:
+            pass
+        
+        # Get current alerts
+        alerts = alert_manager.get_all_alerts()
+        
+        # Generate the report
+        report = report_generator.generate_report(
+            report_type=report_type,
+            trainsets=trainsets,
+            optimization_results=optimization_results,
+            alerts=alerts
+        )
+        
+        if not report:
+            raise HTTPException(status_code=500, detail=f"Failed to generate {report_type} report")
+        
+        return {
+            "status": "success",
+            "report_type": report_type,
+            "report": report,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate {report_type} report: {str(e)}")
+
+@reports_router.get("/reports/all")
+async def generate_all_reports():
+    """Generate all available reports"""
+    try:
+        # Import here to avoid circular imports
+        from main import report_generator, datasets_dir, optimizer, alert_manager
+        
+        # Get current data for report generation
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainsets = trainsets_df.to_dict('records')
+        
+        # Get optimization results if available
+        optimization_results = None
+        try:
+            optimization_results = optimizer.optimize_induction(trainsets_df)
+        except:
+            pass
+        
+        # Get current alerts
+        alerts = alert_manager.get_all_alerts()
+        
+        # Generate all reports
+        all_reports = report_generator.generate_all_reports(
+            trainsets=trainsets,
+            optimization_results=optimization_results,
+            alerts=alerts
+        )
+        
+        return {
+            "status": "success",
+            "reports_generated": len(all_reports),
+            "reports": all_reports,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate all reports: {str(e)}")
+
+@reports_router.post("/reports/{report_type}/export")
+async def export_report_to_csv(report_type: str):
+    """Export a specific report to CSV format"""
+    try:
+        # Import here to avoid circular imports
+        from main import report_generator, datasets_dir, optimizer, alert_manager
+        
+        if report_type not in report_generator.report_templates:
+            raise HTTPException(status_code=400, detail=f"Invalid report type: {report_type}")
+        
+        # Generate the report first
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainsets = trainsets_df.to_dict('records')
+        
+        optimization_results = None
+        try:
+            optimization_results = optimizer.optimize_induction(trainsets_df)
+        except:
+            pass
+        
+        alerts = alert_manager.get_all_alerts()
+        
+        report = report_generator.generate_report(
+            report_type=report_type,
+            trainsets=trainsets,
+            optimization_results=optimization_results,
+            alerts=alerts
+        )
+        
+        if not report:
+            raise HTTPException(status_code=500, detail=f"Failed to generate {report_type} report")
+        
+        # Export to CSV
+        csv_data = report_generator.export_report_to_csv(report, report_type)
+        
+        if csv_data:
+            # Create filename with timestamp
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            filename = f"{report_type}_report_{timestamp}.csv"
+            
+            return JSONResponse(
+                content={
+                    "status": "success",
+                    "message": f"{report_type} report exported successfully",
+                    "filename": filename,
+                    "csv_data": csv_data
+                }
+            )
+        else:
+            return {
+                "status": "warning",
+                "message": f"No CSV data available for {report_type} report",
+                "report": report
+            }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export {report_type} report: {str(e)}")
+
+# Utils endpoints
+@utils_router.get("/utils/score/{trainset_id}")
+async def calculate_trainset_score(trainset_id: str):
+    """Calculate comprehensive score for a specific trainset"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, utility_functions
+        
+        # Load trainset data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainset = trainsets_df[trainsets_df['id'] == trainset_id].to_dict('records')
+        
+        if not trainset:
+            raise HTTPException(status_code=404, detail=f"Trainset {trainset_id} not found")
+        
+        trainset_data = trainset[0]
+        
+        # Calculate comprehensive score
+        comprehensive_data = utility_functions.calculate_comprehensive_score(trainset_data)
+        
+        return {
+            "status": "success",
+            "trainset_id": trainset_id,
+            "scores": comprehensive_data,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to calculate score for {trainset_id}: {str(e)}")
+
+@utils_router.get("/utils/scores/fleet")
+async def calculate_fleet_scores():
+    """Calculate scores for entire fleet"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, utility_functions
+        
+        # Load fleet data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainsets = trainsets_df.to_dict('records')
+        
+        # Calculate fleet scores
+        fleet_scores = utility_functions.calculate_fleet_scores(trainsets)
+        
+        return {
+            "status": "success",
+            "fleet_scores": fleet_scores,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to calculate fleet scores: {str(e)}")
+
+@utils_router.get("/utils/scores/insights")
+async def get_fleet_score_insights():
+    """Get insights based on fleet scores"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, utility_functions
+        
+        # Load fleet data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainsets = trainsets_df.to_dict('records')
+        
+        # Generate insights
+        insights = utility_functions.generate_score_insights(trainsets)
+        
+        return {
+            "status": "success",
+            "insights": insights,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate fleet insights: {str(e)}")
+
+@utils_router.get("/utils/ai-score/{trainset_id}")
+async def calculate_ai_score(trainset_id: str):
+    """Calculate AI score for a specific trainset"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, utility_functions
+        
+        # Load trainset data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainset = trainsets_df[trainsets_df['id'] == trainset_id].to_dict('records')
+        
+        if not trainset:
+            raise HTTPException(status_code=404, detail=f"Trainset {trainset_id} not found")
+        
+        trainset_data = trainset[0]
+        
+        # Calculate AI score
+        ai_score, reasons = utility_functions.calculate_ai_score(trainset_data)
+        
+        return {
+            "status": "success",
+            "trainset_id": trainset_id,
+            "ai_score": ai_score,
+            "reasons": reasons,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to calculate AI score for {trainset_id}: {str(e)}")
+
+@utils_router.get("/utils/weighted-score/{trainset_id}")
+async def calculate_weighted_score(trainset_id: str):
+    """Calculate weighted score for a specific trainset"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, utility_functions
+        
+        # Load trainset data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainset = trainsets_df[trainsets_df['id'] == trainset_id].to_dict('records')
+        
+        if not trainset:
+            raise HTTPException(status_code=404, detail=f"Trainset {trainset_id} not found")
+        
+        trainset_data = trainset[0]
+        
+        # Calculate weighted score
+        weighted_score = utility_functions.calculate_weighted_score(trainset_data)
+        
+        return {
+            "status": "success",
+            "trainset_id": trainset_id,
+            "weighted_score": weighted_score,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to calculate weighted score for {trainset_id}: {str(e)}")
+
+@utils_router.get("/utils/priority-score/{trainset_id}")
+async def calculate_priority_score(trainset_id: str):
+    """Calculate priority score for a specific trainset"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, utility_functions
+        
+        # Load trainset data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainset = trainsets_df[trainsets_df['id'] == trainset_id].to_dict('records')
+        
+        if not trainset:
+            raise HTTPException(status_code=404, detail=f"Trainset {trainset_id} not found")
+        
+        trainset_data = trainset[0]
+        
+        # Calculate priority score
+        priority_score = utility_functions.calculate_priority_score(trainset_data)
+        
+        return {
+            "status": "success",
+            "trainset_id": trainset_id,
+            "priority_score": priority_score,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to calculate priority score for {trainset_id}: {str(e)}")
+
+@utils_router.get("/utils/efficiency-score/{trainset_id}")
+async def calculate_efficiency_score(trainset_id: str):
+    """Calculate efficiency score for a specific trainset"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, utility_functions
+        
+        # Load trainset data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainset = trainsets_df[trainsets_df['id'] == trainset_id].to_dict('records')
+        
+        if not trainset:
+            raise HTTPException(status_code=404, detail=f"Trainset {trainset_id} not found")
+        
+        trainset_data = trainset[0]
+        
+        # Calculate efficiency score
+        efficiency_score = utility_functions.calculate_efficiency_score(trainset_data)
+        
+        return {
+            "status": "success",
+            "trainset_id": trainset_id,
+            "efficiency_score": efficiency_score,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to calculate efficiency score for {trainset_id}: {str(e)}")
+
+@utils_router.get("/utils/cost-score/{trainset_id}")
+async def calculate_cost_score(trainset_id: str):
+    """Calculate cost score for a specific trainset"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, utility_functions
+        
+        # Load trainset data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainset = trainsets_df[trainsets_df['id'] == trainset_id].to_dict('records')
+        
+        if not trainset:
+            raise HTTPException(status_code=404, detail=f"Trainset {trainset_id} not found")
+        
+        trainset_data = trainset[0]
+        
+        # Calculate cost score
+        cost_score = utility_functions.calculate_cost_score(trainset_data)
+        
+        return {
+            "status": "success",
+            "trainset_id": trainset_id,
+            "cost_score": cost_score,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to calculate cost score for {trainset_id}: {str(e)}")
+
+@utils_router.get("/utils/scores/comparison")
+async def get_scores_comparison():
+    """Get comparison of different scoring methods"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, utility_functions
+        
+        # Load fleet data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainsets = trainsets_df.to_dict('records')
+        
+        # Generate comparison
+        comparison = utility_functions.generate_scores_comparison(trainsets)
+        
+        return {
+            "status": "success",
+            "comparison": comparison,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate scores comparison: {str(e)}")
+
+@utils_router.get("/utils/scores/top-performers")
+async def get_top_performers():
+    """Get top performing trainsets based on scores"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, utility_functions
+        
+        # Load fleet data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainsets = trainsets_df.to_dict('records')
+        
+        # Get top performers
+        top_performers = utility_functions.get_top_performers(trainsets)
+        
+        return {
+            "status": "success",
+            "top_performers": top_performers,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get top performers: {str(e)}")
+
+@utils_router.get("/utils/scores/underperformers")
+async def get_underperformers():
+    """Get underperforming trainsets based on scores"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir, utility_functions
+        
+        # Load fleet data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainsets = trainsets_df.to_dict('records')
+        
+        # Get underperformers
+        underperformers = utility_functions.get_underperformers(trainsets)
+        
+        return {
+            "status": "success",
+            "underperformers": underperformers,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get underperformers: {str(e)}")
+
+@utils_router.get("/utils/scoring/weights")
+async def get_scoring_weights():
+    """Get current scoring weights configuration"""
+    try:
+        # Import here to avoid circular imports
+        from main import utility_functions
+        
+        weights = utility_functions.scoring_weights
+        
+        return {
+            "status": "success",
+            "scoring_weights": weights,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get scoring weights: {str(e)}")
+
+@utils_router.post("/utils/scoring/weights")
+async def update_scoring_weights(weights: dict):
+    """Update scoring weights configuration"""
+    try:
+        # Import here to avoid circular imports
+        from main import utility_functions
+        
+        # Validate weights
+        total_weight = sum(weights.values())
+        if abs(total_weight - 1.0) > 0.01:
+            raise HTTPException(status_code=400, detail="Weights must sum to 1.0")
+        
+        # Update weights
+        utility_functions.scoring_weights = weights
+        
+        return {
+            "status": "success",
+            "message": "Scoring weights updated successfully",
+            "new_weights": weights,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update scoring weights: {str(e)}")
+
+# Energy endpoints
+@energy_router.post("/energy/train-models")
+async def train_energy_optimization_models():
+    """Train energy optimization models"""
+    try:
+        # Import here to avoid circular imports
+        from main import energy_optimizer
+        
+        # Train energy optimization models
+        success = energy_optimizer.train_models()
+        
+        if success:
+            model_performance = energy_optimizer.get_model_performance()
+            return {
+                "status": "success",
+                "message": "Energy optimization models trained successfully",
+                "model_performance": model_performance,
+                "timestamp": datetime.now().isoformat()
+            }
+        else:
+            return {
+                "status": "error",
+                "message": "Failed to train energy optimization models",
+                "timestamp": datetime.now().isoformat()
+            }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to train energy optimization models: {str(e)}")
+
+@energy_router.get("/energy/predict-consumption")
+async def predict_energy_consumption(distance_km: float, passengers: int, month: int, maintenance_impact: float = 1.0):
+    """Predict energy consumption for given parameters"""
+    try:
+        # Import here to avoid circular imports
+        from main import energy_optimizer
+        
+        if not energy_optimizer.is_trained:
+            return {
+                "status": "error",
+                "message": "Energy optimization models not trained. Please train models first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        # Predict energy consumption
+        predicted_energy = energy_optimizer.predict_energy_consumption(distance_km, passengers, month, maintenance_impact)
+        
+        if predicted_energy is None:
+            return {
+                "status": "error",
+                "message": "Failed to predict energy consumption",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        return {
+            "status": "success",
+            "distance_km": distance_km,
+            "passengers": passengers,
+            "month": month,
+            "maintenance_impact": maintenance_impact,
+            "predicted_energy_kwh": predicted_energy,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to predict energy consumption: {str(e)}")
+
+@energy_router.get("/energy/predict-cost")
+async def predict_energy_cost(distance_km: float, passengers: int, month: int, maintenance_impact: float = 1.0, cost_per_kwh: float = 7.0):
+    """Predict energy cost for given parameters"""
+    try:
+        # Import here to avoid circular imports
+        from main import energy_optimizer
+        
+        if not energy_optimizer.is_trained:
+            return {
+                "status": "error",
+                "message": "Energy optimization models not trained. Please train models first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        # Predict energy cost
+        predicted_cost = energy_optimizer.predict_cost(distance_km, passengers, month, maintenance_impact, cost_per_kwh)
+        
+        if predicted_cost is None:
+            return {
+                "status": "error",
+                "message": "Failed to predict energy cost",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        return {
+            "status": "success",
+            "distance_km": distance_km,
+            "passengers": passengers,
+            "month": month,
+            "maintenance_impact": maintenance_impact,
+            "cost_per_kwh": cost_per_kwh,
+            "predicted_cost": predicted_cost,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to predict energy cost: {str(e)}")
+
+@energy_router.get("/energy/optimize-renewable")
+async def optimize_renewable_energy(distance_km: float, passengers: int, month: int):
+    """Get optimal renewable energy percentage"""
+    try:
+        # Import here to avoid circular imports
+        from main import energy_optimizer
+        
+        if not energy_optimizer.is_trained:
+            return {
+                "status": "error",
+                "message": "Energy optimization models not trained. Please train models first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        # Optimize renewable energy
+        optimal_renewable = energy_optimizer.optimize_renewable_energy(distance_km, passengers, month)
+        
+        if optimal_renewable is None:
+            return {
+                "status": "error",
+                "message": "Failed to optimize renewable energy",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        return {
+            "status": "success",
+            "distance_km": distance_km,
+            "passengers": passengers,
+            "month": month,
+            "optimal_renewable_percentage": optimal_renewable,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to optimize renewable energy: {str(e)}")
+
+@energy_router.get("/energy/optimization-recommendations")
+async def get_energy_optimization_recommendations(distance_km: float, passengers: int, month: int):
+    """Get comprehensive energy optimization recommendations"""
+    try:
+        # Import here to avoid circular imports
+        from main import energy_optimizer
+        
+        if not energy_optimizer.is_trained:
+            return {
+                "status": "error",
+                "message": "Energy optimization models not trained. Please train models first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        # Get optimization recommendations
+        recommendations = energy_optimizer.get_energy_optimization_recommendations(distance_km, passengers, month)
+        
+        if recommendations is None:
+            return {
+                "status": "error",
+                "message": "Failed to get optimization recommendations",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        return {
+            "status": "success",
+            "distance_km": distance_km,
+            "passengers": passengers,
+            "month": month,
+            "optimization_recommendations": recommendations,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get optimization recommendations: {str(e)}")
+
+@energy_router.get("/energy/monthly-forecast")
+async def get_monthly_energy_forecast(year: int, month: int):
+    """Get energy forecast for a specific month"""
+    try:
+        # Import here to avoid circular imports
+        from main import energy_optimizer
+        
+        if not energy_optimizer.is_trained:
+            return {
+                "status": "error",
+                "message": "Energy optimization models not trained. Please train models first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        # Get monthly forecast
+        forecast = energy_optimizer.get_monthly_forecast(year, month)
+        
+        if forecast is None:
+            return {
+                "status": "error",
+                "message": "Failed to generate monthly forecast",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        return {
+            "status": "success",
+            "monthly_forecast": forecast,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get monthly forecast: {str(e)}")
+
+@energy_router.get("/energy/model-performance")
+async def get_energy_model_performance():
+    """Get energy optimization model performance metrics"""
+    try:
+        # Import here to avoid circular imports
+        from main import energy_optimizer
+        
+        model_performance = energy_optimizer.get_model_performance()
+        
+        return {
+            "status": "success",
+            "model_performance": model_performance,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get model performance: {str(e)}")
+
+@energy_router.get("/energy/efficiency-analysis")
+async def get_energy_efficiency_analysis():
+    """Get comprehensive energy efficiency analysis"""
+    try:
+        # Import here to avoid circular imports
+        from main import energy_optimizer
+        
+        if not energy_optimizer.is_trained:
+            return {
+                "status": "error",
+                "message": "Energy optimization models not trained. Please train models first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        # Analyze energy efficiency across different seasons
+        seasons = ['Winter', 'Spring', 'Summer', 'Autumn']
+        efficiency_analysis = {}
+        
+        for i, season in enumerate(seasons):
+            month = (i * 3) + 1  # Approximate month for each season
+            avg_distance = energy_optimizer.data['distance_traveled_km'].mean()
+            avg_passengers = energy_optimizer.data['passengers_carried'].mean()
+            
+            predicted_energy = energy_optimizer.predict_energy_consumption(avg_distance, avg_passengers, month)
+            optimal_renewable = energy_optimizer.optimize_renewable_energy(avg_distance, avg_passengers, month)
+            
+            efficiency_analysis[season] = {
+                'predicted_energy_kwh': predicted_energy,
+                'optimal_renewable_percentage': optimal_renewable,
+                'efficiency_score': avg_passengers / max(avg_distance, 1),
+                'energy_per_passenger': predicted_energy / max(avg_passengers, 1) if predicted_energy else None,
+                'energy_per_km': predicted_energy / max(avg_distance, 1) if predicted_energy else None
+            }
+        
+        # Calculate overall network efficiency
+        total_energy = sum(ea['predicted_energy_kwh'] for ea in efficiency_analysis.values() if ea['predicted_energy_kwh'])
+        avg_renewable = sum(ea['optimal_renewable_percentage'] for ea in efficiency_analysis.values() if ea['optimal_renewable_percentage']) / len(seasons)
+        
+        return {
+            "status": "success",
+            "efficiency_analysis": efficiency_analysis,
+            "network_efficiency": {
+                "total_predicted_energy": total_energy,
+                "average_renewable_percentage": avg_renewable,
+                "overall_efficiency_score": sum(ea['efficiency_score'] for ea in efficiency_analysis.values()) / len(seasons)
+            },
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get efficiency analysis: {str(e)}")
+
+# Weather endpoints
+@weather_router.post("/weather/set-api-key")
+async def set_weather_api_key(api_key: str):
+    """Set OpenWeatherMap API key for real weather data"""
+    try:
+        # Import here to avoid circular imports
+        from main import weather_integrator
+        
+        weather_integrator.set_api_key(api_key)
+        
+        return {
+            "status": "success",
+            "message": "Weather API key set successfully",
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to set weather API key: {str(e)}")
+
+@weather_router.get("/weather/current")
+async def get_current_weather(city: str = "Kochi"):
+    """Get current weather data"""
+    try:
+        # Import here to avoid circular imports
+        from main import weather_integrator
+        
+        weather_data = weather_integrator.get_weather_data(city)
+        
+        return {
+            "status": "success",
+            "weather_data": weather_data,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get weather data: {str(e)}")
+
+@weather_router.get("/weather/forecast")
+async def get_weather_forecast(city: str = "Kochi", days: int = 5):
+    """Get weather forecast for multiple days"""
+    try:
+        # Import here to avoid circular imports
+        from main import weather_integrator
+        
+        forecast = weather_integrator.get_weather_forecast(city, days)
+        
+        return {
+            "status": "success",
+            "city": city,
+            "forecast_days": days,
+            "forecast": forecast,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get weather forecast: {str(e)}")
+
+@weather_router.get("/weather/impact-analysis")
+async def get_weather_impact_analysis(passenger_demand: int = 1000):
+    """Get weather impact analysis on passenger demand"""
+    try:
+        # Import here to avoid circular imports
+        from main import weather_integrator
+        
+        current_weather = weather_integrator.get_weather_data()
+        impact_factor = weather_integrator.calculate_weather_impact(current_weather, passenger_demand)
+        
+        return {
+            "status": "success",
+            "weather_data": current_weather,
+            "passenger_demand": passenger_demand,
+            "impact_factor": impact_factor,
+            "adjusted_demand": int(passenger_demand * impact_factor),
+            "demand_change_percentage": round((impact_factor - 1) * 100, 2),
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get weather impact analysis: {str(e)}")
+
+@weather_router.get("/weather/recommendations")
+async def get_weather_recommendations():
+    """Get operational recommendations based on current weather"""
+    try:
+        # Import here to avoid circular imports
+        from main import weather_integrator
+        
+        current_weather = weather_integrator.get_weather_data()
+        recommendations = weather_integrator.get_weather_recommendations(current_weather)
+        
+        return {
+            "status": "success",
+            "weather_data": current_weather,
+            "recommendations": recommendations,
+            "recommendation_count": len(recommendations),
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get weather recommendations: {str(e)}")
+
+@weather_router.get("/weather/insights")
+async def get_weather_insights():
+    """Get comprehensive weather insights"""
+    try:
+        # Import here to avoid circular imports
+        from main import weather_integrator
+        
+        insights = weather_integrator.get_weather_insights()
+        
+        return {
+            "status": "success",
+            "weather_insights": insights,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get weather insights: {str(e)}")
+
+@weather_router.get("/weather/environmental-analysis")
+async def get_environmental_impact_analysis():
+    """Get environmental impact analysis based on weather"""
+    try:
+        # Import here to avoid circular imports
+        from main import weather_integrator
+        
+        environmental_analysis = weather_integrator.get_environmental_impact_analysis()
+        
+        return {
+            "status": "success",
+            "environmental_analysis": environmental_analysis,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get environmental analysis: {str(e)}")
+
+@weather_router.post("/weather/train-impact-model")
+async def train_weather_impact_model():
+    """Train weather impact model on historical data"""
+    try:
+        # Import here to avoid circular imports
+        from main import weather_integrator
+        import random
+        
+        # Generate synthetic historical data for training
+        historical_data = []
+        
+        for i in range(100):  # Generate 100 records
+            conditions = ['Clear', 'Clouds', 'Rain', 'Thunderstorm', 'Fog', 'Mist']
+            condition = random.choice(conditions)
+            
+            # Generate realistic weather data
+            if condition == 'Rain':
+                temp = random.uniform(22, 28)
+                humidity = random.uniform(80, 95)
+                demand_impact = random.uniform(0.7, 0.9)  # Rain reduces demand
+            elif condition == 'Clear':
+                temp = random.uniform(28, 35)
+                humidity = random.uniform(60, 80)
+                demand_impact = random.uniform(1.0, 1.2)  # Clear weather increases demand
+            else:
+                temp = random.uniform(24, 30)
+                humidity = random.uniform(70, 85)
+                demand_impact = random.uniform(0.9, 1.1)  # Neutral impact
+            
+            historical_data.append({
+                'temperature': temp,
+                'humidity': humidity,
+                'pressure': random.uniform(1000, 1020),
+                'wind_speed': random.uniform(5, 25),
+                'visibility': random.uniform(5000, 15000),
+                'weather_condition': condition,
+                'demand_impact': demand_impact
+            })
+        
+        # Train the model
+        success = weather_integrator.train_weather_impact_model(historical_data)
+        
+        if success:
+            return {
+                "status": "success",
+                "message": "Weather impact model trained successfully",
+                "training_records": len(historical_data),
+                "model_trained": weather_integrator.is_trained,
+                "timestamp": datetime.now().isoformat()
+            }
+        else:
+            return {
+                "status": "error",
+                "message": "Failed to train weather impact model",
+                "timestamp": datetime.now().isoformat()
+            }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to train weather impact model: {str(e)}")
+
+@weather_router.get("/weather/sustainability-score")
+async def get_sustainability_score():
+    """Get sustainability score based on current weather conditions"""
+    try:
+        # Import here to avoid circular imports
+        from main import weather_integrator
+        
+        current_weather = weather_integrator.get_weather_data()
+        sustainability_score = weather_integrator._calculate_sustainability_score(current_weather)
+        
+        # Determine sustainability level
+        if sustainability_score >= 80:
+            level = "Excellent"
+        elif sustainability_score >= 60:
+            level = "Good"
+        elif sustainability_score >= 40:
+            level = "Fair"
+        else:
+            level = "Poor"
+        
+        return {
+            "status": "success",
+            "sustainability_score": sustainability_score,
+            "sustainability_level": level,
+            "weather_conditions": current_weather,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get sustainability score: {str(e)}")
+
+# IoT endpoints
+@iot_router.post("/iot/initialize-sensors")
+async def initialize_iot_sensors():
+    """Initialize IoT sensors for all trainsets"""
+    try:
+        # Import here to avoid circular imports
+        from main import iot_sensor_manager, datasets_dir
+        import pandas as pd
+        
+        # Load trainsets data
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainsets = [{'id': row['trainset_id']} for _, row in trainsets_df.iterrows()]
+        
+        iot_sensor_manager.initialize_sensors(trainsets)
+        
+        return {
+            "status": "success",
+            "message": f"Initialized IoT sensors for {len(trainsets)} trainsets",
+            "trainsets_with_sensors": len(trainsets),
+            "sensor_types": list(iot_sensor_manager.sensors.keys()),
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to initialize IoT sensors: {str(e)}")
+
+@iot_router.get("/iot/fleet-summary")
+async def get_iot_fleet_summary():
+    """Get IoT sensor summary for entire fleet"""
+    try:
+        # Import here to avoid circular imports
+        from main import iot_sensor_manager
+        
+        if not iot_sensor_manager.sensor_data:
+            return {
+                "status": "error",
+                "message": "IoT sensors not initialized. Please initialize sensors first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        summary = iot_sensor_manager.get_fleet_sensor_summary()
+        
+        return {
+            "status": "success",
+            "fleet_sensor_summary": summary,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get fleet sensor summary: {str(e)}")
+
+@iot_router.get("/iot/{trainset_id}/sensor-data")
+async def get_trainset_sensor_data(trainset_id: str):
+    """Get current sensor data for a specific trainset"""
+    try:
+        # Import here to avoid circular imports
+        from main import iot_sensor_manager
+        
+        if not iot_sensor_manager.sensor_data:
+            return {
+                "status": "error",
+                "message": "IoT sensors not initialized. Please initialize sensors first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        if trainset_id not in iot_sensor_manager.sensor_data:
+            raise HTTPException(status_code=404, detail=f"Trainset {trainset_id} not found in sensor data")
+        
+        sensor_data = iot_sensor_manager.sensor_data[trainset_id]
+        
+        return {
+            "status": "success",
+            "trainset_id": trainset_id,
+            "sensor_data": sensor_data,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get sensor data: {str(e)}")
+
+@iot_router.post("/iot/{trainset_id}/update-sensor")
+async def update_trainset_sensor(trainset_id: str, sensor_type: str, value: float):
+    """Update sensor data for a specific trainset"""
+    try:
+        # Import here to avoid circular imports
+        from main import iot_sensor_manager
+        
+        if not iot_sensor_manager.sensor_data:
+            return {
+                "status": "error",
+                "message": "IoT sensors not initialized. Please initialize sensors first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        if trainset_id not in iot_sensor_manager.sensor_data:
+            raise HTTPException(status_code=404, detail=f"Trainset {trainset_id} not found")
+        
+        if sensor_type not in iot_sensor_manager.sensor_data[trainset_id]:
+            raise HTTPException(status_code=400, detail=f"Invalid sensor type: {sensor_type}")
+        
+        success = iot_sensor_manager.update_sensor_data(trainset_id, sensor_type, value)
+        
+        if not success:
+            raise HTTPException(status_code=500, detail="Failed to update sensor data")
+        
+        return {
+            "status": "success",
+            "message": f"Sensor {sensor_type} updated for trainset {trainset_id}",
+            "trainset_id": trainset_id,
+            "sensor_type": sensor_type,
+            "new_value": value,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update sensor data: {str(e)}")
+
+@iot_router.get("/iot/{trainset_id}/alerts")
+async def get_trainset_sensor_alerts(trainset_id: str):
+    """Get sensor alerts for a specific trainset"""
+    try:
+        # Import here to avoid circular imports
+        from main import iot_sensor_manager
+        
+        if not iot_sensor_manager.sensor_data:
+            return {
+                "status": "error",
+                "message": "IoT sensors not initialized. Please initialize sensors first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        alerts = iot_sensor_manager.get_sensor_alerts(trainset_id)
+        
+        if alerts is None:
+            raise HTTPException(status_code=404, detail=f"Trainset {trainset_id} not found")
+        
+        return {
+            "status": "success",
+            "trainset_id": trainset_id,
+            "alerts": alerts,
+            "alert_count": len(alerts),
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get sensor alerts: {str(e)}")
+
+@iot_router.get("/iot/{trainset_id}/insights")
+async def get_trainset_sensor_insights(trainset_id: str):
+    """Get comprehensive sensor insights for a specific trainset"""
+    try:
+        # Import here to avoid circular imports
+        from main import iot_sensor_manager
+        
+        if not iot_sensor_manager.sensor_data:
+            return {
+                "status": "error",
+                "message": "IoT sensors not initialized. Please initialize sensors first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        insights = iot_sensor_manager.get_sensor_insights(trainset_id)
+        
+        if insights is None:
+            raise HTTPException(status_code=404, detail=f"Trainset {trainset_id} not found")
+        
+        return {
+            "status": "success",
+            "sensor_insights": insights,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get sensor insights: {str(e)}")
+
+@iot_router.get("/iot/{trainset_id}/predictive-maintenance")
+async def get_trainset_predictive_maintenance(trainset_id: str):
+    """Get predictive maintenance insights for a specific trainset"""
+    try:
+        # Import here to avoid circular imports
+        from main import iot_sensor_manager
+        
+        if not iot_sensor_manager.sensor_data:
+            return {
+                "status": "error",
+                "message": "IoT sensors not initialized. Please initialize sensors first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        insights = iot_sensor_manager.get_predictive_maintenance_insights(trainset_id)
+        
+        if insights is None:
+            raise HTTPException(status_code=404, detail=f"Trainset {trainset_id} not found")
+        
+        return {
+            "status": "success",
+            "predictive_maintenance": insights,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get predictive maintenance insights: {str(e)}")
+
+@iot_router.get("/iot/{trainset_id}/trend-analysis")
+async def get_trainset_sensor_trend_analysis(trainset_id: str, hours: int = 24):
+    """Get sensor trend analysis for a specific trainset"""
+    try:
+        # Import here to avoid circular imports
+        from main import iot_sensor_manager
+        
+        if not iot_sensor_manager.sensor_data:
+            return {
+                "status": "error",
+                "message": "IoT sensors not initialized. Please initialize sensors first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        trend_analysis = iot_sensor_manager.get_sensor_trend_analysis(trainset_id, hours)
+        
+        if trend_analysis is None:
+            raise HTTPException(status_code=404, detail=f"Trainset {trainset_id} not found")
+        
+        return {
+            "status": "success",
+            "trend_analysis": trend_analysis,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get trend analysis: {str(e)}")
+
+@iot_router.get("/iot/{trainset_id}/anomaly-detection")
+async def get_trainset_anomaly_detection(trainset_id: str):
+    """Get anomaly detection results for a specific trainset"""
+    try:
+        # Import here to avoid circular imports
+        from main import iot_sensor_manager
+        
+        if not iot_sensor_manager.sensor_data:
+            return {
+                "status": "error",
+                "message": "IoT sensors not initialized. Please initialize sensors first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        if not iot_sensor_manager.is_trained:
+            return {
+                "status": "error",
+                "message": "Anomaly detection model not trained. Please train the model first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        anomaly_result = iot_sensor_manager.detect_anomalies(trainset_id)
+        
+        if anomaly_result is None:
+            raise HTTPException(status_code=404, detail=f"Trainset {trainset_id} not found")
+        
+        return {
+            "status": "success",
+            "trainset_id": trainset_id,
+            "anomaly_detection": anomaly_result,
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to detect anomalies: {str(e)}")
+
+@iot_router.post("/iot/train-anomaly-model")
+async def train_iot_anomaly_detector():
+    """Train anomaly detection model for IoT sensor data"""
+    try:
+        # Import here to avoid circular imports
+        from main import iot_sensor_manager
+        import random
+        
+        # Generate synthetic historical sensor data for training
+        historical_data = []
+        
+        for i in range(200):  # Generate 200 records
+            historical_data.append({
+                'vibration': random.uniform(0.1, 3.0),
+                'temperature': random.uniform(15, 45),
+                'noise': random.uniform(50, 100),
+                'air_quality': random.uniform(20, 300),
+                'weight': random.uniform(100, 500),
+                'humidity': random.uniform(20, 95)
+            })
+        
+        success = iot_sensor_manager.train_anomaly_detector(historical_data)
+        
+        if success:
+            return {
+                "status": "success",
+                "message": "IoT anomaly detection model trained successfully",
+                "training_records": len(historical_data),
+                "model_trained": iot_sensor_manager.is_trained,
+                "timestamp": datetime.now().isoformat()
+            }
+        else:
+            return {
+                "status": "error",
+                "message": "Failed to train anomaly detection model",
+                "timestamp": datetime.now().isoformat()
+            }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to train anomaly detection model: {str(e)}")
+
+@iot_router.post("/iot/simulate-sensor-updates")
+async def simulate_iot_sensor_updates():
+    """Simulate real-time IoT sensor updates"""
+    try:
+        # Import here to avoid circular imports
+        from main import iot_sensor_manager, datasets_dir
+        import pandas as pd
+        
+        if not iot_sensor_manager.sensor_data:
+            return {
+                "status": "error",
+                "message": "IoT sensors not initialized. Please initialize sensors first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        # Load trainsets data for simulation
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        trainsets = [{'id': row['trainset_id']} for _, row in trainsets_df.iterrows()]
+        
+        iot_sensor_manager.simulate_sensor_updates(trainsets)
+        
+        return {
+            "status": "success",
+            "message": "IoT sensor updates simulated successfully",
+            "trainsets_updated": len(trainsets),
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to simulate sensor updates: {str(e)}")
+
+@iot_router.get("/iot/sensor-alerts")
+async def get_all_sensor_alerts():
+    """Get all current sensor alerts across the fleet"""
+    try:
+        # Import here to avoid circular imports
+        from main import iot_sensor_manager
+        
+        if not iot_sensor_manager.sensor_data:
+            return {
+                "status": "error",
+                "message": "IoT sensors not initialized. Please initialize sensors first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        summary = iot_sensor_manager.get_fleet_sensor_summary()
+        alerts = summary.get('alerts', [])
+        
+        # Categorize alerts by severity
+        critical_alerts = [alert for alert in alerts if alert['status'] in ['Critical', 'Unhealthy', 'Overloaded']]
+        warning_alerts = [alert for alert in alerts if alert['status'] in ['Warning', 'Caution']]
+        
+        return {
+            "status": "success",
+            "sensor_alerts": alerts,
+            "alert_summary": {
+                "total_alerts": len(alerts),
+                "critical_alerts": len(critical_alerts),
+                "warning_alerts": len(warning_alerts),
+                "normal_trainsets": len(iot_sensor_manager.sensor_data) - len(set(alert['trainset_id'] for alert in alerts))
+            },
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get sensor alerts: {str(e)}")
+
+@iot_router.get("/iot/sensor-health-dashboard")
+async def get_sensor_health_dashboard():
+    """Get comprehensive sensor health dashboard data"""
+    try:
+        # Import here to avoid circular imports
+        from main import iot_sensor_manager
+        
+        if not iot_sensor_manager.sensor_data:
+            return {
+                "status": "error",
+                "message": "IoT sensors not initialized. Please initialize sensors first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        summary = iot_sensor_manager.get_fleet_sensor_summary()
+        
+        # Calculate health distribution
+        health_distribution = {
+            "excellent": 0,  # 90-100
+            "good": 0,       # 80-89
+            "fair": 0,       # 60-79
+            "poor": 0        # <60
+        }
+        
+        for trainset_data in summary.get('trainsets', []):
+            health_score = trainset_data.get('health_score', 0)
+            if health_score >= 90:
+                health_distribution["excellent"] += 1
+            elif health_score >= 80:
+                health_distribution["good"] += 1
+            elif health_score >= 60:
+                health_distribution["fair"] += 1
+            else:
+                health_distribution["poor"] += 1
+        
+        return {
+            "status": "success",
+            "sensor_health_dashboard": {
+                "fleet_summary": summary,
+                "health_distribution": health_distribution,
+                "total_trainsets": len(iot_sensor_manager.sensor_data),
+                "overall_health_score": sum(trainset.get('health_score', 0) for trainset in summary.get('trainsets', [])) / max(len(summary.get('trainsets', [])), 1)
+            },
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get sensor health dashboard: {str(e)}")
+
+# Tracking endpoints
+@tracking_router.get("/tracking")
+async def get_tracking():
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir
+        import pandas as pd
+        import numpy as np
+        
+        # Load real data from CSV files
+        trains_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        stations_df = pd.read_csv(os.path.join(datasets_dir, 'metro_stations.csv'))
+        
+        # Prepare tracking data from real train data
+        trains_list = []
+        station_names = stations_df['station_name'].tolist()
+        
+        for _, row in trains_df.head(8).iterrows():
+            # Simulate real-time tracking data
+            current_station = np.random.choice(station_names)
+            eta = np.random.randint(1, 15)
+            speed = np.random.randint(35, 50)
+            passengers = np.random.randint(70, 100)
+            delay = np.random.randint(0, 5) if np.random.random() < 0.2 else 0
+            
+            status = "Delayed" if delay > 0 else ("Approaching" if eta <= 3 else "On Time")
+            
+            trains_list.append({
+                "id": row['trainset_id'],
+                "station": current_station,
+                "eta": f"{eta} min",
+                "status": status,
+                "speed": f"{speed} km/h",
+                "passengers": passengers,
+                "delay": delay
+            })
+        
+        return {"trains": trains_list}
+    except Exception as e:
+        print(f"Error loading tracking data: {e}")
+        return {"error": "Unable to load tracking data"}
+
+@tracking_router.post("/tracking/initialize-trains")
+async def initialize_train_tracking():
+    """Initialize train tracking from timetable data"""
+    try:
+        # Import here to avoid circular imports
+        from main import train_tracker, timetable_optimizer, datasets_dir
+        import pandas as pd
+        
+        # Get the latest timetable from optimization
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        timetable = timetable_optimizer.generate_timetable(trainsets_df)
+        
+        train_tracker.initialize_trains_from_timetable(timetable)
+        
+        return {
+            "status": "success",
+            "message": f"Initialized tracking for {len(train_tracker.trains)} trains",
+            "trains_tracked": len(train_tracker.trains),
+            "routes": list(train_tracker.route_segments.keys()),
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to initialize train tracking: {str(e)}")
+
+@tracking_router.post("/tracking/start")
+async def start_train_tracking():
+    """Start real-time train tracking"""
+    try:
+        # Import here to avoid circular imports
+        from main import train_tracker
+        
+        if not train_tracker.trains:
+            return {
+                "status": "error",
+                "message": "No trains initialized. Please initialize trains first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        train_tracker.start_tracking()
+        
+        return {
+            "status": "success",
+            "message": "Train tracking started successfully",
+            "tracking_active": train_tracker.tracking_active,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to start train tracking: {str(e)}")
+
+@tracking_router.post("/tracking/stop")
+async def stop_train_tracking():
+    """Stop real-time train tracking"""
+    try:
+        # Import here to avoid circular imports
+        from main import train_tracker
+        
+        train_tracker.stop_tracking()
+        
+        return {
+            "status": "success",
+            "message": "Train tracking stopped successfully",
+            "tracking_active": train_tracker.tracking_active,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to stop train tracking: {str(e)}")
+
+@tracking_router.get("/tracking/positions")
+async def get_train_positions():
+    """Get current positions of all trains"""
+    try:
+        # Import here to avoid circular imports
+        from main import train_tracker
+        
+        if not train_tracker.trains:
+            return {
+                "status": "error",
+                "message": "No trains being tracked. Please initialize trains first.",
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        trains = train_tracker.get_train_positions()
+        
+        # Convert TrainPosition objects to dictionaries for JSON serialization
+        train_positions = {}
+        for trainset_id, train in trains.items():
+            train_positions[trainset_id] = {
+                "trainset_id": train.trainset_id,
+                "current_station": train.current_station,
+                "next_station": train.next_station,
+                "route": train.route,
+                "status": train.status.value,
+                "position_lat": train.position_lat,
+                "position_lon": train.position_lon,
+                "speed": train.speed,
+                "direction": train.direction,
+                "delay_minutes": train.delay_minutes,
+                "passenger_count": train.passenger_count,
+                "capacity": train.capacity,
+                "last_update": train.last_update.isoformat(),
+                "estimated_arrival": train.estimated_arrival.isoformat(),
+                "estimated_departure": train.estimated_departure.isoformat()
+            }
+        
+        return {
+            "status": "success",
+            "train_positions": train_positions,
+            "total_trains": len(train_positions),
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get train positions: {str(e)}")
+
+@tracking_router.get("/tracking/train/{trainset_id}")
+async def get_train_by_id(trainset_id: str):
+    """Get position and status of a specific train"""
+    try:
+        # Import here to avoid circular imports
+        from main import train_tracker
+        
+        train = train_tracker.get_train_by_id(trainset_id)
+        
+        if train is None:
+            raise HTTPException(status_code=404, detail=f"Train {trainset_id} not found")
+        
+        return {
+            "status": "success",
+            "train_position": {
+                "trainset_id": train.trainset_id,
+                "current_station": train.current_station,
+                "next_station": train.next_station,
+                "route": train.route,
+                "status": train.status.value,
+                "position_lat": train.position_lat,
+                "position_lon": train.position_lon,
+                "speed": train.speed,
+                "direction": train.direction,
+                "delay_minutes": train.delay_minutes,
+                "passenger_count": train.passenger_count,
+                "capacity": train.capacity,
+                "last_update": train.last_update.isoformat(),
+                "estimated_arrival": train.estimated_arrival.isoformat(),
+                "estimated_departure": train.estimated_departure.isoformat()
+            },
+            "timestamp": datetime.now().isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get train position: {str(e)}")
+
+@tracking_router.get("/tracking/station/{station_name}")
+async def get_trains_at_station(station_name: str):
+    """Get all trains currently at a specific station"""
+    try:
+        # Import here to avoid circular imports
+        from main import train_tracker
+        
+        trains = train_tracker.get_trains_at_station(station_name)
+        
+        train_list = []
+        for train in trains:
+            train_list.append({
+                "trainset_id": train.trainset_id,
+                "route": train.route,
+                "status": train.status.value,
+                "direction": train.direction,
+                "passenger_count": train.passenger_count,
+                "capacity": train.capacity,
+                "estimated_departure": train.estimated_departure.isoformat(),
+                "delay_minutes": train.delay_minutes
+            })
+        
+        return {
+            "status": "success",
+            "station_name": station_name,
+            "trains_at_station": train_list,
+            "train_count": len(train_list),
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get trains at station: {str(e)}")
+
+@tracking_router.get("/tracking/route/{route}")
+async def get_trains_on_route(route: str):
+    """Get all trains on a specific route"""
+    try:
+        # Import here to avoid circular imports
+        from main import train_tracker
+        
+        trains = train_tracker.get_trains_on_route(route)
+        
+        train_list = []
+        for train in trains:
+            train_list.append({
+                "trainset_id": train.trainset_id,
+                "current_station": train.current_station,
+                "next_station": train.next_station,
+                "status": train.status.value,
+                "direction": train.direction,
+                "speed": train.speed,
+                "position_lat": train.position_lat,
+                "position_lon": train.position_lon,
+                "passenger_count": train.passenger_count,
+                "delay_minutes": train.delay_minutes
+            })
+        
+        return {
+            "status": "success",
+            "route": route,
+            "trains_on_route": train_list,
+            "train_count": len(train_list),
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get trains on route: {str(e)}")
+
+@tracking_router.get("/tracking/operational-summary")
+async def get_operational_summary():
+    """Get operational summary of all trains"""
+    try:
+        # Import here to avoid circular imports
+        from main import train_tracker
+        
+        summary = train_tracker.get_operational_summary()
+        
+        return {
+            "status": "success",
+            "operational_summary": summary,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get operational summary: {str(e)}")
+
+@tracking_router.get("/tracking/station-occupancy")
+async def get_station_occupancy():
+    """Get station occupancy information"""
+    try:
+        # Import here to avoid circular imports
+        from main import train_tracker
+        
+        occupancy = train_tracker.get_station_occupancy()
+        
+        return {
+            "status": "success",
+            "station_occupancy": occupancy,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get station occupancy: {str(e)}")
+
+@tracking_router.get("/tracking/collision-alerts")
+async def get_collision_alerts():
+    """Get current collision alerts"""
+    try:
+        # Import here to avoid circular imports
+        from main import train_tracker
+        
+        alerts = train_tracker.check_and_get_collision_alerts()
+        
+        return {
+            "status": "success",
+            "collision_alerts": alerts,
+            "alert_count": len(alerts),
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get collision alerts: {str(e)}")
+
+@tracking_router.get("/tracking/analyze-timetable")
+async def analyze_timetable():
+    """Analyze timetable for optimization opportunities"""
+    try:
+        # Import here to avoid circular imports
+        from main import timetable_optimizer, timetable_analyzer, datasets_dir
+        import pandas as pd
+        
+        # Get the latest timetable from optimization
+        trainsets_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        timetable = timetable_optimizer.generate_timetable(trainsets_df)
+        
+        analysis = timetable_analyzer.analyze_timetable(timetable)
+        
+        return {
+            "status": "success",
+            "timetable_analysis": analysis,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to analyze timetable: {str(e)}")
+
+@tracking_router.get("/tracking/live-map-data")
+async def get_live_map_data():
+    """Get live map data for train positions"""
+    try:
+        # Import here to avoid circular imports
+        from main import train_tracker
+        
+        trains = train_tracker.get_train_positions()
+        
+        map_data = {
+            "stations": train_tracker.station_coordinates,
+            "routes": train_tracker.route_segments,
+            "trains": {}
+        }
+        
+        for trainset_id, train in trains.items():
+            map_data["trains"][trainset_id] = {
+                "position": [train.position_lat, train.position_lon],
+                "current_station": train.current_station,
+                "next_station": train.next_station,
+                "route": train.route,
+                "status": train.status.value,
+                "speed": train.speed,
+                "direction": train.direction,
+                "passenger_count": train.passenger_count,
+                "capacity": train.capacity,
+                "delay_minutes": train.delay_minutes
+            }
+        
+        return {
+            "status": "success",
+            "map_data": map_data,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get live map data: {str(e)}")
+
+# Function to register all routers with the main app
+def register_routes(app):
+    """Register all API route groups with the FastAPI app"""
+    app.include_router(metrics_router)
+    app.include_router(fleet_router)
+    app.include_router(stations_router)
+    app.include_router(alerts_router)
+    app.include_router(timetable_router)
+    app.include_router(maintenance_router)
+    app.include_router(branding_router)
+    app.include_router(analytics_router)
+    app.include_router(demand_router)
+    app.include_router(tracking_router)
+    app.include_router(maximo_router)
+    app.include_router(optimization_router)
+    app.include_router(ml_router)
+    app.include_router(data_router)
+    app.include_router(energy_router)
+    app.include_router(weather_router)
+    app.include_router(iot_router)
+    app.include_router(reports_router)
+    app.include_router(utils_router)

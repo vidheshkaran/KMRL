@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>KMRL AI Dashboard</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+  <style>
+    :root {
+      --bg1: #667eea;
+      --bg2: #764ba2;
+      --card: #fff;
+      --muted: #666;
+      --accent: #3498db;
+      --success: #27ae60;
+      --danger: #e74c3c;
+      --warning: #f39c12;
+      --info: #17a2b8;
+      --radius: 16px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.12);
+      --shadow-hover: 0 12px 40px rgba(0,0,0,0.18);
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --gradient-success: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+      --gradient-danger: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+      --gradient-warning: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+      --gradient-info: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, Arial, sans-serif;
+      background: var(--gradient-primary);
+      margin: 0;
+      color: #2c3e50;
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .app-container {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 280px;
+      background: rgba(0,0,0,0.1);
+      backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(255,255,255,0.1);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logo {
+      margin-bottom: 32px;
+    }
+
+    .logo h1 {
+      color: white;
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .logo small {
+      color: rgba(255,255,255,0.7);
+      font-size: 0.85rem;
+    }
+
+    .nav-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: transparent;
+      border: none;
+      border-radius: 12px;
+      color: rgba(255,255,255,0.8);
+      text-decoration: none;
+      transition: var(--transition);
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .nav-item:hover, .nav-item.active {
+      background: rgba(255,255,255,0.1);
+      color: white;
+    }
+
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(20px);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .header h2 {
+      color: white;
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    .content {
+      flex: 1;
+      padding: 24px;
+    }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+    }
+
+    .card:hover {
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-2px);
+    }
+
+    .card h3 {
+      margin: 0 0 16px 0;
+      color: #1a202c;
+      font-size: 1.1rem;
+    }
+
+    .value {
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .cards-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .btn {
+      background: var(--gradient-primary);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .icon-btn {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: white;
+      padding: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .icon-btn:hover {
+      background: rgba(255,255,255,0.2);
+    }
+
+    .badge {
+      background: var(--danger);
+      color: white;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .performer-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .performer-item:last-child {
+      border-bottom: none;
+    }
+
+    .performer-rank {
+      background: var(--gradient-success);
+      color: white;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .weather-main {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .weather-main div:first-child {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .weather-main div:last-child {
+      color: var(--muted);
+      font-size: 1.1rem;
+    }
+
+    .weather-details {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <nav class="sidebar">
+      <div class="logo">
+        <h1>🚇 KMRL AI</h1>
+        <small>Induction Planning Platform</small>
+      </div>
+      <div class="nav-menu">
+        <button class="nav-item active"><i class="fas fa-chart-line"></i><span>Dashboard</span></button>
+        <button class="nav-item"><i class="fas fa-train"></i><span>Fleet Status</span></button>
+        <button class="nav-item"><i class="fas fa-wrench"></i><span>Maintenance</span></button>
+        <button class="nav-item"><i class="fas fa-bullhorn"></i><span>Branding</span></button>
+        <button class="nav-item"><i class="fas fa-exclamation-triangle"></i><span>Alerts</span></button>
+        <button class="nav-item"><i class="fas fa-chart-bar"></i><span>Analytics</span></button>
+        <button class="nav-item"><i class="fas fa-map-marked-alt"></i><span>Maps</span></button>
+        <button class="nav-item"><i class="fas fa-clock"></i><span>Timetable</span></button>
+        <button class="nav-item"><i class="fas fa-users"></i><span>Passenger Demand</span></button>
+        <button class="nav-item"><i class="fas fa-location-dot"></i><span>Train Tracking</span></button>
+        <button class="nav-item"><i class="fas fa-cogs"></i><span>IBM Maximo</span></button>
+      </div>
+    </nav>
+    
+    <main class="main-content">
+      <header class="header">
+        <div class="left">
+          <button class="icon-btn"><i class="fas fa-bars"></i></button>
+          <h2>Dashboard</h2>
+        </div>
+        <div class="right">
+          <button class="icon-btn"><i class="fas fa-bell"></i><span class="badge">0</span></button>
+          <button class="icon-btn"><i class="fas fa-moon"></i></button>
+        </div>
+      </header>
+      
+      <div class="content">
+        <!-- Key Performance Indicators -->
+        <div class="metrics-row">
+          <div class="card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <i class="fas fa-train" style="color: var(--gradient-primary); font-size: 1.2rem;"></i>
+              <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">Total Trains</span>
+            </div>
+            <div class="value" style="background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">30</div>
+          </div>
+          
+          <div class="card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <i class="fas fa-check-circle" style="color: var(--gradient-success); font-size: 1.2rem;"></i>
+              <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">Service Ready</span>
+            </div>
+            <div class="value" style="background: var(--gradient-success); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">18</div>
+          </div>
+          
+          <div class="card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <i class="fas fa-pause-circle" style="color: var(--gradient-warning); font-size: 1.2rem;"></i>
+              <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">Standby</span>
+            </div>
+            <div class="value" style="background: var(--gradient-warning); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">7</div>
+          </div>
+          
+          <div class="card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <i class="fas fa-shield-alt" style="color: var(--gradient-info); font-size: 1.2rem;"></i>
+              <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">Fitness Valid</span>
+            </div>
+            <div class="value" style="background: var(--gradient-info); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">25</div>
+          </div>
+          
+          <div class="card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <i class="fas fa-brain" style="color: var(--gradient-primary); font-size: 1.2rem;"></i>
+              <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">Avg AI Score</span>
+            </div>
+            <div class="value" style="background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">87.3%</div>
+          </div>
+        </div>
+        
+        <!-- AI Optimization Center -->
+        <div class="card" style="margin-bottom: 24px; background: var(--gradient-primary); color: white;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <div>
+              <h3 style="margin: 0; color: white;">🤖 AI Optimization Center</h3>
+              <p style="margin: 8px 0 0 0; opacity: 0.9;">Advanced machine learning for metro operations</p>
+            </div>
+            <div style="display: flex; gap: 12px;">
+              <button class="btn" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3);">
+                <i class="fas fa-brain"></i> Run AI Optimization
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Detailed Cards -->
+        <div class="cards-row">
+          <div class="card">
+            <h3>Fleet Status Distribution</h3>
+            <canvas id="fleetStatusChart" height="200"></canvas>
+          </div>
+          
+          <div class="card">
+            <h3>Top Train Performers</h3>
+            <div class="performer-item">
+              <div>
+                <strong>KMRL-001</strong><br>
+                <small>AI: 94, Perf: 98%, Punct: 99%</small>
+              </div>
+              <div class="performer-rank">#1</div>
+            </div>
+            <div class="performer-item">
+              <div>
+                <strong>KMRL-003</strong><br>
+                <small>AI: 92, Perf: 96%, Punct: 97%</small>
+              </div>
+              <div class="performer-rank">#2</div>
+            </div>
+            <div class="performer-item">
+              <div>
+                <strong>KMRL-007</strong><br>
+                <small>AI: 89, Perf: 94%, Punct: 95%</small>
+              </div>
+              <div class="performer-rank">#3</div>
+            </div>
+          </div>
+          
+          <div class="card">
+            <h3>Weather</h3>
+            <div class="weather-main">
+              <div>28°C</div>
+              <div>Sunny</div>
+            </div>
+            <div class="weather-details">
+              <div>Humidity: 65%</div>
+              <div>Wind: 12 km/h</div>
+            </div>
+            <canvas id="temp7Chart" height="140"></canvas>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Initialize charts
+    document.addEventListener('DOMContentLoaded', function() {
+      // Fleet Status Distribution Chart
+      const fleetCtx = document.getElementById('fleetStatusChart').getContext('2d');
+      new Chart(fleetCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Service Ready', 'Standby', 'Maintenance'],
+          datasets: [{
+            data: [18, 7, 5],
+            backgroundColor: ['#27ae60', '#f39c12', '#e74c3c'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                padding: 20,
+                usePointStyle: true
+              }
+            }
+          }
+        }
+      });
+
+      // Temperature 7-day Chart
+      const tempCtx = document.getElementById('temp7Chart').getContext('2d');
+      new Chart(tempCtx, {
+        type: 'line',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [{
+            label: 'Temperature (°C)',
+            data: [27, 28, 29, 30, 29, 28, 27],
+            borderColor: '#3498db',
+            backgroundColor: 'rgba(52, 152, 219, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: false,
+              min: 20,
+              max: 35
+            }
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>

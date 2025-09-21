@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KMRL Frontend Integration Example</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .metric-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        .train-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+        .train-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            background: white;
+        }
+        .train-status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+        .status-available { background: #d4edda; color: #155724; }
+        .status-maintenance { background: #f8d7da; color: #721c24; }
+        .status-standby { background: #fff3cd; color: #856404; }
+        
+        .websocket-status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        .ws-connected { background: #d4edda; color: #155724; }
+        .ws-disconnected { background: #f8d7da; color: #721c24; }
+        
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 KMRL Backend Integration Example</h1>
+        
+        <!-- WebSocket Status -->
+        <div class="card">
+            <h2>Real-time Connection</h2>
+            <div id="websocket-status" class="websocket-status ws-disconnected">
+                Disconnected
+            </div>
+            <button onclick="connectWebSocket()">Connect</button>
+            <button onclick="disconnectWebSocket()">Disconnect</button>
+        </div>
+
+        <!-- Dashboard Metrics -->
+        <div class="card">
+            <h2>📊 Dashboard Metrics</h2>
+            <button onclick="loadMetrics()">Load Metrics</button>
+            <div id="metrics-container" class="metrics-grid">
+                <div class="loading">Click "Load Metrics" to fetch data</div>
+            </div>
+        </div>
+
+        <!-- Fleet Overview -->
+        <div class="card">
+            <h2>🚂 Fleet Overview</h2>
+            <button onclick="loadFleet()">Load Fleet</button>
+            <div id="fleet-container" class="train-list">
+                <div class="loading">Click "Load Fleet" to fetch data</div>
+            </div>
+        </div>
+
+        <!-- Train Tracking -->
+        <div class="card">
+            <h2>📍 Real-time Train Tracking</h2>
+            <button onclick="loadTrainPositions()">Load Positions</button>
+            <button onclick="startTracking()">Start Tracking</button>
+            <button onclick="stopTracking()">Stop Tracking</button>
+            <div id="tracking-container" class="train-list">
+                <div class="loading">Click "Load Positions" to fetch data</div>
+            </div>
+        </div>
+
+        <!-- AI Optimization -->
+        <div class="card">
+            <h2>🤖 AI Optimization</h2>
+            <button onclick="runOptimization()">Run Optimization</button>
+            <div id="optimization-container">
+                <div class="loading">Click "Run Optimization" to start AI optimization</div>
+            </div>
+        </div>
+
+        <!-- Alerts -->
+        <div class="card">
+            <h2>🚨 System Alerts</h2>
+            <button onclick="loadAlerts()">Load Alerts</button>
+            <div id="alerts-container">
+                <div class="loading">Click "Load Alerts" to fetch data</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api';
+        let websocket = null;
+
+        // WebSocket Management
+        function connectWebSocket() {
+            if (websocket) {
+                websocket.close();
+            }
+            
+            websocket = new WebSocket('ws://localhost:8000/ws/tracking');
+            
+            websocket.onopen = function() {
+                updateWebSocketStatus('Connected', 'ws-connected');
+                console.log('WebSocket connected');
+            };
+            
+            websocket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                console.log('Real-time update:', data);
+                updateTrainTracking(data.trains);
+            };
+            
+            websocket.onclose = function() {
+                updateWebSocketStatus('Disconnected', 'ws-disconnected');
+                console.log('WebSocket disconnected');
+            };
+            
+            websocket.onerror = function(error) {
+                console.error('WebSocket error:', error);
+                updateWebSocketStatus('Error', 'ws-disconnected');
+            };
+        }
+
+        function disconnectWebSocket() {
+            if (websocket) {
+                websocket.close();
+                websocket = null;
+            }
+        }
+
+        function updateWebSocketStatus(status, className) {
+            const statusEl = document.getElementById('websocket-status');
+            statusEl.textContent = status;
+            statusEl.className = `websocket-status ${className}`;
+        }
+
+        // API Functions
+        async function loadMetrics() {
+            try {
+                showLoading('metrics-container');
+                const response = await fetch(`${API_BASE}/metrics`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    showError('metrics-container', data.error);
+                    return;
+                }
+                
+                displayMetrics(data);
+            } catch (error) {
+                showError('metrics-container', `Error loading metrics: ${error.message}`);
+            }
+        }
+
+        async function loadFleet() {
+            try {
+                showLoading('fleet-container');
+                const response = await fetch(`${API_BASE}/fleet`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    showError('fleet-container', data.error);
+                    return;
+                }
+                
+                displayFleet(data);
+            } catch (error) {
+                showError('fleet-container', `Error loading fleet: ${error.message}`);
+            }
+        }
+
+        async function loadTrainPositions() {
+            try {
+                showLoading('tracking-container');
+                const response = await fetch(`${API_BASE}/tracking/positions`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    showError('tracking-container', data.error);
+                    return;
+                }
+                
+                displayTrainPositions(data.train_positions);
+            } catch (error) {
+                showError('tracking-container', `Error loading positions: ${error.message}`);
+            }
+        }
+
+        async function startTracking() {
+            try {
+                const response = await fetch(`${API_BASE}/tracking/start`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                console.log('Tracking started:', data);
+            } catch (error) {
+                console.error('Error starting tracking:', error);
+            }
+        }
+
+        async function stopTracking() {
+            try {
+                const response = await fetch(`${API_BASE}/tracking/stop`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                console.log('Tracking stopped:', data);
+            } catch (error) {
+                console.error('Error stopping tracking:', error);
+            }
+        }
+
+        async function runOptimization() {
+            try {
+                showLoading('optimization-container');
+                const response = await fetch(`${API_BASE}/optimization/train-induction`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.error) {
+                    showError('optimization-container', data.error);
+                    return;
+                }
+                
+                displayOptimizationResults(data);
+            } catch (error) {
+                showError('optimization-container', `Error running optimization: ${error.message}`);
+            }
+        }
+
+        async function loadAlerts() {
+            try {
+                showLoading('alerts-container');
+                const response = await fetch(`${API_BASE}/alerts`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    showError('alerts-container', data.error);
+                    return;
+                }
+                
+                displayAlerts(data);
+            } catch (error) {
+                showError('alerts-container', `Error loading alerts: ${error.message}`);
+            }
+        }
+
+        // Display Functions
+        function displayMetrics(data) {
+            const container = document.getElementById('metrics-container');
+            container.innerHTML = '';
+            
+            data.metrics.forEach(metric => {
+                const metricEl = document.createElement('div');
+                metricEl.className = 'metric-card';
+                metricEl.innerHTML = `
+                    <div class="metric-label">${metric.label}</div>
+                    <div class="metric-value">${metric.value}</div>
+                `;
+                container.appendChild(metricEl);
+            });
+        }
+
+        function displayFleet(data) {
+            const container = document.getElementById('fleet-container');
+            container.innerHTML = '';
+            
+            data.trains.forEach(train => {
+                const trainEl = document.createElement('div');
+                trainEl.className = 'train-card';
+                trainEl.innerHTML = `
+                    <h3>${train.id}</h3>
+                    <p><strong>Status:</strong> <span class="train-status status-${train.status}">${train.status}</span></p>
+                    <p><strong>AI Score:</strong> ${train.aiScore}%</p>
+                    <p><strong>Performance:</strong> ${train.performance}%</p>
+                    <p><strong>Punctuality:</strong> ${train.punctuality}%</p>
+                    <p><strong>Depot:</strong> ${train.depot}</p>
+                `;
+                container.appendChild(trainEl);
+            });
+        }
+
+        function displayTrainPositions(positions) {
+            const container = document.getElementById('tracking-container');
+            container.innerHTML = '';
+            
+            Object.values(positions).forEach(train => {
+                const trainEl = document.createElement('div');
+                trainEl.className = 'train-card';
+                trainEl.innerHTML = `
+                    <h3>${train.trainset_id}</h3>
+                    <p><strong>Current Station:</strong> ${train.current_station}</p>
+                    <p><strong>Next Station:</strong> ${train.next_station}</p>
+                    <p><strong>Route:</strong> ${train.route}</p>
+                    <p><strong>Status:</strong> <span class="train-status status-${train.status}">${train.status}</span></p>
+                    <p><strong>Speed:</strong> ${train.speed} km/h</p>
+                    <p><strong>Passengers:</strong> ${train.passenger_count}/${train.capacity}</p>
+                    <p><strong>Delay:</strong> ${train.delay_minutes} min</p>
+                `;
+                container.appendChild(trainEl);
+            });
+        }
+
+        function updateTrainTracking(trains) {
+            const container = document.getElementById('tracking-container');
+            container.innerHTML = '';
+            
+            trains.forEach(train => {
+                const trainEl = document.createElement('div');
+                trainEl.className = 'train-card';
+                trainEl.innerHTML = `
+                    <h3>${train.id}</h3>
+                    <p><strong>Station:</strong> ${train.station}</p>
+                    <p><strong>ETA:</strong> ${train.eta}</p>
+                    <p><em>Real-time update</em></p>
+                `;
+                container.appendChild(trainEl);
+            });
+        }
+
+        function displayOptimizationResults(data) {
+            const container = document.getElementById('optimization-container');
+            container.innerHTML = `
+                <h3>Optimization Results</h3>
+                <p><strong>Status:</strong> ${data.status}</p>
+                <p><strong>Total Trainsets:</strong> ${data.optimization_summary.total_trainsets}</p>
+                <p><strong>Service Ready:</strong> ${data.optimization_summary.service_ready}</p>
+                <p><strong>Standby:</strong> ${data.optimization_summary.standby}</p>
+                <p><strong>IBL:</strong> ${data.optimization_summary.ibl}</p>
+                <p><strong>Conflicts:</strong> ${data.optimization_summary.conflicts_detected}</p>
+                <h4>Top Recommendations:</h4>
+                <ul>
+                    ${data.recommendations.slice(0, 5).map(rec => 
+                        `<li><strong>${rec.trainset_id}:</strong> ${rec.recommendation} (Score: ${rec.optimization_score})</li>`
+                    ).join('')}
+                </ul>
+            `;
+        }
+
+        function displayAlerts(data) {
+            const container = document.getElementById('alerts-container');
+            container.innerHTML = '';
+            
+            if (data.alerts && data.alerts.length > 0) {
+                data.alerts.forEach(alert => {
+                    const alertEl = document.createElement('div');
+                    alertEl.className = 'train-card';
+                    alertEl.innerHTML = `
+                        <h3>${alert.id}</h3>
+                        <p><strong>Type:</strong> <span class="train-status status-${alert.type.toLowerCase()}">${alert.type}</span></p>
+                        <p><strong>Message:</strong> ${alert.message}</p>
+                        <p><strong>Time:</strong> ${alert.time}</p>
+                        <p><strong>Train:</strong> ${alert.train}</p>
+                        <p><strong>Action:</strong> ${alert.action}</p>
+                    `;
+                    container.appendChild(alertEl);
+                });
+            } else {
+                container.innerHTML = '<div class="loading">No alerts found</div>';
+            }
+        }
+
+        function showLoading(containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '<div class="loading">Loading...</div>';
+        }
+
+        function showError(containerId, message) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `<div class="error">${message}</div>`;
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('KMRL Frontend Integration Example loaded');
+            console.log('Make sure the backend is running on http://localhost:8000');
+        });
+    </script>
+</body>
+</html>
+

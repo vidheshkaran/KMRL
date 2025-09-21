@@ -26,6 +26,11 @@
         <button class="nav-item" data-section="passenger-demand"><i class="fas fa-users"></i><span>Passenger Demand</span></button>
         <button class="nav-item" data-section="train-tracking"><i class="fas fa-location-dot"></i><span>Train Tracking</span></button>
         <button class="nav-item" data-section="maximo"><i class="fas fa-cogs"></i><span>IBM Maximo</span></button>
+        <button class="nav-item" data-section="energy"><i class="fas fa-bolt"></i><span>Energy Optimization</span></button>
+        <button class="nav-item" data-section="weather"><i class="fas fa-cloud-sun"></i><span>Weather Integration</span></button>
+        <button class="nav-item" data-section="iot"><i class="fas fa-microchip"></i><span>IoT Sensors</span></button>
+        <button class="nav-item" data-section="reports"><i class="fas fa-file-alt"></i><span>Reports</span></button>
+        <button class="nav-item" data-section="utils"><i class="fas fa-tools"></i><span>Utilities</span></button>
       </div>
     </nav>
     <main class="main-content">
@@ -87,27 +92,155 @@
         </section>
 
         <section id="fleet" class="section">
-          <div class="metrics-row" id="fleetMetrics"></div>
-          <div class="filter-controls">
-            <select id="depotFilter"><option value="all">All Depots</option><option value="Aluva">Aluva</option><option value="Petta">Petta</option></select>
-            <select id="statusFilter"><option value="all">All Status</option><option value="service">Service</option><option value="standby">Standby</option><option value="ibl">IBL</option></select>
-            <select id="sortBy"><option value="aiScore">AI Score</option><option value="id">ID</option><option value="fitnessExpiry">Fitness Expiry</option></select>
+          <div class="section-header">
+            <h2><i class="fas fa-train"></i> Fleet Status & Performance Overview</h2>
           </div>
-          <div id="fleetOverview" class="grid"></div>
-          <div class="cards-row">
-            <div class="card"><h3>Depot Performance</h3><canvas id="depotChart" height="180"></canvas></div>
-            <div class="card"><h3>Punctuality</h3><canvas id="punctualityChart" height="180"></canvas></div>
+          
+          <!-- Key Performance Indicators -->
+          <div class="metrics-row" id="fleetMetrics"></div>
+          
+          <!-- Filters -->
+          <div class="filter-controls">
+            <div class="filter-group">
+              <label>Filter by Depot</label>
+              <select id="depotFilter">
+                <option value="all">All</option>
+                <option value="Kakkanad Depot">Kakkanad Depot</option>
+                <option value="Petta Depot">Petta Depot</option>
+                <option value="Aluva Depot">Aluva Depot</option>
+                <option value="Muttom Yard">Muttom Yard</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Filter by Status</label>
+              <select id="statusFilter">
+                <option value="all">All</option>
+                <option value="Available">Available</option>
+                <option value="Standby">Standby</option>
+                <option value="Maintenance">Maintenance</option>
+                <option value="IBL">IBL</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Sort by</label>
+              <select id="sortBy">
+                <option value="score">AI Score</option>
+                <option value="id">ID</option>
+                <option value="fitness">Fitness Expiry</option>
+                <option value="performance">Performance</option>
+                <option value="punctuality">Punctuality</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>&nbsp;</label>
+              <button id="clearFilters" class="btn btn-secondary">
+                <i class="fas fa-times"></i> Clear Filters
+              </button>
+            </div>
+          </div>
+          <div id="filterStatus" class="filter-status"></div>
+
+          <!-- Performance Clusters -->
+          <div class="card performance-clusters">
+            <h3><i class="fas fa-chart-line"></i> Performance Clusters</h3>
+            <div id="performanceClusters"></div>
+          </div>
+
+          <!-- Fleet Overview Cards -->
+          <div class="card fleet-overview">
+            <h3><i class="fas fa-train" style="color: #3498db;"></i> 🚆 Fleet Overview</h3>
+            <div id="fleetOverview" class="fleet-cards-grid"></div>
+          </div>
+
+          <!-- Top Performers Section -->
+          <div class="card top-performers">
+            <h3><i class="fas fa-trophy"></i> 🏆 Top Performers</h3>
+            <div class="table-container">
+              <table class="performance-table">
+                <thead>
+                  <tr>
+                    <th>Trainset ID</th>
+                    <th>Performance Score</th>
+                    <th>Depot</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="topPerformersBody">
+                  <!-- Top performers will be populated here -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Detected Anomalies Section -->
+          <div class="card anomalies-detected">
+            <h3><i class="fas fa-exclamation-triangle"></i> ⚠️ Detected Anomalies</h3>
+            <div class="table-container">
+              <table class="performance-table">
+                <thead>
+                  <tr>
+                    <th>Trainset ID</th>
+                    <th>Performance Score</th>
+                    <th>Depot</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="anomaliesBody">
+                  <!-- Anomalies will be populated here -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Depot Performance Analysis -->
+          <div class="card depot-analysis">
+            <h3><i class="fas fa-chart-bar"></i> Depot Performance Analysis</h3>
+            <p class="subtitle">Average Performance by Depot</p>
+            <canvas id="depotChart" height="300"></canvas>
+          </div>
+
+          <!-- Punctuality Analysis -->
+          <div class="card punctuality-analysis">
+            <h3><i class="fas fa-clock" style="color: #ff6b9d;"></i> Punctuality Analysis</h3>
+            <div class="punctuality-metrics" id="punctualityMetrics">
+              <div class="metric">
+                <div class="metric-value">--</div>
+                <div class="metric-label">Excellent (≥99.7%)</div>
+              </div>
+              <div class="metric">
+                <div class="metric-value">--</div>
+                <div class="metric-label">Good (99.5-99.7%)</div>
+              </div>
+              <div class="metric">
+                <div class="metric-value">--</div>
+                <div class="metric-label">Average Punctuality</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Recommendations -->
+          <div class="card ai-recommendations">
+            <h3><i class="fas fa-robot" style="color: #9c88ff;"></i> AI Recommendations</h3>
+            <div class="recommendation-content">
+              <div class="recommendation-item">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>Found 4 anomalous trainsets - investigate maintenance and operational issues</span>
+              </div>
+              <div class="recommendation-item">
+                <i class="fas fa-lightbulb"></i>
+                <span>Consider preventive maintenance for KMRL-002, KMRL-007, KMRL-011</span>
+              </div>
+              <div class="recommendation-item">
+                <i class="fas fa-chart-line"></i>
+                <span>Optimize depot allocation to improve overall fleet efficiency</span>
+              </div>
+            </div>
+            <button class="btn btn-primary export-btn">
+              <i class="fas fa-file-export"></i> Export Fleet Report
+            </button>
           </div>
         </section>
 
-        <section id="maintenance" class="section">
-          <div class="metrics-row" id="maintenanceMetrics"></div>
-          <div class="cards-row">
-            <div class="card"><h3>Maintenance Distribution</h3><canvas id="maintenanceDist" height="180"></canvas></div>
-            <div class="card"><h3>Maintenance Schedule</h3><div id="maintenanceSchedule"></div></div>
-          </div>
-          <div class="card" style="margin-top:16px;"><h3>Maintenance Cost Trends</h3><canvas id="maintenanceCost" height="220"></canvas></div>
-        </section>
 
         <section id="branding" class="section">
           <div class="metrics-row" id="brandingMetrics"></div>
@@ -160,6 +293,199 @@
         <section id="maximo" class="section">
           <div class="card maximo"><h3>IBM Maximo Integration</h3><div id="maximoSummary"></div></div>
           <div class="card"><h3>AI Recommendations</h3><div id="maximoRecs"></div></div>
+        </section>
+
+        <section id="maintenance" class="section">
+          <!-- Maintenance Header -->
+          <div class="section-header">
+            <h2><i class="fas fa-wrench"></i> 🔧 Predictive Maintenance & Analytics Dashboard</h2>
+          </div>
+
+          <!-- Summary Metrics -->
+          <div class="maintenance-metrics-grid" id="maintenanceMetrics">
+            <!-- Metrics will be populated here -->
+          </div>
+
+          <!-- Maintenance Risk Distribution -->
+          <div class="card">
+            <h3><i class="fas fa-chart-bar"></i> 📊 Maintenance Risk Distribution</h3>
+            <div class="chart-container">
+              <canvas id="riskDistributionChart" height="300"></canvas>
+            </div>
+          </div>
+
+          <!-- Maintenance Schedule Table -->
+          <div class="card">
+            <h3><i class="fas fa-calendar-alt"></i> 📅 Maintenance Schedule</h3>
+            <div class="table-container">
+              <table class="maintenance-table" id="maintenanceScheduleTable">
+                <thead>
+                  <tr>
+                    <th>Trainset ID</th>
+                    <th>Risk Score</th>
+                    <th>Days Until Maintenance</th>
+                    <th>Predicted Cost</th>
+                    <th>Severity Level</th>
+                    <th>Severity Probability</th>
+                    <th>Recommended Action</th>
+                    <th>Priority</th>
+                    <th>Confidence</th>
+                  </tr>
+                </thead>
+                <tbody id="maintenanceScheduleBody">
+                  <!-- Table data will be populated here -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Advanced Maintenance Analytics -->
+          <div class="card">
+            <h3><i class="fas fa-chart-line"></i> 📈 Advanced Maintenance Analytics</h3>
+            
+            <!-- Analytics Metrics -->
+            <div class="analytics-metrics-grid" id="analyticsMetrics">
+              <!-- Analytics metrics will be populated here -->
+            </div>
+
+            <!-- Severity Analysis -->
+            <div class="chart-row">
+              <div class="chart-half">
+                <h4>Severity Level Analysis</h4>
+                <div class="chart-container">
+                  <canvas id="severityChart" height="250"></canvas>
+                </div>
+              </div>
+              <div class="chart-half">
+                <h4>Individual Trainset Analysis</h4>
+                <div class="trainset-selector">
+                  <label>Select Trainset:</label>
+                  <select id="trainsetSelector">
+                    <option value="">Choose a trainset...</option>
+                  </select>
+                </div>
+                <div id="trainsetAnalysis" class="trainset-analysis">
+                  <!-- Individual analysis will be populated here -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Maintenance Cost Trends -->
+          <div class="card">
+            <h3><i class="fas fa-dollar-sign"></i> 💰 Maintenance Cost Trends</h3>
+            <div class="chart-container">
+              <canvas id="costTrendsChart" height="300"></canvas>
+            </div>
+          </div>
+
+          <!-- Maintenance Efficiency Metrics -->
+          <div class="card">
+            <h3><i class="fas fa-tachometer-alt"></i> ⚡ Maintenance Efficiency Metrics</h3>
+            <div class="efficiency-charts">
+              <div class="chart-half">
+                <h4>Maintenance Type Distribution</h4>
+                <div class="chart-container">
+                  <canvas id="maintenanceTypeChart" height="250"></canvas>
+                </div>
+              </div>
+              <div class="chart-half">
+                <h4>Maintenance Completion Rates</h4>
+                <div class="chart-container">
+                  <canvas id="completionRatesChart" height="250"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Export Section -->
+          <div class="export-section">
+            <button class="btn-primary" onclick="exportMaintenanceReport()">
+              <i class="fas fa-download"></i> 📤 Export Maintenance Report
+            </button>
+          </div>
+        </section>
+
+        <section id="energy" class="section">
+          <div class="metrics-row" id="energyMetrics"></div>
+          <div class="cards-row">
+            <div class="card"><h3>Energy Consumption Analysis</h3><canvas id="energyChart" height="200"></canvas></div>
+            <div class="card"><h3>Cost Optimization</h3><canvas id="costChart" height="200"></canvas></div>
+          </div>
+          <div class="card" style="margin-top:16px;">
+            <h3>Energy Optimization Tools</h3>
+            <div class="form-grid">
+              <input id="energyDistance" placeholder="Distance (km)"/><input id="energyPassengers" placeholder="Passengers"/>
+              <input id="energyMonth" placeholder="Month (1-12)"/><button id="predictEnergy" class="btn">Predict Energy</button>
+            </div>
+            <div id="energyResult"></div>
+          </div>
+        </section>
+
+        <section id="weather" class="section">
+          <div class="metrics-row" id="weatherMetrics"></div>
+          <div class="cards-row">
+            <div class="card"><h3>Current Weather</h3><div id="currentWeather"></div></div>
+            <div class="card"><h3>Weather Forecast</h3><div id="weatherForecast"></div></div>
+          </div>
+          <div class="card" style="margin-top:16px;">
+            <h3>Weather Impact Analysis</h3>
+            <div class="form-grid">
+              <input id="weatherCity" placeholder="City" value="Kochi"/><button id="getWeather" class="btn">Get Weather Data</button>
+            </div>
+            <div id="weatherImpact"></div>
+          </div>
+        </section>
+
+        <section id="iot" class="section">
+          <div class="metrics-row" id="iotMetrics"></div>
+          <div class="cards-row">
+            <div class="card"><h3>Sensor Health Dashboard</h3><div id="sensorHealth"></div></div>
+            <div class="card"><h3>Anomaly Detection</h3><div id="anomalyDetection"></div></div>
+          </div>
+          <div class="card" style="margin-top:16px;">
+            <h3>IoT Sensor Management</h3>
+            <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+              <button id="initSensors" class="btn">Initialize Sensors</button>
+              <button id="simulateUpdates" class="btn">Simulate Updates</button>
+              <button id="trainAnomaly" class="btn">Train Anomaly Model</button>
+            </div>
+            <div id="sensorAlerts"></div>
+          </div>
+        </section>
+
+        <section id="reports" class="section">
+          <div class="metrics-row" id="reportsMetrics"></div>
+          <div class="cards-row">
+            <div class="card"><h3>Available Reports</h3><div id="reportTypes"></div></div>
+            <div class="card"><h3>System Health Report</h3><div id="systemHealth"></div></div>
+          </div>
+          <div class="card" style="margin-top:16px;">
+            <h3>Report Generation</h3>
+            <div class="form-grid">
+              <select id="reportType"><option value="daily_operations">Daily Operations</option><option value="maintenance_plan">Maintenance Plan</option><option value="executive_summary">Executive Summary</option></select>
+              <button id="generateReport" class="btn">Generate Report</button>
+              <button id="exportReport" class="btn">Export to CSV</button>
+            </div>
+            <div id="reportResult"></div>
+          </div>
+        </section>
+
+        <section id="utils" class="section">
+          <div class="metrics-row" id="utilsMetrics"></div>
+          <div class="cards-row">
+            <div class="card"><h3>Fleet Scoring</h3><div id="fleetScoring"></div></div>
+            <div class="card"><h3>Top Performers</h3><div id="topPerformersUtils"></div></div>
+          </div>
+          <div class="card" style="margin-top:16px;">
+            <h3>Utility Functions</h3>
+            <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+              <button id="calculateScores" class="btn">Calculate Fleet Scores</button>
+              <button id="getInsights" class="btn">Get Insights</button>
+              <button id="compareScores" class="btn">Compare Scores</button>
+            </div>
+            <div id="utilsResult"></div>
+          </div>
         </section>
       </div>
     </main>
