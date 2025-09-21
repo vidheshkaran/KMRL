@@ -13,7 +13,15 @@
 <body>
   <div class="app-container">
     <nav class="sidebar" id="sidebar">
-      <div class="logo"><h1>🚇 KMRL AI</h1><small>Induction Planning Platform</small></div>
+      <div class="logo">
+        <div class="logo-container">
+          <div class="logo-icon"></div>
+          <div class="logo-text">
+            <h1>KMRL AI</h1>
+            <small>Induction Planning Platform</small>
+          </div>
+        </div>
+      </div>
       <div class="nav-menu" id="navMenu">
         <button class="nav-item active" data-section="dashboard"><i class="fas fa-chart-line"></i><span>Dashboard</span></button>
         <button class="nav-item" data-section="fleet"><i class="fas fa-train"></i><span>Fleet Status</span></button>
@@ -36,7 +44,24 @@
     <main class="main-content">
       <header class="header">
         <div class="left"><button id="hamburger"><i class="fas fa-bars"></i></button><h2 id="pageTitle">Dashboard</h2></div>
-        <div class="right"><button id="notifBtn" class="icon-btn"><i class="fas fa-bell"></i><span id="notifCount" class="badge">0</span></button><button id="themeToggle" class="icon-btn"><i class="fas fa-moon"></i></button></div>
+        <div class="right">
+          <div class="notification-container">
+            <button id="notifBtn" class="icon-btn"><i class="fas fa-bell"></i><span id="notifCount" class="badge">0</span></button>
+            <div id="notificationDropdown" class="notification-dropdown">
+              <div class="notification-header">
+                <h3>Notifications</h3>
+                <button id="clearAllNotifications" class="btn-clear">Clear All</button>
+              </div>
+              <div id="notificationList" class="notification-list">
+                <!-- Notifications will be populated here -->
+              </div>
+              <div class="notification-footer">
+                <button id="viewAllNotifications" class="btn-view-all">View All Alerts</button>
+              </div>
+            </div>
+          </div>
+          <button id="themeToggle" class="icon-btn"><i class="fas fa-moon"></i></button>
+        </div>
       </header>
       <div class="content container">
         <section id="dashboard" class="section active">

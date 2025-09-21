@@ -22,14 +22,20 @@ let charts = {};
 let realtimeData = {};
 let expandedCards = new Set();
 
+// Notification system
+let notifications = [];
+let unreadCount = 0;
+
 document.addEventListener('DOMContentLoaded', () => {
   setupNav();
   setupThemeToggle();
   setupMobileMenu();
   setupAIOptimization();
+  setupNotificationCenter();
   loadSection('dashboard');
   initRealtime();
   startDataRefresh();
+  startNotificationSimulation();
 });
 
 // Theme toggle functionality
@@ -73,6 +79,40 @@ function setupAIOptimization() {
   
   if (runOptimizationBtn) {
     runOptimizationBtn.addEventListener('click', runAIOptimization);
+  }
+}
+
+// Notification Center Setup
+function setupNotificationCenter() {
+  const notifBtn = document.getElementById('notifBtn');
+  const dropdown = document.getElementById('notificationDropdown');
+  const clearAllBtn = document.getElementById('clearAllNotifications');
+  const viewAllBtn = document.getElementById('viewAllNotifications');
+
+  // Toggle dropdown
+  notifBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dropdown.classList.toggle('show');
+  });
+
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!notifBtn.contains(e.target) && !dropdown.contains(e.target)) {
+      dropdown.classList.remove('show');
+    }
+  });
+
+  // Clear all notifications
+  if (clearAllBtn) {
+    clearAllBtn.addEventListener('click', clearAllNotifications);
+  }
+
+  // View all notifications (go to alerts page)
+  if (viewAllBtn) {
+    viewAllBtn.addEventListener('click', () => {
+      loadSection('alerts');
+      dropdown.classList.remove('show');
+    });
   }
 }
 
@@ -1370,11 +1410,27 @@ async function loadAlerts(){
       alertsList.appendChild(el);
     });
     
-    // Update notification badge
+    // Update notification badge and sync with notifications
     const notifCount = document.getElementById('notifCount');
     if (notifCount) {
       notifCount.textContent = alertCounts.critical + alertCounts.high;
     }
+
+    // Add critical and high alerts as notifications
+    alerts.forEach(alert => {
+      if (alert.type === 'Critical' || alert.type === 'High') {
+        const existingNotification = notifications.find(n => n.alertId === alert.id);
+        if (!existingNotification) {
+          addNotification({
+            type: alert.type.toLowerCase(),
+            title: `${alert.type} Alert - ${alert.id}`,
+            message: alert.message,
+            alertId: alert.id,
+            trainId: alert.train !== 'N/A' ? alert.train : null
+          });
+        }
+      }
+    });
     
   } catch (error) {
     console.error('Alerts loading error:', error);
@@ -1392,6 +1448,192 @@ function viewAlertDetails(alertId) {
   // This would typically open a modal with detailed alert information
   console.log(`Viewing details for alert: ${alertId}`);
   alert(`Viewing detailed information for alert ${alertId}`);
+}
+
+// Notification Management Functions
+function addNotification(notification) {
+  const newNotification = {
+    id: Date.now().toString(),
+    type: notification.type || 'medium',
+    title: notification.title,
+    message: notification.message,
+    time: new Date(),
+    read: false,
+    trainId: notification.trainId || null,
+    alertId: notification.alertId || null
+  };
+
+  notifications.unshift(newNotification);
+  unreadCount++;
+  
+  // Keep only last 50 notifications
+  if (notifications.length > 50) {
+    notifications = notifications.slice(0, 50);
+  }
+
+  updateNotificationDisplay();
+  updateNotificationBadge();
+  
+  // Show browser notification if permission granted
+  if (Notification.permission === 'granted') {
+    new Notification(newNotification.title, {
+      body: newNotification.message,
+      icon: '/assets/favicon.ico'
+    });
+  }
+}
+
+function updateNotificationDisplay() {
+  const notificationList = document.getElementById('notificationList');
+  if (!notificationList) return;
+
+  notificationList.innerHTML = '';
+
+  if (notifications.length === 0) {
+    notificationList.innerHTML = `
+      <div style="padding: 20px; text-align: center; color: #64748b;">
+        <i class="fas fa-bell-slash" style="font-size: 2rem; margin-bottom: 12px; opacity: 0.5;"></i>
+        <div>No notifications</div>
+      </div>
+    `;
+    return;
+  }
+
+  notifications.slice(0, 10).forEach(notification => {
+    const notificationEl = document.createElement('div');
+    notificationEl.className = `notification-item ${notification.type} ${!notification.read ? 'unread' : ''}`;
+    
+    const iconClass = notification.type === 'critical' ? 'fas fa-exclamation-triangle' :
+                     notification.type === 'high' ? 'fas fa-exclamation-circle' : 'fas fa-info-circle';
+    
+    const timeAgo = getTimeAgo(notification.time);
+
+    notificationEl.innerHTML = `
+      <div class="notification-content">
+        <div class="notification-icon ${notification.type}">
+          <i class="${iconClass}"></i>
+        </div>
+        <div class="notification-text">
+          <div class="notification-title">${notification.title}</div>
+          <div class="notification-message">${notification.message}</div>
+          <div class="notification-meta">
+            <span class="notification-time">${timeAgo}</span>
+            <div class="notification-actions">
+              <button class="notification-action" onclick="markAsRead('${notification.id}')">Mark as read</button>
+              <button class="notification-action" onclick="removeNotification('${notification.id}')">Dismiss</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    notificationEl.addEventListener('click', () => {
+      markAsRead(notification.id);
+      if (notification.alertId) {
+        viewAlertDetails(notification.alertId);
+      }
+    });
+
+    notificationList.appendChild(notificationEl);
+  });
+}
+
+function updateNotificationBadge() {
+  const notifCount = document.getElementById('notifCount');
+  if (notifCount) {
+    notifCount.textContent = unreadCount;
+    notifCount.style.display = unreadCount > 0 ? 'inline-block' : 'none';
+  }
+}
+
+function markAsRead(notificationId) {
+  const notification = notifications.find(n => n.id === notificationId);
+  if (notification && !notification.read) {
+    notification.read = true;
+    unreadCount--;
+    updateNotificationDisplay();
+    updateNotificationBadge();
+  }
+}
+
+function removeNotification(notificationId) {
+  const index = notifications.findIndex(n => n.id === notificationId);
+  if (index !== -1) {
+    if (!notifications[index].read) {
+      unreadCount--;
+    }
+    notifications.splice(index, 1);
+    updateNotificationDisplay();
+    updateNotificationBadge();
+  }
+}
+
+function clearAllNotifications() {
+  notifications = [];
+  unreadCount = 0;
+  updateNotificationDisplay();
+  updateNotificationBadge();
+}
+
+function getTimeAgo(date) {
+  const now = new Date();
+  const diffInSeconds = Math.floor((now - date) / 1000);
+  
+  if (diffInSeconds < 60) return 'Just now';
+  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
+  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
+  return `${Math.floor(diffInSeconds / 86400)}d ago`;
+}
+
+// Request notification permission
+function requestNotificationPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+
+// Simulate real-time notifications
+function startNotificationSimulation() {
+  requestNotificationPermission();
+  
+  // Simulate notifications based on alerts
+  setInterval(() => {
+    const alertTypes = ['critical', 'high', 'medium'];
+    const alertMessages = [
+      {
+        critical: [
+          { title: 'Critical Alert', message: 'Train brake system failure detected - immediate action required' },
+          { title: 'Emergency Maintenance', message: 'Signal failure at MG Road station' },
+          { title: 'System Failure', message: 'Power supply interruption at Aluva Depot' }
+        ],
+        high: [
+          { title: 'Performance Alert', message: 'Train AI score dropped below threshold' },
+          { title: 'Capacity Warning', message: 'Station passenger count exceeded capacity' },
+          { title: 'Weather Alert', message: 'Heavy rain affecting operations' }
+        ],
+        medium: [
+          { title: 'Maintenance Reminder', message: 'Scheduled maintenance due soon' },
+          { title: 'Performance Update', message: 'Fleet performance metrics updated' },
+          { title: 'System Update', message: 'New AI recommendations available' }
+        ]
+      }
+    ];
+
+    // Randomly generate notifications (10% chance every 30 seconds)
+    if (Math.random() < 0.1) {
+      const type = alertTypes[Math.floor(Math.random() * alertTypes.length)];
+      const messages = alertMessages[0][type];
+      const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+      
+      addNotification({
+        type: type,
+        title: randomMessage.title,
+        message: randomMessage.message,
+        trainId: `KMRL-${String(Math.floor(Math.random() * 20) + 1).padStart(3, '0')}`,
+        alertId: `ALT-${String(Math.floor(Math.random() * 1000) + 1).padStart(3, '0')}`
+      });
+    }
+  }, 30000); // Check every 30 seconds
 }
 
 /* Analytics */
