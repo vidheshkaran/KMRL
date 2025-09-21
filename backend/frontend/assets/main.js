@@ -40,6 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupAIOptimization();
   setupNotificationCenter();
   setupEnhancedFeatures();
+  setupTimetableRefresh();
   loadSection('dashboard');
   initRealtime();
   startDataRefresh();
@@ -290,13 +291,16 @@ function updateDashboardWithAIResults(results) {
 }
 
 
-// Auto-refresh data every 30 seconds
+// Auto-refresh data every 30 seconds (excluding timetable)
 function startDataRefresh() {
   setInterval(() => {
     const activeSection = document.querySelector('.section.active');
     if (activeSection) {
       const sectionId = activeSection.id;
-      loadSection(sectionId);
+      // Skip auto-refresh for timetable to prevent data loss
+      if (sectionId !== 'timetable') {
+        loadSection(sectionId);
+      }
     }
   }, 30000);
 }
@@ -2590,6 +2594,7 @@ function showTimetableWelcome() {
   document.getElementById('timetableWelcome').style.display = 'block';
   document.getElementById('timetableResults').style.display = 'none';
   document.getElementById('timetableLoading').style.display = 'none';
+  hideTimetableRefreshButton();
 }
 
 async function generateAITimetable() {
@@ -2632,6 +2637,7 @@ async function generateAITimetable() {
     console.error('Error generating timetable:', error);
     document.getElementById('timetableLoading').style.display = 'none';
     document.getElementById('timetableWelcome').style.display = 'block';
+    hideTimetableRefreshButton();
     alert('Error generating AI timetable. Please try again.');
   }
 }
@@ -2807,6 +2813,9 @@ function displayTimetableResults(data, report) {
   
   // Create Gantt chart
   createGanttChart(timetable);
+  
+  // Show refresh button when timetable is successfully generated
+  showTimetableRefreshButton();
 }
 
 function displaySummaryMetrics(summary) {
@@ -6035,5 +6044,52 @@ function exportMaintenanceReport() {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+}
+
+// Timetable refresh functionality
+function setupTimetableRefresh() {
+  const refreshBtn = document.getElementById('refreshTimetable');
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', async () => {
+      // Show loading state
+      refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Refreshing...';
+      refreshBtn.disabled = true;
+      
+      try {
+        // Reload timetable data
+        await loadTimetableNew();
+        
+        // Show success feedback
+        refreshBtn.innerHTML = '<i class="fas fa-check"></i> Refreshed';
+        setTimeout(() => {
+          refreshBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Refresh Data';
+          refreshBtn.disabled = false;
+        }, 2000);
+      } catch (error) {
+        console.error('Error refreshing timetable:', error);
+        refreshBtn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Error';
+        setTimeout(() => {
+          refreshBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Refresh Data';
+          refreshBtn.disabled = false;
+        }, 3000);
+      }
+    });
+  }
+}
+
+// Show refresh button when timetable is generated
+function showTimetableRefreshButton() {
+  const refreshBtn = document.getElementById('refreshTimetable');
+  if (refreshBtn) {
+    refreshBtn.style.display = 'inline-block';
+  }
+}
+
+// Hide refresh button when timetable is cleared
+function hideTimetableRefreshButton() {
+  const refreshBtn = document.getElementById('refreshTimetable');
+  if (refreshBtn) {
+    refreshBtn.style.display = 'none';
+  }
 }
 
