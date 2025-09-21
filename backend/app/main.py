@@ -52,8 +52,7 @@ async def read_root():
 
 # Data loading functions
 from data_loader import load_comprehensive_datasets, load_stations_data, load_trains_data
-from optimization_classes import MultiObjectiveOptimizer
-from predictive_model import PredictiveMaintenanceModel
+from optimization_classes import MultiObjectiveOptimizer, PredictiveMaintenanceModel
 from station_manager import SmartStationManager
 from train_tracker import TrainTracker, TrainStatus, TrainPosition, CollisionDetector, TimetableAnalyzer
 from report_generator import ReportGenerator

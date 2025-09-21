@@ -2828,6 +2828,124 @@ async def analyze_timetable():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to analyze timetable: {str(e)}")
 
+# Branding ML Predictor endpoints
+@branding_router.get("/branding/ml-performance")
+async def get_ml_performance():
+    """Get ML model performance metrics"""
+    try:
+        from app.branding_ml_predictor import AdvertisementMLPredictor
+        
+        predictor = AdvertisementMLPredictor()
+        if predictor.load_data():
+            if predictor.train_models():
+                performance = predictor.get_model_performance()
+                if performance:
+                    return {
+                        "status": "success",
+                        "performance": performance,
+                        "timestamp": datetime.now().isoformat()
+                    }
+        
+        raise HTTPException(status_code=500, detail="Failed to load or train ML models")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting ML performance: {str(e)}")
+
+@branding_router.get("/branding/campaign-insights")
+async def get_campaign_insights():
+    """Get campaign insights and analytics"""
+    try:
+        from app.branding_ml_predictor import AdvertisementMLPredictor
+        
+        predictor = AdvertisementMLPredictor()
+        if predictor.load_data():
+            insights = predictor.get_campaign_insights()
+            return {
+                "status": "success",
+                "insights": insights,
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        raise HTTPException(status_code=500, detail="Failed to load campaign data")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting campaign insights: {str(e)}")
+
+@branding_router.post("/branding/predict-campaign")
+async def predict_campaign_performance(campaign_data: dict):
+    """Predict campaign performance using ML models"""
+    try:
+        from app.branding_ml_predictor import AdvertisementMLPredictor
+        
+        predictor = AdvertisementMLPredictor()
+        if predictor.load_data():
+            if predictor.train_models():
+                # Make predictions
+                predicted_revenue = predictor.predict_revenue(campaign_data)
+                predicted_engagement = predictor.predict_engagement(campaign_data)
+                predicted_roi = predictor.predict_roi(campaign_data)
+                
+                if all(pred is not None for pred in [predicted_revenue, predicted_engagement, predicted_roi]):
+                    return {
+                        "status": "success",
+                        "predictions": {
+                            "revenue": predicted_revenue,
+                            "engagement": predicted_engagement,
+                            "roi": predicted_roi
+                        },
+                        "timestamp": datetime.now().isoformat()
+                    }
+        
+        raise HTTPException(status_code=500, detail="Failed to make predictions")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error predicting campaign: {str(e)}")
+
+@branding_router.get("/branding/campaign-data")
+async def get_campaign_data():
+    """Get all campaign data for analysis"""
+    try:
+        from app.branding_ml_predictor import AdvertisementMLPredictor
+        
+        predictor = AdvertisementMLPredictor()
+        if predictor.load_data():
+            data = predictor.data.to_dict('records')
+            return {
+                "status": "success",
+                "data": data,
+                "count": len(data),
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        raise HTTPException(status_code=500, detail="Failed to load campaign data")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting campaign data: {str(e)}")
+
+@branding_router.get("/branding/categories")
+async def get_campaign_categories():
+    """Get unique categories and subcategories for dropdowns"""
+    try:
+        from app.branding_ml_predictor import AdvertisementMLPredictor
+        
+        predictor = AdvertisementMLPredictor()
+        if predictor.load_data():
+            data = predictor.data
+            
+            categories = {
+                "advertisers": data['advertiser'].unique().tolist(),
+                "categories": data['category'].unique().tolist(),
+                "subcategories": data['subcategory'].unique().tolist(),
+                "demographics": data['target_demographic'].unique().tolist(),
+                "compartment_types": data['compartment_type'].unique().tolist()
+            }
+            
+            return {
+                "status": "success",
+                "categories": categories,
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        raise HTTPException(status_code=500, detail="Failed to load campaign data")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting categories: {str(e)}")
+
 @tracking_router.get("/tracking/live-map-data")
 async def get_live_map_data():
     """Get live map data for train positions"""

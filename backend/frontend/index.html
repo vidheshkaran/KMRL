@@ -243,19 +243,203 @@
 
 
         <section id="branding" class="section">
-          <div class="metrics-row" id="brandingMetrics"></div>
-          <div class="cards-row">
-            <div class="card"><h3>Revenue Distribution</h3><canvas id="revenueChart" height="180"></canvas></div>
-            <div class="card"><h3>ROI vs Investment</h3><canvas id="roiChart" height="180"></canvas></div>
+          <div class="section-header">
+            <h2><i class="fas fa-bullhorn"></i> 🤖 AI-Powered Branding & Revenue Management</h2>
           </div>
-          <div class="cards-row">
-            <div class="card"><h3>Campaign Predictions</h3>
-              <div class="form-grid">
-                <input id="campaignAdvertiser" placeholder="Advertiser"/><select id="campaignCategory"><option>Technology</option><option>Food</option></select>
-                <input id="campaignInvestment" placeholder="Investment (₹)"/><input id="campaignDuration" placeholder="Duration (days)"/>
-                <button id="predictCampaign" class="btn">Predict</button>
+          
+          <!-- ML Model Performance Section -->
+          <div class="card ml-section">
+            <h3><i class="fas fa-brain"></i> 🧠 ML Model Performance</h3>
+            <div class="ml-performance-grid" id="mlPerformanceGrid">
+              <!-- ML performance metrics will be populated here -->
+            </div>
+          </div>
+          
+          <!-- Key Metrics Cards -->
+          <div class="metrics-row" id="brandingMetrics">
+            <!-- Key metrics will be populated here -->
+          </div>
+          
+          <!-- ML-Powered Campaign Predictions -->
+          <div class="card ml-section">
+            <h3><i class="fas fa-crystal-ball"></i> 🔮 ML-Powered Campaign Predictions</h3>
+            <div class="prediction-container">
+              <div class="prediction-form">
+                <h4>Predict New Campaign</h4>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label>Advertiser</label>
+                    <select id="campaignAdvertiser">
+                      <option value="">Select Advertiser...</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Category</label>
+                    <select id="campaignCategory">
+                      <option value="">Select Category...</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Subcategory</label>
+                    <select id="campaignSubcategory">
+                      <option value="">Select Subcategory...</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Duration (days)</label>
+                    <input type="number" id="campaignDuration" min="1" max="365" value="30">
+                  </div>
+                  <div class="form-group">
+                    <label>Investment (₹)</label>
+                    <input type="number" id="campaignInvestment" min="1000" step="1000" value="100000">
+                  </div>
+                  <div class="form-group">
+                    <label>Expected Impressions</label>
+                    <input type="number" id="campaignImpressions" min="1000" step="1000" value="50000">
+                  </div>
+                  <div class="form-group">
+                    <label>Target Demographic</label>
+                    <select id="campaignDemographic">
+                      <option value="">Select Demographic...</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Compartment Type</label>
+                    <select id="campaignCompartment">
+                      <option value="">Select Compartment...</option>
+                    </select>
+                  </div>
+                </div>
+                <button id="predictCampaign" class="btn btn-primary">
+                  <i class="fas fa-brain"></i> 🔮 Predict Performance
+                </button>
               </div>
-              <div id="campaignResult"></div>
+              
+              <div class="prediction-results" id="predictionResults" style="display: none;">
+                <h4>Prediction Results</h4>
+                <div class="prediction-metrics">
+                  <div class="metric-card prediction-card">
+                    <div class="metric-title">Predicted Revenue</div>
+                    <div class="metric-value" id="predictedRevenue">--</div>
+                  </div>
+                  <div class="metric-card prediction-card">
+                    <div class="metric-title">Predicted Engagement</div>
+                    <div class="metric-value" id="predictedEngagement">--</div>
+                  </div>
+                  <div class="metric-card prediction-card">
+                    <div class="metric-title">Predicted ROI</div>
+                    <div class="metric-value" id="predictedROI">--</div>
+                  </div>
+                </div>
+                <div class="roi-analysis" id="roiAnalysis">
+                  <!-- ROI analysis will be populated here -->
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Charts Row -->
+          <div class="charts-row">
+            <div class="card">
+              <h3><i class="fas fa-chart-bar"></i> 📊 Top Performing Campaigns</h3>
+              <div class="chart-container">
+                <canvas id="topCampaignsChart" height="300"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <h3><i class="fas fa-chart-pie"></i> 💰 Revenue Distribution by Category</h3>
+              <div class="chart-container">
+                <canvas id="revenueDistributionChart" height="300"></canvas>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Advanced Analytics -->
+          <div class="charts-row">
+            <div class="card">
+              <h3><i class="fas fa-chart-scatter"></i> 📈 ROI vs Investment by Category</h3>
+              <div class="chart-container">
+                <canvas id="roiInvestmentChart" height="300"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <h3><i class="fas fa-users"></i> 👥 Engagement Rate by Demographic</h3>
+              <div class="chart-container">
+                <canvas id="engagementDemographicChart" height="300"></canvas>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Peak Hour Performance -->
+          <div class="card">
+            <h3><i class="fas fa-clock"></i> ⏰ Peak Hour Performance by Compartment Type</h3>
+            <div class="chart-container">
+              <canvas id="peakHourChart" height="300"></canvas>
+            </div>
+          </div>
+          
+          <!-- Campaign Performance Data Table -->
+          <div class="card">
+            <h3><i class="fas fa-table"></i> 📋 Campaign Performance Data</h3>
+            
+            <!-- Filters -->
+            <div class="filter-controls">
+              <div class="filter-group">
+                <label>Filter by Advertiser</label>
+                <select id="advertiserFilter">
+                  <option value="all">All</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label>Filter by Category</label>
+                <select id="categoryFilter">
+                  <option value="all">All</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label>Minimum ROI</label>
+                <input type="range" id="minRoiFilter" min="-0.13" max="0.30" step="0.01" value="0.00">
+                <span id="minRoiValue">0.00</span>
+              </div>
+              <div class="filter-group">
+                <label>&nbsp;</label>
+                <button id="clearFilters" class="btn btn-secondary">
+                  <i class="fas fa-times"></i> Clear Filters
+                </button>
+              </div>
+            </div>
+            
+            <div class="table-container">
+              <table class="performance-table" id="campaignDataTable">
+                <thead>
+                  <tr>
+                    <th>Campaign ID</th>
+                    <th>Advertiser</th>
+                    <th>Category</th>
+                    <th>Subcategory</th>
+                    <th>Revenue Generated</th>
+                    <th>ROI</th>
+                    <th>Engagement Rate</th>
+                    <th>Target Demographic</th>
+                  </tr>
+                </thead>
+                <tbody id="campaignDataBody">
+                  <!-- Campaign data will be populated here -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          <!-- Export Section -->
+          <div class="card">
+            <h3><i class="fas fa-download"></i> 📤 Export Data</h3>
+            <div class="export-buttons">
+              <button id="exportFilteredData" class="btn btn-primary">
+                <i class="fas fa-file-csv"></i> Download Filtered Data as CSV
+              </button>
+              <button id="exportModelPerformance" class="btn btn-secondary">
+                <i class="fas fa-brain"></i> Export ML Model Performance
+              </button>
             </div>
           </div>
         </section>
@@ -306,11 +490,22 @@
             <!-- Metrics will be populated here -->
           </div>
 
-          <!-- Maintenance Risk Distribution -->
-          <div class="card">
-            <h3><i class="fas fa-chart-bar"></i> 📊 Maintenance Risk Distribution</h3>
-            <div class="chart-container">
-              <canvas id="riskDistributionChart" height="300"></canvas>
+          <!-- Charts Row - Side by Side Layout -->
+          <div class="charts-row">
+            <!-- Maintenance Risk Distribution -->
+            <div class="card">
+              <h3><i class="fas fa-chart-bar"></i> 📊 Risk Distribution</h3>
+              <div class="chart-container">
+                <canvas id="riskDistributionChart" height="250"></canvas>
+              </div>
+            </div>
+
+            <!-- Maintenance Cost Trends -->
+            <div class="card">
+              <h3><i class="fas fa-dollar-sign"></i> 💰 Cost Trends</h3>
+              <div class="chart-container">
+                <canvas id="costTrendsChart" height="250"></canvas>
+              </div>
             </div>
           </div>
 
@@ -339,62 +534,55 @@
             </div>
           </div>
 
-          <!-- Advanced Maintenance Analytics -->
+          <!-- Analytics Row - Side by Side Layout -->
+          <div class="charts-row">
+            <!-- Severity Analysis -->
+            <div class="card">
+              <h3><i class="fas fa-chart-line"></i> 📈 Severity Analysis</h3>
+              <div class="chart-container">
+                <canvas id="severityChart" height="250"></canvas>
+              </div>
+            </div>
+
+            <!-- Maintenance Type Distribution -->
+            <div class="card">
+              <h3><i class="fas fa-tachometer-alt"></i> ⚡ Maintenance Types</h3>
+              <div class="chart-container">
+                <canvas id="maintenanceTypeChart" height="250"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Completion Rates and Individual Analysis -->
+          <div class="charts-row">
+            <!-- Completion Rates -->
+            <div class="card">
+              <h3><i class="fas fa-check-circle"></i> ✅ Completion Rates</h3>
+              <div class="chart-container">
+                <canvas id="completionRatesChart" height="250"></canvas>
+              </div>
+            </div>
+
+            <!-- Individual Trainset Analysis -->
+            <div class="card">
+              <h3><i class="fas fa-search"></i> 🔍 Trainset Analysis</h3>
+              <div class="trainset-selector">
+                <label>Select Trainset:</label>
+                <select id="trainsetSelector">
+                  <option value="">Choose a trainset...</option>
+                </select>
+              </div>
+              <div id="trainsetAnalysis" class="trainset-analysis">
+                <!-- Individual analysis will be populated here -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Analytics Metrics (Compact) -->
           <div class="card">
-            <h3><i class="fas fa-chart-line"></i> 📈 Advanced Maintenance Analytics</h3>
-            
-            <!-- Analytics Metrics -->
+            <h3><i class="fas fa-chart-bar"></i> 📊 Analytics Metrics</h3>
             <div class="analytics-metrics-grid" id="analyticsMetrics">
               <!-- Analytics metrics will be populated here -->
-            </div>
-
-            <!-- Severity Analysis -->
-            <div class="chart-row">
-              <div class="chart-half">
-                <h4>Severity Level Analysis</h4>
-                <div class="chart-container">
-                  <canvas id="severityChart" height="250"></canvas>
-                </div>
-              </div>
-              <div class="chart-half">
-                <h4>Individual Trainset Analysis</h4>
-                <div class="trainset-selector">
-                  <label>Select Trainset:</label>
-                  <select id="trainsetSelector">
-                    <option value="">Choose a trainset...</option>
-                  </select>
-                </div>
-                <div id="trainsetAnalysis" class="trainset-analysis">
-                  <!-- Individual analysis will be populated here -->
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Maintenance Cost Trends -->
-          <div class="card">
-            <h3><i class="fas fa-dollar-sign"></i> 💰 Maintenance Cost Trends</h3>
-            <div class="chart-container">
-              <canvas id="costTrendsChart" height="300"></canvas>
-            </div>
-          </div>
-
-          <!-- Maintenance Efficiency Metrics -->
-          <div class="card">
-            <h3><i class="fas fa-tachometer-alt"></i> ⚡ Maintenance Efficiency Metrics</h3>
-            <div class="efficiency-charts">
-              <div class="chart-half">
-                <h4>Maintenance Type Distribution</h4>
-                <div class="chart-container">
-                  <canvas id="maintenanceTypeChart" height="250"></canvas>
-                </div>
-              </div>
-              <div class="chart-half">
-                <h4>Maintenance Completion Rates</h4>
-                <div class="chart-container">
-                  <canvas id="completionRatesChart" height="250"></canvas>
-                </div>
-              </div>
             </div>
           </div>
 
