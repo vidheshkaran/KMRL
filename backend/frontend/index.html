@@ -398,8 +398,85 @@
         </section>
 
         <section id="analytics" class="section">
+          <!-- Time Range Selector -->
+          <div class="card" style="margin-bottom: 20px;">
+            <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+              <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;"><i class="fas fa-calendar-alt"></i> Analytics Period</h3>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn btn-sm" id="analyticsToday" onclick="setAnalyticsPeriod('today')">Today</button>
+                <button class="btn btn-sm" id="analyticsWeek" onclick="setAnalyticsPeriod('week')">This Week</button>
+                <button class="btn btn-sm btn-primary" id="analyticsMonth" onclick="setAnalyticsPeriod('month')">This Month</button>
+                <button class="btn btn-sm" id="analyticsYear" onclick="setAnalyticsPeriod('year')">This Year</button>
+              </div>
+              <div style="margin-left: auto; display: flex; gap: 10px;">
+                <button class="btn btn-sm" onclick="exportAnalyticsData()" title="Export Analytics Data">
+                  <i class="fas fa-download"></i> Export
+                </button>
+                <button class="btn btn-sm" onclick="refreshAnalytics()" title="Refresh Data">
+                  <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Enhanced Metrics Row -->
           <div class="metrics-row" id="analyticsMetrics"></div>
-          <div class="cards-row"><div class="card"><h3>Health Distribution</h3><canvas id="healthChart" height="200"></canvas></div><div class="card"><h3>IoT Sensors</h3><canvas id="iotChart" height="200"></canvas></div></div>
+          
+          <!-- Comparison Section -->
+          <div class="card" style="margin-bottom: 20px;">
+            <h3><i class="fas fa-chart-line"></i> Performance Comparison</h3>
+            <div id="comparisonMetrics" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
+              <!-- Comparison metrics will be populated here -->
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="cards-row">
+            <div class="card">
+              <h3><i class="fas fa-heartbeat"></i> Health Distribution</h3>
+              <canvas id="healthChart" height="200"></canvas>
+            </div>
+            <div class="card">
+              <h3><i class="fas fa-microchip"></i> IoT Sensors</h3>
+              <canvas id="iotChart" height="200"></canvas>
+            </div>
+          </div>
+
+          <!-- Advanced Analytics Row -->
+          <div class="cards-row">
+            <div class="card">
+              <h3><i class="fas fa-trending-up"></i> Performance Trends</h3>
+              <canvas id="performanceTrendsChart" height="200"></canvas>
+            </div>
+            <div class="card">
+              <h3><i class="fas fa-clock"></i> Operational Efficiency</h3>
+              <canvas id="efficiencyChart" height="200"></canvas>
+            </div>
+          </div>
+
+          <!-- Detailed Analytics Row -->
+          <div class="cards-row">
+            <div class="card">
+              <h3><i class="fas fa-train"></i> Fleet Analytics</h3>
+              <div id="fleetAnalyticsDetails">
+                <!-- Fleet analytics details will be populated here -->
+              </div>
+            </div>
+            <div class="card">
+              <h3><i class="fas fa-exclamation-triangle"></i> Alert Analytics</h3>
+              <div id="alertAnalyticsDetails">
+                <!-- Alert analytics details will be populated here -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Predictive Analytics -->
+          <div class="card" style="margin-top: 20px;">
+            <h3><i class="fas fa-crystal-ball"></i> Predictive Insights</h3>
+            <div id="predictiveInsights" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-top: 15px;">
+              <!-- Predictive insights will be populated here -->
+            </div>
+          </div>
         </section>
 
         <section id="maps" class="section">
@@ -408,8 +485,179 @@
         </section>
 
         <section id="timetable" class="section">
-          <div class="metrics-row" id="timetableMetrics"></div>
-          <div class="card"><h3>AI Optimized Timetable</h3><div id="timetableSlots"></div></div>
+          <!-- AI-Powered Timetable Management -->
+          <div class="timetable-header">
+            <h2><i class="fas fa-robot"></i> 🤖 AI-Powered Operational Timetable</h2>
+          </div>
+
+          <!-- Main Content Layout -->
+          <div class="timetable-layout">
+            <!-- Left Content Area -->
+            <div class="timetable-main-content">
+              <!-- Loading State -->
+              <div id="timetableLoading" class="loading-state" style="display: none;">
+                <div class="loading-spinner"></div>
+                <p>Generating AI-optimized timetable...</p>
+              </div>
+
+              <!-- Results Container -->
+              <div id="timetableResults" style="display: none;">
+                <!-- Combined Summary and Efficiency Metrics -->
+                <div class="card">
+                  <h3><i class="fas fa-chart-bar"></i> 📊 Optimization Summary & Efficiency Metrics</h3>
+                  <div class="combined-metrics">
+                    <div class="metrics-section">
+                      <h4><i class="fas fa-chart-bar"></i> Summary</h4>
+                      <div class="metrics-row" id="timetableSummary"></div>
+                    </div>
+                    <div class="metrics-section">
+                      <h4><i class="fas fa-bolt"></i> Efficiency</h4>
+                      <div class="metrics-row" id="efficiencyMetrics"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- AI Recommendations -->
+                <div class="card">
+                  <h3><i class="fas fa-lightbulb"></i> 💡 AI Recommendations</h3>
+                  <div id="aiRecommendations"></div>
+                </div>
+
+                <!-- Timetable Table -->
+                <div class="card">
+                  <h3><i class="fas fa-table"></i> 📅 Detailed Timetable</h3>
+                  <div class="scroll-hint">
+                    <i class="fas fa-mouse"></i> Scroll to view all data
+                  </div>
+                  <div class="table-container">
+                    <table id="timetableTable" class="timetable-table">
+                      <thead>
+                        <tr>
+                          <th>Train ID</th>
+                          <th>Time Slot</th>
+                          <th>Health Score</th>
+                          <th>Capacity</th>
+                          <th>Route</th>
+                          <th>Depot</th>
+                          <th>Utilization</th>
+                          <th>Peak Status</th>
+                          <th>Efficiency</th>
+                        </tr>
+                      </thead>
+                      <tbody id="timetableTableBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Charts Container -->
+                <div class="charts-container">
+                  <div class="card">
+                    <h3><i class="fas fa-chart-pie"></i> Health Score Distribution</h3>
+                    <canvas id="healthDistributionChart" height="300"></canvas>
+                  </div>
+                  <div class="card">
+                    <h3><i class="fas fa-chart-line"></i> Capacity vs Demand</h3>
+                    <canvas id="capacityDemandChart" height="300"></canvas>
+                  </div>
+                </div>
+
+                <!-- Visual Schedule -->
+                <div class="card">
+                  <h3><i class="fas fa-calendar-alt"></i> 📊 Visual Schedule</h3>
+                  <div id="ganttChart" class="gantt-container"></div>
+                </div>
+
+                <!-- Export Options -->
+                <div class="card">
+                  <h3><i class="fas fa-download"></i> 📄 Export Options</h3>
+                  <div class="export-buttons">
+                    <button id="exportCSV" class="btn btn-secondary">
+                      <i class="fas fa-file-csv"></i> Export Timetable CSV
+                    </button>
+                    <button id="exportReport" class="btn btn-secondary">
+                      <i class="fas fa-file-alt"></i> Export Optimization Report
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Welcome State -->
+              <div id="timetableWelcome" class="welcome-state">
+                <div class="card">
+                  <h3><i class="fas fa-info-circle"></i> Welcome to AI Timetable Optimization</h3>
+                  <p>Use the configuration panel to generate an AI-optimized timetable</p>
+                  
+                  <div class="features-grid">
+                    <div class="feature-item">
+                      <h4><i class="fas fa-heartbeat"></i> Health-Based Selection</h4>
+                      <p>Prioritizes trains with better fitness certificates and lower maintenance needs</p>
+                    </div>
+                    <div class="feature-item">
+                      <h4><i class="fas fa-chart-line"></i> Demand Prediction</h4>
+                      <p>Uses historical passenger data to predict demand for each time slot</p>
+                    </div>
+                    <div class="feature-item">
+                      <h4><i class="fas fa-clock"></i> Peak Hour Optimization</h4>
+                      <p>Automatically increases capacity during rush hours</p>
+                    </div>
+                    <div class="feature-item">
+                      <h4><i class="fas fa-balance-scale"></i> Route Balancing</h4>
+                      <p>Distributes trains evenly across routes based on depot locations</p>
+                    </div>
+                    <div class="feature-item">
+                      <h4><i class="fas fa-wrench"></i> Maintenance Scheduling</h4>
+                      <p>Considers maintenance constraints and job card priorities</p>
+                    </div>
+                    <div class="feature-item">
+                      <h4><i class="fas fa-leaf"></i> Energy Efficiency</h4>
+                      <p>Optimizes for reduced energy consumption and operational costs</p>
+                    </div>
+                  </div>
+
+                  <div class="benefits-section">
+                    <h4>📈 Expected Benefits</h4>
+                    <ul class="benefits-list">
+                      <li><strong>15-25% improvement</strong> in passenger capacity utilization</li>
+                      <li><strong>20-30% reduction</strong> in maintenance-related delays</li>
+                      <li><strong>10-15% decrease</strong> in energy consumption</li>
+                      <li><strong>Better reliability</strong> through health-based train selection</li>
+                      <li><strong>Optimized resource allocation</strong> across routes and time slots</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Configuration Panel -->
+            <div class="timetable-config-sidebar">
+              <div class="card config-card">
+                <h3><i class="fas fa-cog"></i> Configuration</h3>
+                <div class="config-form">
+                  <div class="config-item">
+                    <label for="maxTrains">Max Trains/Slot</label>
+                    <input type="number" id="maxTrains" min="5" max="20" value="12">
+                  </div>
+                  <div class="config-item">
+                    <label for="minTrains">Min Trains/Slot</label>
+                    <input type="number" id="minTrains" min="2" max="10" value="4">
+                  </div>
+                  <div class="config-item">
+                    <label for="peakMultiplier">Peak Hour Multiplier</label>
+                    <input type="range" id="peakMultiplier" min="1.0" max="2.5" step="0.1" value="1.8">
+                    <span class="range-value">1.8</span>
+                  </div>
+                  <div class="config-item">
+                    <label for="maintenanceBuffer">Maintenance Buffer</label>
+                    <input type="range" id="maintenanceBuffer" min="0.05" max="0.25" step="0.05" value="0.15">
+                    <span class="range-value">0.15</span>
+                  </div>
+                  <button id="generateTimetable" class="btn btn-primary generate-btn">
+                    <i class="fas fa-rocket"></i> 🚀 Generate AI Timetable
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section id="passenger-demand" class="section">
@@ -434,7 +682,7 @@
           </div>
 
           <!-- Summary Metrics -->
-          <div class="maintenance-metrics-grid" id="maintenanceMetrics">
+          <div class="metrics-row" id="maintenanceMetrics">
             <!-- Metrics will be populated here -->
           </div>
 

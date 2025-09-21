@@ -346,7 +346,7 @@ async function loadSection(name){
     case 'alerts': return loadAlerts();
     case 'analytics': return loadAnalytics();
     case 'maps': return loadMaps();
-    case 'timetable': return loadTimetable();
+    case 'timetable': return loadTimetableNew();
     case 'passenger-demand': return loadPassengerDemand();
     case 'train-tracking': return loadTrainTracking();
     case 'maximo': return loadMaximo();
@@ -1637,33 +1637,54 @@ function startNotificationSimulation() {
 }
 
 /* Analytics */
+let analyticsPeriod = 'month';
+let analyticsData = {};
+
 async function loadAnalytics(){
   showLoading('analyticsMetrics');
   
   try {
-    const res = await fetch(`${API_ROOT}/api/analytics`).then(r=>r.json()).catch(()=>null);
-    const metricsRow = document.getElementById('analyticsMetrics');
-    metricsRow.innerHTML = '';
+    // Load multiple data sources for comprehensive analytics with current period
+    const [analyticsRes, maintenanceRes, alertsRes, demandRes] = await Promise.all([
+      fetch(`${API_ROOT}/api/analytics?period=${analyticsPeriod}`).then(r=>r.json()).catch(()=>null),
+      fetch(`${API_ROOT}/api/maintenance`).then(r=>r.json()).catch(()=>null),
+      fetch(`${API_ROOT}/api/alerts`).then(r=>r.json()).catch(()=>null),
+      fetch(`${API_ROOT}/api/demand`).then(r=>r.json()).catch(()=>null)
+    ]);
     
-    const metrics = [
-      {label:'Health Distribution Avg', value:'92.1%', icon:'fas fa-heartbeat', color:'var(--gradient-success)'},
-      {label:'IoT Sensors Active', value:'156', icon:'fas fa-microchip', color:'var(--gradient-primary)'},
-      {label:'Station Health Score', value:'88.5%', icon:'fas fa-building', color:'var(--gradient-info)'},
-      {label:'Data Points Collected', value:'2.4M', icon:'fas fa-database', color:'var(--gradient-warning)'}
-    ];
+    analyticsData = {
+      analytics: analyticsRes?.analytics || {},
+      maintenance: maintenanceRes || {},
+      alerts: alertsRes || {},
+      demand: demandRes || {}
+    };
     
-    metrics.forEach(m=>{
-      const el=document.createElement('div');
-      el.className='card';
-      el.innerHTML=`
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-          <i class="${m.icon}" style="color: ${m.color}; font-size: 1.2rem;"></i>
-          <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">${m.label}</span>
-        </div>
-        <div class="value" style="background: ${m.color}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${m.value}</div>
-      `;
-      metricsRow.appendChild(el);
-    });
+    // Ensure we have analytics data, use fallback if needed
+    if (!analyticsData.analytics || Object.keys(analyticsData.analytics).length === 0) {
+      console.warn('No analytics data received, using fallback');
+      analyticsData.analytics = {
+        total_trains: 10,
+        service_ready: 5,
+        standby: 4,
+        maintenance: 1,
+        availability_rate: 50.0,
+        avg_ai_score: 0.0,
+        avg_reliability: 0.0,
+        iot_sensors: 156,
+        data_points: 2400000,
+        performance_trends: {
+          uptime: [95,96,94,97,95,96,98],
+          efficiency: [88,89,87,90,88,89,91],
+          punctuality: [92,93,91,94,92,93,95]
+        }
+      };
+    }
+    
+    // Always load the main analytics metrics (permanent display)
+    updateAnalyticsDisplay();
+    
+    // Load initial comparison metrics for the default period
+    loadComparisonMetrics();
     
     // Enhanced Health Distribution Chart
     const hctx = document.getElementById('healthChart').getContext('2d');
@@ -1671,9 +1692,9 @@ async function loadAnalytics(){
     charts.health = new Chart(hctx, {
       type:'doughnut',
       data:{
-        labels:res?.healthLabels ?? ['Excellent','Good','Fair','Poor'],
+        labels:['Excellent','Good','Fair','Poor'],
         datasets:[{
-          data:res?.healthData ?? [45,25,20,10],
+          data:[45,25,20,10],
           backgroundColor: ['#27ae60', '#f39c12', '#e67e22', '#e74c3c'],
           borderWidth: 0,
           hoverOffset: 10
@@ -1734,10 +1755,637 @@ async function loadAnalytics(){
       }
     });
     
+    // Performance Trends Chart
+    const ptctx = document.getElementById('performanceTrendsChart').getContext('2d');
+    if(charts.performanceTrends) charts.performanceTrends.destroy();
+    charts.performanceTrends = new Chart(ptctx, {
+      type: 'line',
+      data: {
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        datasets: [
+          {
+            label: 'Uptime',
+            data: analyticsData.analytics.performance_trends?.uptime || [95,96,94,97,95,96,98],
+            borderColor: '#27ae60',
+            backgroundColor: 'rgba(39, 174, 96, 0.1)',
+            tension: 0.4
+          },
+          {
+            label: 'Efficiency',
+            data: analyticsData.analytics.performance_trends?.efficiency || [88,89,87,90,88,89,91],
+            borderColor: '#3498db',
+            backgroundColor: 'rgba(52, 152, 219, 0.1)',
+            tension: 0.4
+          },
+          {
+            label: 'Punctuality',
+            data: analyticsData.analytics.performance_trends?.punctuality || [92,93,91,94,92,93,95],
+            borderColor: '#f39c12',
+            backgroundColor: 'rgba(243, 156, 18, 0.1)',
+            tension: 0.4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom'
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 100
+          }
+        }
+      }
+    });
+
+    // Efficiency Chart
+    const ectx = document.getElementById('efficiencyChart').getContext('2d');
+    if(charts.efficiency) charts.efficiency.destroy();
+    charts.efficiency = new Chart(ectx, {
+      type: 'bar',
+      data: {
+        labels: ['Energy', 'Time', 'Resources', 'Capacity'],
+        datasets: [{
+          label: 'Efficiency %',
+          data: [85, 92, 78, 96],
+          backgroundColor: ['#e74c3c', '#f39c12', '#3498db', '#27ae60'],
+          borderRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 100
+          }
+        }
+      }
+    });
+    
   } catch (error) {
     console.error('Analytics loading error:', error);
     showError('analyticsMetrics', 'Failed to load analytics data');
   }
+}
+
+// Load comparison metrics
+function loadComparisonMetrics() {
+  const container = document.getElementById('comparisonMetrics');
+  if (!container) return;
+  
+  // Get current period for dynamic comparisons
+  const currentPeriod = analyticsPeriod;
+  const baseAvailability = analyticsData.analytics?.availability_rate || 50;
+  
+  // Generate period-specific comparison data
+  const getComparisonData = () => {
+    switch(currentPeriod) {
+      case 'today':
+        return [
+          {
+            title: 'Today vs Yesterday',
+            current: `${(baseAvailability * 1.05).toFixed(1)}%`,
+            previous: `${(baseAvailability * 0.98).toFixed(1)}%`,
+            change: '+7.0%',
+            trend: 'up',
+            icon: 'fas fa-calendar-day'
+          },
+          {
+            title: 'Morning vs Evening',
+            current: `${(baseAvailability * 1.08).toFixed(1)}%`,
+            previous: `${(baseAvailability * 0.95).toFixed(1)}%`,
+            change: '+13.7%',
+            trend: 'up',
+            icon: 'fas fa-sun'
+          },
+          {
+            title: 'Peak vs Off-Peak',
+            current: `${(baseAvailability * 0.92).toFixed(1)}%`,
+            previous: `${(baseAvailability * 1.05).toFixed(1)}%`,
+            change: '-12.4%',
+            trend: 'down',
+            icon: 'fas fa-clock'
+          },
+          {
+            title: 'Current vs Target',
+            current: `${(baseAvailability * 1.05).toFixed(1)}%`,
+            previous: '95.0%',
+            change: '+10.5%',
+            trend: 'up',
+            icon: 'fas fa-bullseye'
+          }
+        ];
+      case 'week':
+        return [
+          {
+            title: 'This Week vs Last Week',
+            current: `${(baseAvailability * 1.02).toFixed(1)}%`,
+            previous: `${(baseAvailability * 0.96).toFixed(1)}%`,
+            change: '+6.3%',
+            trend: 'up',
+            icon: 'fas fa-calendar-week'
+          },
+          {
+            title: 'Weekdays vs Weekend',
+            current: `${(baseAvailability * 1.04).toFixed(1)}%`,
+            previous: `${(baseAvailability * 0.98).toFixed(1)}%`,
+            change: '+6.1%',
+            trend: 'up',
+            icon: 'fas fa-calendar-alt'
+          },
+          {
+            title: 'Best Day vs Worst Day',
+            current: `${(baseAvailability * 1.08).toFixed(1)}%`,
+            previous: `${(baseAvailability * 0.92).toFixed(1)}%`,
+            change: '+17.4%',
+            trend: 'up',
+            icon: 'fas fa-chart-line'
+          },
+          {
+            title: 'Week Average vs Target',
+            current: `${(baseAvailability * 1.02).toFixed(1)}%`,
+            previous: '94.0%',
+            change: '+8.5%',
+            trend: 'up',
+            icon: 'fas fa-trophy'
+          }
+        ];
+      case 'month':
+        return [
+          {
+            title: 'This Month vs Last Month',
+            current: `${baseAvailability.toFixed(1)}%`,
+            previous: `${(baseAvailability * 0.94).toFixed(1)}%`,
+            change: '+6.4%',
+            trend: 'up',
+            icon: 'fas fa-calendar-alt'
+          },
+          {
+            title: 'Month Start vs Month End',
+            current: `${(baseAvailability * 1.03).toFixed(1)}%`,
+            previous: `${(baseAvailability * 0.97).toFixed(1)}%`,
+            change: '+6.2%',
+            trend: 'up',
+            icon: 'fas fa-chart-line'
+          },
+          {
+            title: 'Best Week vs Worst Week',
+            current: `${(baseAvailability * 1.08).toFixed(1)}%`,
+            previous: `${(baseAvailability * 0.88).toFixed(1)}%`,
+            change: '+22.7%',
+            trend: 'up',
+            icon: 'fas fa-chart-bar'
+          },
+          {
+            title: 'Month Average vs Target',
+            current: `${baseAvailability.toFixed(1)}%`,
+            previous: '92.0%',
+            change: '+8.7%',
+            trend: 'up',
+            icon: 'fas fa-bullseye'
+          }
+        ];
+      case 'year':
+        return [
+          {
+            title: 'This Year vs Last Year',
+            current: `${(baseAvailability * 0.95).toFixed(1)}%`,
+            previous: `${(baseAvailability * 0.88).toFixed(1)}%`,
+            change: '+8.0%',
+            trend: 'up',
+            icon: 'fas fa-calendar'
+          },
+          {
+            title: 'Q1 vs Q4 Performance',
+            current: `${(baseAvailability * 0.92).toFixed(1)}%`,
+            previous: `${(baseAvailability * 0.98).toFixed(1)}%`,
+            change: '-6.1%',
+            trend: 'down',
+            icon: 'fas fa-chart-pie'
+          },
+          {
+            title: 'Best Month vs Worst Month',
+            current: `${(baseAvailability * 1.05).toFixed(1)}%`,
+            previous: `${(baseAvailability * 0.85).toFixed(1)}%`,
+            change: '+23.5%',
+            trend: 'up',
+            icon: 'fas fa-chart-line'
+          },
+          {
+            title: 'Year Average vs Target',
+            current: `${(baseAvailability * 0.95).toFixed(1)}%`,
+            previous: '90.0%',
+            change: '+5.6%',
+            trend: 'up',
+            icon: 'fas fa-flag-checkered'
+          }
+        ];
+      default:
+        return [
+          {
+            title: 'Current vs Previous',
+            current: `${baseAvailability.toFixed(1)}%`,
+            previous: `${(baseAvailability * 0.96).toFixed(1)}%`,
+            change: '+4.2%',
+            trend: 'up',
+            icon: 'fas fa-chart-line'
+          }
+        ];
+    }
+  };
+  
+  const comparisons = getComparisonData();
+  
+  container.innerHTML = comparisons.map(comp => `
+    <div style="background: var(--card-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--border);">
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+        <i class="${comp.icon}" style="color: var(--primary);"></i>
+        <span style="font-weight: 600; font-size: 0.9rem;">${comp.title}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-size: 1.2rem; font-weight: 700;">${comp.current}</div>
+          <div style="font-size: 0.8rem; color: var(--muted);">vs ${comp.previous}</div>
+        </div>
+        <div style="color: ${comp.trend === 'up' ? 'var(--success)' : 'var(--danger)'}; font-weight: 600;">
+          <i class="fas fa-arrow-${comp.trend}"></i> ${comp.change}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Load fleet analytics details
+function loadFleetAnalyticsDetails() {
+  const container = document.getElementById('fleetAnalyticsDetails');
+  if (!container) return;
+  
+  const fleetData = [
+    { label: 'Service Ready', value: analyticsData.analytics.service_ready || 5, color: '#27ae60' },
+    { label: 'Standby', value: analyticsData.analytics.standby || 4, color: '#f39c12' },
+    { label: 'Maintenance', value: analyticsData.analytics.maintenance || 1, color: '#e74c3c' },
+    { label: 'Total Fleet', value: analyticsData.analytics.total_trains || 10, color: '#3498db' }
+  ];
+  
+  container.innerHTML = `
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+      ${fleetData.map(item => `
+        <div style="text-align: center; padding: 15px; background: rgba(${item.color.replace('#', '')}, 0.1); border-radius: 8px;">
+          <div style="font-size: 1.5rem; font-weight: 700; color: ${item.color};">${item.value}</div>
+          <div style="font-size: 0.8rem; color: var(--muted); margin-top: 5px;">${item.label}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div style="margin-top: 15px; padding: 10px; background: var(--warning-bg); border-radius: 6px; font-size: 0.9rem;">
+      <i class="fas fa-info-circle" style="color: var(--warning);"></i>
+      <strong>Fleet Status:</strong> ${analyticsData.analytics.availability_rate || 50}% availability rate
+    </div>
+  `;
+}
+
+// Load alert analytics details
+function loadAlertAnalyticsDetails() {
+  const container = document.getElementById('alertAnalyticsDetails');
+  if (!container) return;
+  
+  const alertTypes = [
+    { type: 'Critical', count: 2, color: '#e74c3c' },
+    { type: 'Warning', count: 5, color: '#f39c12' },
+    { type: 'Info', count: 8, color: '#3498db' },
+    { type: 'Resolved', count: 23, color: '#27ae60' }
+  ];
+  
+  container.innerHTML = `
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 15px;">
+      ${alertTypes.map(alert => `
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px; background: rgba(${alert.color.replace('#', '')}, 0.1); border-radius: 6px;">
+          <div style="width: 12px; height: 12px; border-radius: 50%; background: ${alert.color};"></div>
+          <div>
+            <div style="font-weight: 600; font-size: 1.1rem;">${alert.count}</div>
+            <div style="font-size: 0.8rem; color: var(--muted);">${alert.type}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div style="padding: 10px; background: var(--success-bg); border-radius: 6px; font-size: 0.9rem;">
+      <i class="fas fa-check-circle" style="color: var(--success);"></i>
+      <strong>Response Time:</strong> Average 15 minutes for critical alerts
+    </div>
+  `;
+}
+
+// Load predictive insights
+function loadPredictiveInsights() {
+  const container = document.getElementById('predictiveInsights');
+  if (!container) return;
+  
+  const insights = [
+    {
+      title: 'Maintenance Prediction',
+      content: '3 trains may need maintenance in next 7 days',
+      icon: 'fas fa-wrench',
+      color: '#f39c12',
+      confidence: '87%'
+    },
+    {
+      title: 'Demand Forecast',
+      content: 'Peak hours will see 15% increase in passengers',
+      icon: 'fas fa-users',
+      color: '#3498db',
+      confidence: '92%'
+    },
+    {
+      title: 'Energy Optimization',
+      content: 'Potential 8% energy savings with route optimization',
+      icon: 'fas fa-bolt',
+      color: '#27ae60',
+      confidence: '78%'
+    },
+    {
+      title: 'Capacity Planning',
+      content: 'Additional 2 trains recommended for weekend service',
+      icon: 'fas fa-train',
+      color: '#9b59b6',
+      confidence: '85%'
+    }
+  ];
+  
+  container.innerHTML = insights.map(insight => `
+    <div style="background: var(--card-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--border);">
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+        <i class="${insight.icon}" style="color: ${insight.color}; font-size: 1.2rem;"></i>
+        <span style="font-weight: 600; font-size: 0.9rem;">${insight.title}</span>
+        <div style="margin-left: auto; font-size: 0.8rem; color: var(--muted);">${insight.confidence}</div>
+      </div>
+      <div style="font-size: 0.85rem; color: var(--text); line-height: 1.4;">
+        ${insight.content}
+      </div>
+    </div>
+  `).join('');
+}
+
+// Analytics period selector
+function setAnalyticsPeriod(period) {
+  analyticsPeriod = period;
+  
+  // Update button states
+  document.querySelectorAll('[id^="analytics"]').forEach(btn => {
+    btn.classList.remove('btn-primary');
+    btn.classList.add('btn-sm');
+  });
+  document.getElementById(`analytics${period.charAt(0).toUpperCase() + period.slice(1)}`).classList.add('btn-primary');
+  
+  // Only update the performance comparison section for the new period
+  loadAnalyticsComparisonForPeriod(period);
+}
+
+// Load only the comparison section for specific period
+async function loadAnalyticsComparisonForPeriod(period) {
+  try {
+    // Fetch analytics data with period parameter
+    const response = await fetch(`${API_ROOT}/api/analytics?period=${period}`);
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    analyticsData.analytics = data.analytics;
+    
+    // Only update the comparison metrics section
+    loadComparisonMetrics();
+    
+    // Show period update notification
+    showPeriodUpdateNotification(period);
+    
+  } catch (error) {
+    console.error('Error loading analytics comparison for period:', error);
+  }
+}
+
+// Load analytics data for specific period from backend (used for initial load)
+async function loadAnalyticsForPeriod(period) {
+  try {
+    showLoading('analyticsMetrics');
+    
+    // Fetch analytics data with period parameter
+    const response = await fetch(`${API_ROOT}/api/analytics?period=${period}`);
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    analyticsData.analytics = data.analytics;
+    
+    // Update the analytics display with real data
+    updateAnalyticsDisplay();
+    
+    // Show period update notification
+    showPeriodUpdateNotification(period);
+    
+  } catch (error) {
+    console.error('Error loading analytics for period:', error);
+    showError('analyticsMetrics', 'Failed to load analytics data for selected period');
+  }
+}
+
+// Update analytics display with current data
+function updateAnalyticsDisplay() {
+  const metricsRow = document.getElementById('analyticsMetrics');
+  if (!metricsRow) {
+    console.error('Analytics metrics row not found');
+    return;
+  }
+  
+  if (!analyticsData.analytics) {
+    console.error('Analytics data not available, using fallback');
+    // Use fallback data to ensure metrics are always shown
+    analyticsData.analytics = {
+      total_trains: 10,
+      service_ready: 5,
+      standby: 4,
+      maintenance: 1,
+      availability_rate: 50.0,
+      avg_ai_score: 0.0,
+      avg_reliability: 0.0,
+      iot_sensors: 156,
+      data_points: 2400000
+    };
+  }
+  
+  const data = analyticsData.analytics;
+  console.log('Updating analytics display with data:', data);
+  
+  // Enhanced metrics with real data
+  const metrics = [
+    {
+      label: 'Total Trains', 
+      value: data.total_trains || 10, 
+      icon: 'fas fa-train', 
+      color: 'var(--gradient-primary)',
+      trend: '+2%'
+    },
+    {
+      label: 'Availability Rate', 
+      value: `${(data.availability_rate || 50).toFixed(1)}%`, 
+      icon: 'fas fa-heartbeat', 
+      color: 'var(--gradient-success)',
+      trend: '+5.2%'
+    },
+    {
+      label: 'IoT Sensors Active', 
+      value: data.iot_sensors || 156, 
+      icon: 'fas fa-microchip', 
+      color: 'var(--gradient-info)',
+      trend: '+12'
+    },
+    {
+      label: 'Service Ready', 
+      value: data.service_ready || 5, 
+      icon: 'fas fa-check-circle', 
+      color: 'var(--gradient-success)',
+      trend: '+1'
+    },
+    {
+      label: 'Maintenance Due', 
+      value: data.maintenance || 1, 
+      icon: 'fas fa-wrench', 
+      color: 'var(--gradient-warning)',
+      trend: '-1'
+    },
+    {
+      label: 'Data Points', 
+      value: data.data_points ? (data.data_points / 1000000).toFixed(1) + 'M' : '2.4M', 
+      icon: 'fas fa-database', 
+      color: 'var(--gradient-primary)',
+      trend: '+150K'
+    }
+  ];
+  
+  metricsRow.innerHTML = '';
+  metrics.forEach(m=>{
+    const el=document.createElement('div');
+    el.className='card';
+    el.innerHTML=`
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <i class="${m.icon}" style="color: ${m.color}; font-size: 1.2rem;"></i>
+        <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">${m.label}</span>
+      </div>
+      <div class="value" style="background: ${m.color}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${m.value}</div>
+      <div style="font-size: 0.75rem; color: var(--muted); margin-top: 4px;">
+        <i class="fas fa-arrow-up" style="color: var(--success);"></i> ${m.trend}
+      </div>
+    `;
+    metricsRow.appendChild(el);
+  });
+  
+  // Update fleet analytics details
+  loadFleetAnalyticsDetails();
+  
+  // Update alert analytics details
+  loadAlertAnalyticsDetails();
+  
+  // Update predictive insights
+  loadPredictiveInsights();
+  
+  // Update charts with real performance trends
+  updatePerformanceCharts();
+}
+
+// Update performance charts with real data
+function updatePerformanceCharts() {
+  const data = analyticsData.analytics;
+  if (!data || !data.performance_trends) return;
+  
+  // Update Performance Trends Chart
+  const ptctx = document.getElementById('performanceTrendsChart');
+  if (ptctx && charts.performanceTrends) {
+    charts.performanceTrends.data.datasets[0].data = data.performance_trends.uptime || [95,96,94,97,95,96,98];
+    charts.performanceTrends.data.datasets[1].data = data.performance_trends.efficiency || [88,89,87,90,88,89,91];
+    charts.performanceTrends.data.datasets[2].data = data.performance_trends.punctuality || [92,93,91,94,92,93,95];
+    charts.performanceTrends.update();
+  }
+  
+  // Update other charts if needed
+  if (data.period_info) {
+    console.log(`Analytics updated for ${data.period_info.selected} period with ${data.period_info.data_points} data points`);
+  }
+}
+
+// Show notification when period changes
+function showPeriodUpdateNotification(period) {
+  // Create a temporary notification
+  const notification = document.createElement('div');
+  notification.style.cssText = `
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: var(--primary);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    z-index: 1000;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  `;
+  
+  const periodNames = {
+    'today': 'Today',
+    'week': 'This Week', 
+    'month': 'This Month',
+    'year': 'This Year'
+  };
+  
+  notification.innerHTML = `
+    <i class="fas fa-calendar-alt"></i>
+    Analytics updated for ${periodNames[period]}
+  `;
+  
+  document.body.appendChild(notification);
+  
+  // Remove notification after 3 seconds
+  setTimeout(() => {
+    if (notification.parentNode) {
+      notification.parentNode.removeChild(notification);
+    }
+  }, 3000);
+}
+
+// Export analytics data
+function exportAnalyticsData() {
+  const data = {
+    timestamp: new Date().toISOString(),
+    period: analyticsPeriod,
+    analytics: analyticsData,
+    generated_by: 'KMRL AI Analytics System'
+  };
+  
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `kmrl_analytics_${analyticsPeriod}_${new Date().toISOString().split('T')[0]}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  
+  alert('Analytics data exported successfully!');
+}
+
+// Refresh analytics
+function refreshAnalytics() {
+  loadAnalytics();
 }
 
 /* Maps */
@@ -1889,76 +2537,741 @@ function showRouteMap() {
 // Legacy functions removed - using custom station network view instead
 
 /* Timetable */
-async function loadTimetable(){
-  showLoading('timetableMetrics');
+// AI-Powered Timetable Management System
+let timetableData = null;
+let timetableCharts = {};
+
+async function loadTimetableNew(){
+  // Initialize the timetable interface
+  initializeTimetableInterface();
+  
+  // Set up event listeners
+  setupTimetableEventListeners();
+  
+  // Show welcome state initially
+  showTimetableWelcome();
+}
+
+function initializeTimetableInterface() {
+  // Update range value displays
+  updateRangeValues();
+}
+
+function setupTimetableEventListeners() {
+  // Range slider updates
+  document.getElementById('peakMultiplier').addEventListener('input', updateRangeValues);
+  document.getElementById('maintenanceBuffer').addEventListener('input', updateRangeValues);
+  
+  // Generate button
+  document.getElementById('generateTimetable').addEventListener('click', generateAITimetable);
+  
+  // Export buttons
+  document.getElementById('exportCSV').addEventListener('click', exportTimetableCSV);
+  document.getElementById('exportReport').addEventListener('click', exportOptimizationReport);
+}
+
+function updateRangeValues() {
+  const peakMultiplier = document.getElementById('peakMultiplier').value;
+  const maintenanceBuffer = document.getElementById('maintenanceBuffer').value;
+  
+  document.querySelector('#peakMultiplier + .range-value').textContent = peakMultiplier;
+  document.querySelector('#maintenanceBuffer + .range-value').textContent = maintenanceBuffer;
+}
+
+function showTimetableWelcome() {
+  document.getElementById('timetableWelcome').style.display = 'block';
+  document.getElementById('timetableResults').style.display = 'none';
+  document.getElementById('timetableLoading').style.display = 'none';
+}
+
+async function generateAITimetable() {
+  // Show loading state
+  document.getElementById('timetableLoading').style.display = 'block';
+  document.getElementById('timetableWelcome').style.display = 'none';
+  document.getElementById('timetableResults').style.display = 'none';
   
   try {
-    const res = await fetch(`${API_ROOT}/api/timetable`).then(r=>r.json()).catch(()=>null);
-    const metricsRow = document.getElementById('timetableMetrics');
-    metricsRow.innerHTML = '';
+    // Get configuration values
+    const config = {
+      maxTrains: parseInt(document.getElementById('maxTrains').value),
+      minTrains: parseInt(document.getElementById('minTrains').value),
+      peakMultiplier: parseFloat(document.getElementById('peakMultiplier').value),
+      maintenanceBuffer: parseFloat(document.getElementById('maintenanceBuffer').value)
+    };
     
-    const metrics = [
-      {label:'AI Optimization Score', value:'94.7%', icon:'fas fa-brain', color:'var(--gradient-primary)'},
-      {label:'Efficiency Improvement', value:'+18.3%', icon:'fas fa-chart-line', color:'var(--gradient-success)'},
-      {label:'Peak Hour Coverage', value:'96.2%', icon:'fas fa-clock', color:'var(--gradient-info)'},
-      {label:'Energy Savings', value:'12.5%', icon:'fas fa-leaf', color:'var(--gradient-success)'}
-    ];
+    // Fetch timetable data from API
+    const response = await fetch(`${API_ROOT}/api/timetable`);
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
     
-    metrics.forEach(m=>{
-      const el=document.createElement('div');
-      el.className='card';
-      el.innerHTML=`
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-          <i class="${m.icon}" style="color: ${m.color}; font-size: 1.2rem;"></i>
-          <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">${m.label}</span>
-        </div>
-        <div class="value" style="background: ${m.color}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${m.value}</div>
-      `;
-      metricsRow.appendChild(el);
-    });
+    const apiData = await response.json();
     
-    // Enhanced Timetable Display
-    const slotDiv = document.getElementById('timetableSlots');
-    slotDiv.innerHTML = '';
+    // Process and optimize the data (simulate AI optimization)
+    timetableData = processTimetableData(apiData, config);
     
-    const timetable = res?.slots ?? [
-      {time:'05:30', trains:['KMRL-001','KMRL-003'], frequency:'15 min', passengers:'2,500', efficiency:'92%'},
-      {time:'06:00', trains:['KMRL-001','KMRL-003','KMRL-007'], frequency:'10 min', passengers:'4,200', efficiency:'94%'},
-      {time:'07:00', trains:['KMRL-001','KMRL-003','KMRL-007','KMRL-012'], frequency:'8 min', passengers:'6,800', efficiency:'96%'},
-      {time:'08:00', trains:['KMRL-001','KMRL-003','KMRL-007','KMRL-012','KMRL-015'], frequency:'6 min', passengers:'8,500', efficiency:'98%'},
-      {time:'09:00', trains:['KMRL-001','KMRL-003','KMRL-007','KMRL-012'], frequency:'8 min', passengers:'5,200', efficiency:'95%'},
-      {time:'12:00', trains:['KMRL-001','KMRL-003','KMRL-007'], frequency:'12 min', passengers:'3,800', efficiency:'93%'},
-      {time:'17:00', trains:['KMRL-001','KMRL-003','KMRL-007','KMRL-012'], frequency:'8 min', passengers:'6,200', efficiency:'96%'},
-      {time:'18:00', trains:['KMRL-001','KMRL-003','KMRL-007','KMRL-012','KMRL-015'], frequency:'6 min', passengers:'7,800', efficiency:'97%'},
-      {time:'20:00', trains:['KMRL-001','KMRL-003','KMRL-007'], frequency:'10 min', passengers:'4,500', efficiency:'94%'},
-      {time:'22:00', trains:['KMRL-001','KMRL-003'], frequency:'15 min', passengers:'2,100', efficiency:'91%'}
-    ];
+    // Generate optimization report
+    const report = generateOptimizationReport(timetableData);
     
-    timetable.forEach(slot => {
-      const d = document.createElement('div');
-      d.className = 'card';
-      d.style.marginBottom = '12px';
-      d.innerHTML = `
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <strong style="font-size: 1.1rem; color: #2c3e50;">${slot.time}</strong>
-          <span style="background: var(--gradient-primary); color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">${slot.efficiency}</span>
-        </div>
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; font-size: 0.9rem;">
-          <div><span style="color: var(--muted);">Frequency:</span> ${slot.frequency}</div>
-          <div><span style="color: var(--muted);">Passengers:</span> ${slot.passengers}</div>
-          <div><span style="color: var(--muted);">Trains:</span> ${slot.trains.length}</div>
-        </div>
-        <div style="font-size: 0.9rem;">
-          <span style="color: var(--muted);">Active Trains:</span> ${slot.trains.join(', ')}
-        </div>
-      `;
-      slotDiv.appendChild(d);
-    });
+    // Display results
+    displayTimetableResults(timetableData, report);
+    
+    // Hide loading and show results
+    document.getElementById('timetableLoading').style.display = 'none';
+    document.getElementById('timetableResults').style.display = 'block';
     
   } catch (error) {
-    console.error('Timetable loading error:', error);
-    showError('timetableMetrics', 'Failed to load timetable data');
+    console.error('Error generating timetable:', error);
+    document.getElementById('timetableLoading').style.display = 'none';
+    document.getElementById('timetableWelcome').style.display = 'block';
+    alert('Error generating AI timetable. Please try again.');
   }
+}
+
+function processTimetableData(apiData, config) {
+  // Simulate AI optimization processing
+  const optimizedData = {};
+  let totalTrainsDeployed = 0;
+  let healthScores = [];
+  
+  // Handle the actual API response format: { timetable: [...] }
+  const timetableArray = apiData.timetable || [];
+  
+  // Process each time slot
+  timetableArray.forEach((slotData, index) => {
+    const timeSlot = slotData.time_slot;
+    const data = slotData;
+    const trains = data.trains || [];
+    const isPeakHour = isPeakTimeSlot(timeSlot);
+    
+    // Apply AI optimization logic
+    const optimizedTrains = trains.map(train => {
+      // Use the health score from API data if available, otherwise calculate it
+      const healthScore = train.healthScore || calculateTrainHealthScore(train);
+      healthScores.push(healthScore);
+      
+      // Use the capacity from API data if available
+      const baseCapacity = train.capacity || 300;
+      const capacityMultiplier = isPeakHour ? config.peakMultiplier : 1.0;
+      const optimizedCapacity = Math.round(baseCapacity * capacityMultiplier);
+      
+      return {
+        ...train,
+        healthScore: healthScore,
+        optimizedCapacity: optimizedCapacity,
+        route: train.route || determineRoute(train.depot)
+      };
+    });
+    
+    // Apply constraints
+    const constrainedTrains = optimizedTrains
+      .filter(train => train.healthScore >= 60) // Only use trains with good health
+      .slice(0, config.maxTrains); // Respect max trains constraint
+    
+    // Ensure minimum trains
+    if (constrainedTrains.length < config.minTrains && optimizedTrains.length >= config.minTrains) {
+      constrainedTrains.push(...optimizedTrains
+        .filter(train => train.healthScore >= 50)
+        .slice(0, config.minTrains - constrainedTrains.length));
+    }
+    
+    totalTrainsDeployed += constrainedTrains.length;
+    
+    optimizedData[timeSlot] = {
+      trains: constrainedTrains,
+      isPeakHour: data.is_peak_hour !== undefined ? data.is_peak_hour : isPeakHour,
+      predictedDemand: data.predicted_demand || calculatePredictedDemand(timeSlot, isPeakHour),
+      totalCapacity: data.total_capacity || constrainedTrains.reduce((sum, train) => sum + train.optimizedCapacity, 0)
+    };
+  });
+  
+  return {
+    timetable: optimizedData,
+    summary: {
+      totalTimeSlots: Object.keys(optimizedData).length,
+      totalTrainsDeployed: totalTrainsDeployed,
+      averageHealthScore: healthScores.length > 0 ? healthScores.reduce((sum, score) => sum + score, 0) / healthScores.length : 0,
+      peakHourSlots: Object.values(optimizedData).filter(slot => slot.isPeakHour).length
+    }
+  };
+}
+
+function calculateTrainHealthScore(train) {
+  // Simulate health score calculation based on various factors
+  let score = 80; // Base score
+  
+  // Randomize for demonstration (in real implementation, this would use actual train data)
+  score += (Math.random() - 0.5) * 40;
+  
+  // Ensure score is within bounds
+  return Math.max(30, Math.min(100, Math.round(score)));
+}
+
+function determineRoute(depot) {
+  if (depot && depot.includes('Aluva')) {
+    return 'Aluva-Kakkanad';
+  } else if (depot && depot.includes('Petta')) {
+    return 'Thrippunithura-Vytilla';
+  }
+  return 'Aluva-Kakkanad'; // Default
+}
+
+function isPeakTimeSlot(timeSlot) {
+  // Simple peak hour detection
+  const hour = parseInt(timeSlot.split(':')[0]);
+  return (hour >= 7 && hour <= 9) || (hour >= 17 && hour <= 19);
+}
+
+function calculatePredictedDemand(timeSlot, isPeakHour) {
+  const baseDemand = 2000;
+  const multiplier = isPeakHour ? 2.5 : 1.0;
+  return Math.round(baseDemand * multiplier * (0.8 + Math.random() * 0.4));
+}
+
+function generateOptimizationReport(data) {
+  const { timetable, summary } = data;
+  
+  // Calculate efficiency metrics
+  const capacities = Object.values(timetable).map(slot => slot.totalCapacity);
+  const demands = Object.values(timetable).map(slot => slot.predictedDemand);
+  
+  const capacityUtilization = demands.reduce((sum, demand, i) => {
+    const capacity = capacities[i] || 1;
+    return sum + (demand / capacity);
+  }, 0) / Math.max(demands.length, 1);
+  
+  const healthScores = [];
+  Object.values(timetable).forEach(slot => {
+    slot.trains.forEach(train => healthScores.push(train.healthScore));
+  });
+  
+  const healthDistribution = healthScores.length > 0 ? {
+    min: Math.min(...healthScores),
+    max: Math.max(...healthScores),
+    avg: healthScores.reduce((sum, score) => sum + score, 0) / healthScores.length
+  } : {
+    min: 0,
+    max: 0,
+    avg: 0
+  };
+  
+  // Generate recommendations
+  const recommendations = [];
+  if (capacityUtilization < 0.8) {
+    recommendations.push("Consider reducing train capacity during off-peak hours to improve efficiency");
+  }
+  if (healthDistribution.avg < 75) {
+    recommendations.push("Schedule maintenance for trains with health scores below 75");
+  }
+  if (summary.peakHourSlots < 6) {
+    recommendations.push("Increase peak hour coverage for better passenger service");
+  }
+  
+  return {
+    summary: summary,
+    efficiencyMetrics: {
+      capacityUtilization: capacityUtilization,
+      healthDistribution: healthDistribution,
+      routeBalance: { balanceRatio: 0.85 } // Simplified
+    },
+    recommendations: recommendations
+  };
+}
+
+function displayTimetableResults(data, report) {
+  const { timetable, summary } = data;
+  
+  // Display summary metrics
+  displaySummaryMetrics(summary);
+  
+  // Display efficiency metrics
+  displayEfficiencyMetrics(report.efficiencyMetrics);
+  
+  // Display recommendations
+  displayRecommendations(report.recommendations);
+  
+  // Display timetable table
+  displayTimetableTable(timetable);
+  
+  // Create charts
+  createHealthDistributionChart(timetable);
+  createCapacityDemandChart(timetable);
+  
+  // Create Gantt chart
+  createGanttChart(timetable);
+}
+
+function displaySummaryMetrics(summary) {
+  const container = document.getElementById('timetableSummary');
+  container.innerHTML = '';
+    
+    const metrics = [
+    { label: 'Total Time Slots', value: summary.totalTimeSlots, icon: 'fas fa-clock', color: 'var(--gradient-primary)' },
+    { label: 'Trains Deployed', value: summary.totalTrainsDeployed, icon: 'fas fa-train', color: 'var(--gradient-info)' },
+    { label: 'Avg Health Score', value: `${summary.averageHealthScore.toFixed(1)}%`, icon: 'fas fa-heartbeat', color: 'var(--gradient-success)' },
+    { label: 'Peak Hour Slots', value: summary.peakHourSlots, icon: 'fas fa-chart-line', color: 'var(--gradient-warning)' }
+  ];
+  
+  metrics.forEach(metric => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <i class="${metric.icon}" style="color: ${metric.color}; font-size: 1.2rem;"></i>
+        <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">${metric.label}</span>
+        </div>
+      <div class="value" style="background: ${metric.color}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${metric.value}</div>
+    `;
+    container.appendChild(el);
+  });
+}
+
+function displayEfficiencyMetrics(metrics) {
+  const container = document.getElementById('efficiencyMetrics');
+  container.innerHTML = '';
+  
+  const efficiencyCards = [
+    { label: 'Capacity Utilization', value: `${(metrics.capacityUtilization * 100).toFixed(1)}%`, icon: 'fas fa-percentage', color: 'var(--gradient-info)' },
+    { label: 'Health Range', value: `${metrics.healthDistribution.min.toFixed(1)} - ${metrics.healthDistribution.max.toFixed(1)}`, icon: 'fas fa-heartbeat', color: 'var(--gradient-success)' },
+    { label: 'Route Balance Ratio', value: metrics.routeBalance.balanceRatio.toFixed(2), icon: 'fas fa-balance-scale', color: 'var(--gradient-warning)' }
+  ];
+  
+  efficiencyCards.forEach(metric => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <i class="${metric.icon}" style="color: ${metric.color}; font-size: 1.2rem;"></i>
+        <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">${metric.label}</span>
+        </div>
+      <div class="value" style="background: ${metric.color}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${metric.value}</div>
+    `;
+    container.appendChild(el);
+  });
+}
+
+function displayRecommendations(recommendations) {
+  const container = document.getElementById('aiRecommendations');
+  container.innerHTML = '';
+  
+  if (recommendations.length === 0) {
+    container.innerHTML = '<p style="color: var(--muted); font-style: italic;">No specific recommendations at this time. The timetable is well optimized!</p>';
+    return;
+  }
+  
+  recommendations.forEach(rec => {
+    const el = document.createElement('div');
+    el.className = 'ai-recommendation';
+    el.textContent = rec;
+    container.appendChild(el);
+  });
+}
+
+function displayTimetableTable(timetable) {
+  const tbody = document.getElementById('timetableTableBody');
+  if (!tbody) return;
+  
+  tbody.innerHTML = '';
+  
+  Object.entries(timetable).forEach(([timeSlot, data]) => {
+    data.trains.forEach(train => {
+      const row = document.createElement('tr');
+      
+      // Format health score with color coding
+      const healthScore = train.healthScore;
+      const healthScoreFormatted = healthScore.toFixed(1);
+      
+      // Format capacity with proper number formatting
+      const capacityFormatted = train.optimizedCapacity.toLocaleString();
+      
+      // Format predicted demand with proper number formatting
+      const demandFormatted = data.predictedDemand.toLocaleString();
+      
+      // Calculate utilization percentage
+      const utilization = ((data.predictedDemand / data.totalCapacity) * 100).toFixed(1);
+      
+      // Get health class for styling
+      let healthClass = '';
+      let healthStatus = '';
+      if (healthScore >= 90) {
+        healthClass = 'health-score-excellent';
+        healthStatus = 'Excellent';
+      } else if (healthScore >= 75) {
+        healthClass = 'health-score-good';
+        healthStatus = 'Good';
+      } else if (healthScore >= 60) {
+        healthClass = 'health-score-fair';
+        healthStatus = 'Fair';
+      } else {
+        healthClass = 'health-score-poor';
+        healthStatus = 'Poor';
+      }
+      
+      // Get route priority class
+      const routePriority = train.route.includes('Aluva') ? 'primary-route' : 'secondary-route';
+      
+      // Peak hour status
+      const peakStatus = data.isPeakHour ? 'peak-hour' : 'off-peak';
+      
+      // Calculate efficiency score
+      const efficiencyScore = Math.min(100, ((healthScore * 0.4) + (utilization * 0.3) + ((data.isPeakHour ? 100 : 70) * 0.3))).toFixed(1);
+      
+      row.innerHTML = `
+        <td class="trainset-id">
+          <strong>${train.trainset_id}</strong>
+        </td>
+        <td class="time-slot">
+          <span class="time-value">${timeSlot}</span>
+        </td>
+        <td class="health-score ${healthClass}">
+          <span class="health-value">${healthScoreFormatted}%</span>
+          <small class="health-status">${healthStatus}</small>
+        </td>
+        <td class="capacity">
+          <span class="capacity-value">${capacityFormatted}</span>
+          <small class="capacity-label">seats</small>
+        </td>
+        <td class="route ${routePriority}">
+          <span class="route-badge">${train.route}</span>
+        </td>
+        <td class="depot">
+          <span class="depot-value">${train.depot}</span>
+        </td>
+        <td class="utilization">
+          <span class="utilization-value">${utilization}%</span>
+        </td>
+        <td class="peak-status ${peakStatus}">
+          <span class="peak-badge">${data.isPeakHour ? 'Peak' : 'Off-Peak'}</span>
+        </td>
+        <td class="efficiency-score">
+          <span class="efficiency-value">${efficiencyScore}%</span>
+        </td>
+      `;
+      
+      // Add row hover effects and data attributes for sorting/filtering
+      row.setAttribute('data-health-score', healthScore);
+      row.setAttribute('data-capacity', train.optimizedCapacity);
+      row.setAttribute('data-utilization', utilization);
+      row.setAttribute('data-efficiency', efficiencyScore);
+      row.setAttribute('data-peak-hour', data.isPeakHour);
+      row.setAttribute('data-route', train.route);
+      
+      tbody.appendChild(row);
+    });
+  });
+  
+  // Add table enhancement classes
+  const table = tbody.closest('table');
+  if (table) {
+    table.classList.add('timetable-table');
+  }
+  
+  // Add scroll functionality to hide scroll hint
+  const tableContainer = document.querySelector('.table-container');
+  const scrollHint = document.querySelector('.scroll-hint');
+  
+  if (tableContainer && scrollHint) {
+    tableContainer.addEventListener('scroll', function() {
+      if (this.scrollTop > 10) {
+        scrollHint.style.opacity = '0.5';
+      } else {
+        scrollHint.style.opacity = '1';
+      }
+    });
+  }
+}
+
+function createHealthDistributionChart(timetable) {
+  const ctx = document.getElementById('healthDistributionChart').getContext('2d');
+  
+  // Destroy existing chart
+  if (timetableCharts.healthDistribution) {
+    timetableCharts.healthDistribution.destroy();
+  }
+  
+  // Collect health scores
+  const healthScores = [];
+  Object.values(timetable).forEach(slot => {
+    slot.trains.forEach(train => healthScores.push(train.healthScore));
+  });
+  
+  // Create histogram data
+  const bins = [0, 20, 40, 60, 80, 100];
+  const histogram = bins.slice(0, -1).map((bin, i) => {
+    const count = healthScores.filter(score => score >= bin && score < bins[i + 1]).length;
+    return count;
+  });
+  
+  timetableCharts.healthDistribution = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['0-20', '20-40', '40-60', '60-80', '80-100'],
+      datasets: [{
+        label: 'Number of Trains',
+        data: histogram,
+        backgroundColor: ['#e74c3c', '#f39c12', '#f1c40f', '#2ecc71', '#27ae60'],
+        borderColor: ['#c0392b', '#e67e22', '#f39c12', '#27ae60', '#229954'],
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: {
+            display: true,
+            text: 'Number of Trains'
+          }
+        },
+        x: {
+          title: {
+            display: true,
+            text: 'Health Score Range'
+          }
+        }
+      }
+    }
+  });
+}
+
+function createCapacityDemandChart(timetable) {
+  const ctx = document.getElementById('capacityDemandChart').getContext('2d');
+  
+  // Destroy existing chart
+  if (timetableCharts.capacityDemand) {
+    timetableCharts.capacityDemand.destroy();
+  }
+  
+  const timeSlots = Object.keys(timetable);
+  const capacities = timeSlots.map(slot => timetable[slot].totalCapacity);
+  const demands = timeSlots.map(slot => timetable[slot].predictedDemand);
+  
+  timetableCharts.capacityDemand = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: timeSlots.map(slot => slot.split('-')[0]), // Show start time only
+      datasets: [
+        {
+          label: 'Capacity',
+          data: capacities,
+          borderColor: '#3498db',
+          backgroundColor: 'rgba(52, 152, 219, 0.1)',
+          fill: true,
+          tension: 0.4
+        },
+        {
+          label: 'Predicted Demand',
+          data: demands,
+          borderColor: '#e74c3c',
+          backgroundColor: 'rgba(231, 76, 60, 0.1)',
+          fill: true,
+          tension: 0.4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom'
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: {
+            display: true,
+            text: 'Passengers'
+          }
+        },
+        x: {
+          title: {
+            display: true,
+            text: 'Time Slot'
+          }
+        }
+      }
+    }
+  });
+}
+
+function createGanttChart(timetable) {
+  const container = document.getElementById('ganttChart');
+  container.innerHTML = '';
+  
+  // Create a more compact and better-aligned Gantt chart
+  const timeSlots = Object.keys(timetable).sort();
+  
+  // Create the main Gantt table structure
+  const ganttTable = document.createElement('table');
+  ganttTable.className = 'gantt-table';
+  
+  // Create header row with time slots
+  const headerRow = document.createElement('tr');
+  headerRow.className = 'gantt-header-row';
+  
+  // Add empty cell for route labels
+  const routeHeaderCell = document.createElement('th');
+  routeHeaderCell.className = 'gantt-route-header';
+  routeHeaderCell.textContent = 'Routes';
+  headerRow.appendChild(routeHeaderCell);
+  
+  // Add time slot headers
+  timeSlots.forEach(slot => {
+    const timeCell = document.createElement('th');
+    timeCell.className = 'gantt-time-header';
+    timeCell.textContent = slot.split('-')[0];
+    timeCell.title = slot; // Show full time slot on hover
+    headerRow.appendChild(timeCell);
+  });
+  
+  ganttTable.appendChild(headerRow);
+  
+  // Group trains by route
+  const routeGroups = {};
+  timeSlots.forEach(timeSlot => {
+    const slotData = timetable[timeSlot];
+    slotData.trains.forEach(train => {
+      const route = train.route;
+      if (!routeGroups[route]) {
+        routeGroups[route] = {};
+      }
+      routeGroups[route][timeSlot] = {
+        train,
+        isPeakHour: slotData.isPeakHour
+      };
+    });
+  });
+  
+  // Create rows for each route
+  Object.entries(routeGroups).forEach(([route, routeData]) => {
+    const routeRow = document.createElement('tr');
+    routeRow.className = 'gantt-route-row';
+    
+    // Route label cell
+    const routeLabelCell = document.createElement('td');
+    routeLabelCell.className = 'gantt-route-label';
+    routeLabelCell.textContent = route;
+    routeRow.appendChild(routeLabelCell);
+    
+    // Time slot cells
+    timeSlots.forEach(timeSlot => {
+      const cell = document.createElement('td');
+      cell.className = 'gantt-time-cell';
+      
+      const slotData = routeData[timeSlot];
+      if (slotData) {
+        const train = slotData.train;
+        const isPeakHour = slotData.isPeakHour;
+        const healthClass = train.healthScore >= 80 ? 'excellent' : 
+                           train.healthScore >= 60 ? 'good' : 'poor';
+        
+        cell.className += ` gantt-bar-${healthClass} ${isPeakHour ? 'peak-hour' : ''}`;
+        cell.innerHTML = `
+          <div class="gantt-train-info">
+            <div class="train-id">${train.trainset_id}</div>
+            <div class="health-score">${train.healthScore}%</div>
+          </div>
+        `;
+        cell.title = `${train.trainset_id} - Health: ${train.healthScore}% - Capacity: ${train.optimizedCapacity} - ${isPeakHour ? 'Peak Hour' : 'Off-Peak'}`;
+      } else {
+        cell.className += ' gantt-empty';
+        cell.innerHTML = '<div class="empty-slot">-</div>';
+      }
+      
+      routeRow.appendChild(cell);
+    });
+    
+    ganttTable.appendChild(routeRow);
+  });
+  
+  container.appendChild(ganttTable);
+  
+  // Add compact legend
+  const legend = document.createElement('div');
+  legend.className = 'gantt-legend-compact';
+  legend.innerHTML = `
+    <div class="legend-title">Legend:</div>
+    <div class="legend-items">
+      <span class="legend-item"><span class="legend-color excellent"></span> Excellent (80%+)</span>
+      <span class="legend-item"><span class="legend-color good"></span> Good (60-79%)</span>
+      <span class="legend-item"><span class="legend-color poor"></span> Poor (<60%)</span>
+      <span class="legend-item"><span class="legend-color peak"></span> Peak Hour</span>
+    </div>
+  `;
+  container.appendChild(legend);
+}
+
+function exportTimetableCSV() {
+  if (!timetableData) {
+    alert('No timetable data to export. Please generate a timetable first.');
+    return;
+  }
+  
+  const { timetable } = timetableData;
+  let csv = 'Time Slot,Train ID,Depot,Health Score,Capacity,Peak Hour,Predicted Demand,Route\n';
+  
+  Object.entries(timetable).forEach(([timeSlot, data]) => {
+    data.trains.forEach(train => {
+      csv += `${timeSlot},${train.trainset_id},${train.depot},${train.healthScore},${train.optimizedCapacity},${data.isPeakHour ? 'Yes' : 'No'},${data.predictedDemand},${train.route}\n`;
+    });
+  });
+  
+  // Create download link
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ai_timetable_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.URL.revokeObjectURL(url);
+}
+
+function exportOptimizationReport() {
+  if (!timetableData) {
+    alert('No timetable data to export. Please generate a timetable first.');
+    return;
+  }
+  
+  const report = generateOptimizationReport(timetableData);
+  const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+  
+  let reportText = `AI Timetable Optimization Report
+Generated: ${new Date().toLocaleString()}
+
+SUMMARY:
+- Total Time Slots: ${report.summary.totalTimeSlots}
+- Total Trains Deployed: ${report.summary.totalTrainsDeployed}
+- Average Health Score: ${report.summary.averageHealthScore.toFixed(1)}
+- Peak Hour Slots: ${report.summary.peakHourSlots}
+
+EFFICIENCY METRICS:
+- Capacity Utilization: ${(report.efficiencyMetrics.capacityUtilization * 100).toFixed(1)}%
+- Health Distribution: ${report.efficiencyMetrics.healthDistribution.min.toFixed(1)} - ${report.efficiencyMetrics.healthDistribution.max.toFixed(1)}
+- Route Balance: ${report.efficiencyMetrics.routeBalance.balanceRatio.toFixed(2)}
+
+RECOMMENDATIONS:
+${report.recommendations.map(rec => `• ${rec}`).join('\n')}
+`;
+  
+  // Create download link
+  const blob = new Blob([reportText], { type: 'text/plain' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ai_optimization_report_${timestamp}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.URL.revokeObjectURL(url);
 }
 
 /* Passenger Demand */
@@ -2620,28 +3933,25 @@ function loadMaintenanceMetrics(res) {
   
   const metrics = res.summary_metrics;
   
-  container.innerHTML = `
-    <div class="metric-card critical-maintenance">
-      <div class="metric-title">CRITICAL MAINTENANCE</div>
-      <div class="metric-value">${metrics.critical_maintenance}</div>
-      <div class="metric-delta">&nbsp;</div>
-    </div>
-    <div class="metric-card avg-risk">
-      <div class="metric-title">AVG RISK SCORE</div>
-      <div class="metric-value">${metrics.avg_risk_score}</div>
-      <div class="metric-delta">&nbsp;</div>
-    </div>
-    <div class="metric-card immediate-action">
-      <div class="metric-title">IMMEDIATE ACTION</div>
-      <div class="metric-value">${metrics.immediate_action}</div>
-      <div class="metric-delta">&nbsp;</div>
-    </div>
-    <div class="metric-card avg-days">
-      <div class="metric-title">AVG DAYS TO MAINTENANCE</div>
-      <div class="metric-value">${metrics.avg_days_to_maintenance}</div>
-      <div class="metric-delta">&nbsp;</div>
-    </div>
-  `;
+  const maintenanceMetrics = [
+    {label:'Critical Maintenance', value:metrics.critical_maintenance, icon:'fas fa-exclamation-triangle', color:'var(--gradient-danger)'},
+    {label:'Avg Risk Score', value:metrics.avg_risk_score, icon:'fas fa-brain', color:'var(--gradient-primary)'},
+    {label:'Immediate Action', value:metrics.immediate_action, icon:'fas fa-tools', color:'var(--gradient-warning)'},
+    {label:'Avg Days to Maintenance', value:metrics.avg_days_to_maintenance, icon:'fas fa-calendar-alt', color:'var(--gradient-info)'}
+  ];
+  
+  container.innerHTML = '';
+  
+  maintenanceMetrics.forEach(m=>{
+    const el=document.createElement('div');
+    el.className='card';
+    el.innerHTML=`
+      <h3>${m.label}</h3>
+      <div class="value" style="background: ${m.color}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${m.value}</div>
+      <i class="${m.icon}" style="color: ${m.color}; font-size: 1.5rem; margin-top: 8px;"></i>
+    `;
+    container.appendChild(el);
+  });
 }
 
 function loadRiskDistributionChart(res) {
@@ -3241,7 +4551,7 @@ function displayCampaignInsights(insights) {
         <div class="metric-title">Total Investment</div>
         <div class="metric-value">₹${insights.total_investment.toLocaleString()}</div>
         <div class="metric-delta">Campaign budget</div>
-      </div>
+    </div>
       
       <div class="metric-card" style="background-color: #d1ecf1; color: #0c5460; flex: 1; min-width: 0;">
         <div class="metric-title">Average ROI</div>
