@@ -71,6 +71,7 @@ from utility_functions import UtilityFunctions
 from system_integration import SystemIntegrationManager
 from connection_manager import ConnectionManager
 from api_routes import register_routes
+from maximo_integration import MaximoIntegration
 
 # AI Optimization Data Storage
 optimization_results = {
@@ -93,6 +94,7 @@ weather_integrator = WeatherDataIntegrator()
 iot_sensor_manager = IoTSensorManager()
 report_generator = ReportGenerator()
 utility_functions = UtilityFunctions()
+maximo_integration = MaximoIntegration()
 
 # SystemIntegrationManager class moved to system_integration.py
 # Initialize the system manager

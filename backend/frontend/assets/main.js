@@ -22,6 +22,13 @@ let charts = {};
 let realtimeData = {};
 let expandedCards = new Set();
 
+// Enhanced features state
+let maximoData = {};
+let weatherData = {};
+let iotData = {};
+let sensorNetworks = {};
+let calibrationStatus = {};
+
 // Notification system
 let notifications = [];
 let unreadCount = 0;
@@ -32,6 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupMobileMenu();
   setupAIOptimization();
   setupNotificationCenter();
+  setupEnhancedFeatures();
   loadSection('dashboard');
   initRealtime();
   startDataRefresh();
@@ -5042,6 +5050,968 @@ function exportModelPerformance() {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+}
+
+// Enhanced Features Setup
+function setupEnhancedFeatures() {
+  // Initialize Maximo integration
+  loadMaximoData();
+  
+  // Initialize enhanced weather
+  loadEnhancedWeatherData();
+  
+  // Initialize IoT sensors
+  loadIoTData();
+  
+  // Setup enhanced feature event listeners
+  setupMaximoEventListeners();
+  setupWeatherEventListeners();
+  setupIoTEventListeners();
+}
+
+// Maximo Integration Functions
+async function loadMaximoData() {
+  try {
+    const response = await fetch(`${API_ROOT}/api/maximo/dashboard-metrics`);
+    maximoData = await response.json();
+    updateMaximoDashboard();
+  } catch (error) {
+    console.error('Error loading Maximo data:', error);
+  }
+}
+
+function updateMaximoDashboard() {
+  const metricsContainer = document.getElementById('maximoMetrics');
+  if (!metricsContainer || !maximoData) return;
+  
+  const metrics = [
+    {
+      label: 'Total Assets',
+      value: maximoData.total_assets || 0,
+      icon: 'fas fa-cogs',
+      color: 'var(--gradient-primary)'
+    },
+    {
+      label: 'Operational Assets',
+      value: maximoData.operational_assets || 0,
+      icon: 'fas fa-check-circle',
+      color: 'var(--gradient-success)'
+    },
+    {
+      label: 'Critical Assets',
+      value: maximoData.critical_assets || 0,
+      icon: 'fas fa-exclamation-triangle',
+      color: 'var(--gradient-danger)'
+    },
+    {
+      label: 'Availability Rate',
+      value: `${maximoData.availability_rate || 0}%`,
+      icon: 'fas fa-chart-line',
+      color: 'var(--gradient-info)'
+    },
+    {
+      label: 'Health Score',
+      value: `${maximoData.health_score || 0}%`,
+      icon: 'fas fa-heartbeat',
+      color: 'var(--gradient-success)'
+    },
+    {
+      label: 'Open Work Orders',
+      value: maximoData.open_work_orders || 0,
+      icon: 'fas fa-clipboard-list',
+      color: 'var(--gradient-warning)'
+    }
+  ];
+  
+  metricsContainer.innerHTML = metrics.map(metric => `
+    <div class="metric-card">
+      <div class="metric-icon" style="background: ${metric.color}">
+        <i class="${metric.icon}"></i>
+      </div>
+      <div class="metric-content">
+        <div class="metric-value">${metric.value}</div>
+        <div class="metric-label">${metric.label}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function setupMaximoEventListeners() {
+  // Add event listeners for Maximo buttons
+  const refreshBtn = document.getElementById('refreshMaximoData');
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', loadMaximoData);
+  }
+}
+
+// Enhanced Weather Functions
+async function loadEnhancedWeatherData() {
+  try {
+    const response = await fetch(`${API_ROOT}/api/weather/dashboard-data`);
+    weatherData = await response.json();
+    updateWeatherDashboard();
+  } catch (error) {
+    console.error('Error loading weather data:', error);
+  }
+}
+
+function updateWeatherDashboard() {
+  const metricsContainer = document.getElementById('weatherMetrics');
+  if (!metricsContainer || !weatherData) return;
+  
+  const currentWeather = weatherData.current_weather;
+  const multiStation = weatherData.multi_station_data;
+  
+  const metrics = [
+    {
+      label: 'Current Temperature',
+      value: `${currentWeather?.temperature || 0}°C`,
+      icon: 'fas fa-thermometer-half',
+      color: 'var(--gradient-info)'
+    },
+    {
+      label: 'Humidity',
+      value: `${currentWeather?.humidity || 0}%`,
+      icon: 'fas fa-tint',
+      color: 'var(--gradient-primary)'
+    },
+    {
+      label: 'Wind Speed',
+      value: `${currentWeather?.wind_speed || 0} km/h`,
+      icon: 'fas fa-wind',
+      color: 'var(--gradient-warning)'
+    },
+    {
+      label: 'Visibility',
+      value: `${Math.round((currentWeather?.visibility || 0) / 1000)} km`,
+      icon: 'fas fa-eye',
+      color: 'var(--gradient-success)'
+    },
+    {
+      label: 'Air Quality',
+      value: `${currentWeather?.air_quality_index || 0} AQI`,
+      icon: 'fas fa-lungs',
+      color: currentWeather?.air_quality_index > 150 ? 'var(--gradient-danger)' : 'var(--gradient-success)'
+    },
+    {
+      label: 'Regional Stations',
+      value: multiStation?.regional_summary?.station_count || 0,
+      icon: 'fas fa-map-marker-alt',
+      color: 'var(--gradient-info)'
+    }
+  ];
+  
+  metricsContainer.innerHTML = metrics.map(metric => `
+    <div class="metric-card">
+      <div class="metric-icon" style="background: ${metric.color}">
+        <i class="${metric.icon}"></i>
+      </div>
+      <div class="metric-content">
+        <div class="metric-value">${metric.value}</div>
+        <div class="metric-label">${metric.label}</div>
+      </div>
+    </div>
+  `).join('');
+  
+  // Update weather alerts
+  updateWeatherAlerts(weatherData.alerts || []);
+}
+
+function updateWeatherAlerts(alerts) {
+  const alertsContainer = document.getElementById('weatherAlerts');
+  if (!alertsContainer) return;
+  
+  if (alerts.length === 0) {
+    alertsContainer.innerHTML = '<div class="no-alerts">No weather alerts</div>';
+    return;
+  }
+  
+  alertsContainer.innerHTML = alerts.map(alert => `
+    <div class="alert-item ${alert.severity.toLowerCase()}">
+      <div class="alert-icon">
+        <i class="fas fa-exclamation-triangle"></i>
+      </div>
+      <div class="alert-content">
+        <div class="alert-title">${alert.type} - ${alert.station}</div>
+        <div class="alert-message">${alert.message}</div>
+        <div class="alert-recommendation">${alert.recommendation}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function setupWeatherEventListeners() {
+  const getWeatherBtn = document.getElementById('getWeather');
+  if (getWeatherBtn) {
+    getWeatherBtn.addEventListener('click', async () => {
+      const city = document.getElementById('weatherCity')?.value || 'Kochi';
+      try {
+        const response = await fetch(`${API_ROOT}/api/weather/local-station/${city}`);
+        const data = await response.json();
+        updateWeatherImpact(data);
+      } catch (error) {
+        console.error('Error getting weather:', error);
+      }
+    });
+  }
+}
+
+function updateWeatherImpact(weatherData) {
+  const impactContainer = document.getElementById('weatherImpact');
+  if (!impactContainer) return;
+  
+  const impactFactor = calculateWeatherImpact(weatherData);
+  
+  impactContainer.innerHTML = `
+    <div class="weather-impact-card">
+      <h4>Weather Impact Analysis</h4>
+      <div class="impact-metrics">
+        <div class="impact-metric">
+          <span class="metric-label">Passenger Demand Impact:</span>
+          <span class="metric-value ${impactFactor > 1 ? 'positive' : 'negative'}">
+            ${impactFactor > 1 ? '+' : ''}${Math.round((impactFactor - 1) * 100)}%
+          </span>
+        </div>
+        <div class="impact-metric">
+          <span class="metric-label">Energy Consumption:</span>
+          <span class="metric-value ${weatherData.temperature > 30 ? 'high' : 'normal'}">
+            ${weatherData.temperature > 30 ? 'High' : 'Normal'}
+          </span>
+        </div>
+        <div class="impact-metric">
+          <span class="metric-label">Safety Level:</span>
+          <span class="metric-value ${weatherData.visibility < 1000 ? 'low' : 'good'}">
+            ${weatherData.visibility < 1000 ? 'Low' : 'Good'}
+          </span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function calculateWeatherImpact(weatherData) {
+  let impact = 1.0;
+  
+  // Temperature impact
+  if (weatherData.temperature > 35) impact *= 0.9;
+  else if (weatherData.temperature < 20) impact *= 0.95;
+  
+  // Weather condition impact
+  if (weatherData.weather_condition === 'Rain') impact *= 0.85;
+  else if (weatherData.weather_condition === 'Clear') impact *= 1.05;
+  
+  // Humidity impact
+  if (weatherData.humidity > 90) impact *= 0.95;
+  
+  return Math.max(0.5, Math.min(1.5, impact));
+}
+
+// IoT Sensor Functions
+async function loadIoTData() {
+  try {
+    const response = await fetch(`${API_ROOT}/api/iot/dashboard-data`);
+    iotData = await response.json();
+    updateIoTDashboard();
+  } catch (error) {
+    console.error('Error loading IoT data:', error);
+  }
+}
+
+function updateIoTDashboard() {
+  const metricsContainer = document.getElementById('iotMetrics');
+  if (!metricsContainer || !iotData) return;
+  
+  const insights = iotData.insights;
+  const networkStatus = insights?.network_status || {};
+  const calibrationStatus = insights?.calibration_status || {};
+  const streamsStatus = insights?.streams_status || {};
+  
+  const metrics = [
+    {
+      label: 'Active Sensors',
+      value: Object.values(networkStatus).reduce((sum, network) => sum + (network.active_sensors || 0), 0),
+      icon: 'fas fa-microchip',
+      color: 'var(--gradient-success)'
+    },
+    {
+      label: 'Alert Sensors',
+      value: Object.values(networkStatus).reduce((sum, network) => sum + (network.alert_sensors || 0), 0),
+      icon: 'fas fa-exclamation-triangle',
+      color: 'var(--gradient-danger)'
+    },
+    {
+      label: 'Calibrated Sensors',
+      value: calibrationStatus.calibrated_sensors || 0,
+      icon: 'fas fa-tools',
+      color: 'var(--gradient-info)'
+    },
+    {
+      label: 'Overdue Calibration',
+      value: calibrationStatus.overdue || 0,
+      icon: 'fas fa-clock',
+      color: 'var(--gradient-warning)'
+    },
+    {
+      label: 'Active Streams',
+      value: streamsStatus.active_streams || 0,
+      icon: 'fas fa-stream',
+      color: 'var(--gradient-primary)'
+    },
+    {
+      label: 'Network Health',
+      value: `${Math.round(Object.values(networkStatus).reduce((sum, network) => sum + (network.health_percentage || 0), 0) / Object.keys(networkStatus).length || 0)}%`,
+      icon: 'fas fa-heartbeat',
+      color: 'var(--gradient-success)'
+    }
+  ];
+  
+  metricsContainer.innerHTML = metrics.map(metric => `
+    <div class="metric-card">
+      <div class="metric-icon" style="background: ${metric.color}">
+        <i class="${metric.icon}"></i>
+      </div>
+      <div class="metric-content">
+        <div class="metric-value">${metric.value}</div>
+        <div class="metric-label">${metric.label}</div>
+      </div>
+    </div>
+  `).join('');
+  
+  // Update sensor health dashboard
+  updateSensorHealthDashboard(iotData.real_time_data || {});
+}
+
+function updateSensorHealthDashboard(sensorData) {
+  const healthContainer = document.getElementById('sensorHealth');
+  if (!healthContainer) return;
+  
+  const trainsets = Object.keys(sensorData);
+  if (trainsets.length === 0) {
+    healthContainer.innerHTML = '<div class="no-data">No sensor data available</div>';
+    return;
+  }
+  
+  healthContainer.innerHTML = trainsets.map(trainsetId => {
+    const sensors = sensorData[trainsetId].sensors || {};
+    const sensorTypes = Object.keys(sensors);
+    
+    return `
+      <div class="trainset-sensor-card">
+        <div class="trainset-header">
+          <h4>${trainsetId}</h4>
+          <span class="timestamp">${new Date(sensorData[trainsetId].timestamp).toLocaleTimeString()}</span>
+        </div>
+        <div class="sensors-grid">
+          ${sensorTypes.map(sensorType => {
+            const sensor = sensors[sensorType];
+            return `
+              <div class="sensor-item ${sensor.status.toLowerCase()}">
+                <div class="sensor-name">${sensorType.replace('_', ' ').toUpperCase()}</div>
+                <div class="sensor-value">${sensor.value} ${sensor.unit}</div>
+                <div class="sensor-status">${sensor.status}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setupIoTEventListeners() {
+  // Initialize sensors button
+  const initBtn = document.getElementById('initSensors');
+  if (initBtn) {
+    initBtn.addEventListener('click', async () => {
+      try {
+        const response = await fetch(`${API_ROOT}/api/iot/initialize-sensors`, { method: 'POST' });
+        const result = await response.json();
+        if (result.success) {
+          showNotification('Sensors initialized successfully', 'success');
+          loadIoTData();
+        }
+      } catch (error) {
+        console.error('Error initializing sensors:', error);
+        showNotification('Failed to initialize sensors', 'error');
+      }
+    });
+  }
+  
+  // Simulate updates button
+  const simulateBtn = document.getElementById('simulateUpdates');
+  if (simulateBtn) {
+    simulateBtn.addEventListener('click', async () => {
+      try {
+        const response = await fetch(`${API_ROOT}/api/iot/simulate-updates`, { method: 'POST' });
+        const result = await response.json();
+        if (result.success) {
+          showNotification('Sensor updates simulated', 'success');
+          loadIoTData();
+        }
+      } catch (error) {
+        console.error('Error simulating updates:', error);
+        showNotification('Failed to simulate updates', 'error');
+      }
+    });
+  }
+  
+  // Train anomaly model button
+  const trainBtn = document.getElementById('trainAnomaly');
+  if (trainBtn) {
+    trainBtn.addEventListener('click', async () => {
+      try {
+        const response = await fetch(`${API_ROOT}/api/iot/train-anomaly-model`, { method: 'POST' });
+        const result = await response.json();
+        if (result.success) {
+          showNotification('Anomaly model trained successfully', 'success');
+        }
+      } catch (error) {
+        console.error('Error training anomaly model:', error);
+        showNotification('Failed to train anomaly model', 'error');
+      }
+    });
+  }
+}
+
+// Enhanced Energy Optimization Functions
+async function loadEnergyDashboard() {
+  try {
+    const response = await fetch(`${API_ROOT}/api/energy/dashboard`);
+    const data = await response.json();
+    updateEnergyDashboard(data);
+  } catch (error) {
+    console.error('Error loading energy dashboard:', error);
+  }
+}
+
+function updateEnergyDashboard(data) {
+  const consumptionAnalysis = data.consumption_analysis;
+  const costAnalysis = data.cost_analysis;
+  const currentMetrics = data.current_metrics;
+  const quickActions = data.quick_actions;
+  
+  // Update consumption metrics
+  updateConsumptionMetrics(consumptionAnalysis);
+  
+  // Update cost optimization charts
+  updateCostOptimizationCharts(costAnalysis);
+  
+  // Update current metrics
+  updateCurrentEnergyMetrics(currentMetrics);
+  
+  // Update quick actions
+  updateQuickActions(quickActions);
+  
+  // Update recommendations
+  updateEnergyRecommendations(consumptionAnalysis.recommendations);
+}
+
+function updateConsumptionMetrics(analysis) {
+  const metricsContainer = document.getElementById('energyMetrics');
+  if (!metricsContainer || !analysis) return;
+  
+  const metrics = [
+    {
+      label: 'Total Energy (30 days)',
+      value: `${Math.round(analysis.total_energy_kwh / 1000)}M kWh`,
+      icon: 'fas fa-bolt',
+      color: 'var(--gradient-primary)',
+      trend: analysis.energy_trend
+    },
+    {
+      label: 'Total Cost',
+      value: `₹${Math.round(analysis.total_cost / 1000)}K`,
+      icon: 'fas fa-rupee-sign',
+      color: 'var(--gradient-warning)',
+      trend: analysis.cost_trend
+    },
+    {
+      label: 'Efficiency Score',
+      value: `${Math.round(analysis.average_efficiency * 100)}%`,
+      icon: 'fas fa-chart-line',
+      color: 'var(--gradient-success)'
+    },
+    {
+      label: 'Renewable Energy',
+      value: `${Math.round(analysis.renewable_percentage)}%`,
+      icon: 'fas fa-leaf',
+      color: 'var(--gradient-info)'
+    },
+    {
+      label: 'Peak Consumption',
+      value: `${Math.round(analysis.peak_consumption.peak_consumption_kwh / 1000)}M kWh`,
+      icon: 'fas fa-chart-bar',
+      color: 'var(--gradient-danger)'
+    },
+    {
+      label: 'Efficiency Variance',
+      value: `${analysis.efficiency_analysis.efficiency_variance}%`,
+      icon: 'fas fa-balance-scale',
+      color: 'var(--gradient-secondary)'
+    }
+  ];
+  
+  metricsContainer.innerHTML = metrics.map(metric => `
+    <div class="metric-card">
+      <div class="metric-icon" style="background: ${metric.color}">
+        <i class="${metric.icon}"></i>
+      </div>
+      <div class="metric-content">
+        <div class="metric-value">${metric.value}</div>
+        <div class="metric-label">${metric.label}</div>
+        ${metric.trend ? `
+          <div class="metric-trend ${metric.trend.direction}">
+            <i class="fas fa-arrow-${metric.trend.direction === 'increasing' ? 'up' : 'down'}"></i>
+            ${Math.abs(metric.trend.percentage)}%
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateCostOptimizationCharts(costAnalysis) {
+  // Update scenarios chart
+  updateScenariosChart(costAnalysis.scenarios);
+  
+  // Update cost trends chart
+  updateCostTrendsChart(costAnalysis.cost_trends);
+  
+  // Update savings opportunities
+  updateSavingsOpportunities(costAnalysis.savings_opportunities);
+  
+  // Update cost comparison
+  updateCostComparison(costAnalysis.cost_comparison);
+}
+
+function updateScenariosChart(scenarios) {
+  const scenariosContainer = document.getElementById('scenariosChart');
+  if (!scenariosContainer || !scenarios) return;
+  
+  scenariosContainer.innerHTML = scenarios.map(scenario => `
+    <div class="scenario-card">
+      <div class="scenario-header">
+        <h4>${scenario.name}</h4>
+        <div class="scenario-cost">₹${Math.round(scenario.monthly_cost / 1000)}K</div>
+      </div>
+      <div class="scenario-metrics">
+        <div class="scenario-metric">
+          <span class="metric-label">Efficiency:</span>
+          <span class="metric-value">${Math.round(scenario.energy_efficiency * 100)}%</span>
+        </div>
+        <div class="scenario-metric">
+          <span class="metric-label">Renewable:</span>
+          <span class="metric-value">${scenario.renewable_percentage}%</span>
+        </div>
+      </div>
+      <div class="scenario-description">${scenario.description}</div>
+      <div class="scenario-savings">
+        Potential Savings: ₹${Math.round((875000 - scenario.monthly_cost) / 1000)}K
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateCostTrendsChart(costTrends) {
+  const trendsContainer = document.getElementById('costTrendsChart');
+  if (!trendsContainer || !costTrends) return;
+  
+  const maxValue = Math.max(...costTrends.last_6_months, ...costTrends.projected_6_months);
+  
+  trendsContainer.innerHTML = `
+    <div class="trends-chart">
+      <div class="chart-header">
+        <h4>Cost Trends Analysis</h4>
+        <div class="trend-indicator ${costTrends.trend_direction}">
+          <i class="fas fa-arrow-${costTrends.trend_direction === 'decreasing' ? 'down' : 'up'}"></i>
+          ${costTrends.trend_direction}
+        </div>
+      </div>
+      <div class="chart-container">
+        <div class="chart-bars">
+          ${costTrends.last_6_months.map((value, index) => `
+            <div class="chart-bar historical" style="height: ${(value / maxValue) * 100}%">
+              <div class="bar-value">₹${Math.round(value / 1000)}K</div>
+            </div>
+          `).join('')}
+          ${costTrends.projected_6_months.map((value, index) => `
+            <div class="chart-bar projected" style="height: ${(value / maxValue) * 100}%">
+              <div class="bar-value">₹${Math.round(value / 1000)}K</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="chart-labels">
+          <span>Historical</span>
+          <span>Projected</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateSavingsOpportunities(opportunities) {
+  const opportunitiesContainer = document.getElementById('savingsOpportunities');
+  if (!opportunitiesContainer || !opportunities) return;
+  
+  opportunitiesContainer.innerHTML = opportunities.map(opportunity => `
+    <div class="opportunity-card ${opportunity.priority}">
+      <div class="opportunity-header">
+        <h4>${opportunity.category}</h4>
+        <span class="priority-badge ${opportunity.priority}">${opportunity.priority}</span>
+      </div>
+      <div class="opportunity-content">
+        <div class="opportunity-description">${opportunity.description}</div>
+        <div class="opportunity-metrics">
+          <div class="opportunity-metric">
+            <span class="metric-label">Potential Savings:</span>
+            <span class="metric-value">₹${Math.round(opportunity.potential_savings / 1000)}K</span>
+          </div>
+          <div class="opportunity-metric">
+            <span class="metric-label">Implementation Cost:</span>
+            <span class="metric-value">₹${Math.round(opportunity.implementation_cost / 1000)}K</span>
+          </div>
+          <div class="opportunity-metric">
+            <span class="metric-label">Payback Period:</span>
+            <span class="metric-value">${opportunity.payback_period} years</span>
+          </div>
+        </div>
+        <div class="opportunity-roi">
+          ROI: ${Math.round((opportunity.potential_savings / opportunity.implementation_cost) * 100)}%
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateCostComparison(comparison) {
+  const comparisonContainer = document.getElementById('costComparison');
+  if (!comparisonContainer || !comparison) return;
+  
+  comparisonContainer.innerHTML = `
+    <div class="comparison-charts">
+      <div class="comparison-chart">
+        <h4>Cost by Season</h4>
+        <div class="comparison-bars">
+          ${Object.entries(comparison.by_season).map(([season, cost]) => `
+            <div class="comparison-bar">
+              <div class="bar-label">${season}</div>
+              <div class="bar-container">
+                <div class="bar-fill" style="width: ${(cost / 1000000) * 100}%"></div>
+                <div class="bar-value">₹${Math.round(cost / 1000)}K</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      
+      <div class="comparison-chart">
+        <h4>Cost by Time of Day</h4>
+        <div class="comparison-bars">
+          ${Object.entries(comparison.by_time_of_day).map(([time, cost]) => `
+            <div class="comparison-bar">
+              <div class="bar-label">${time}</div>
+              <div class="bar-container">
+                <div class="bar-fill" style="width: ${(cost / 1200000) * 100}%"></div>
+                <div class="bar-value">₹${Math.round(cost / 1000)}K</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateCurrentEnergyMetrics(metrics) {
+  const metricsContainer = document.getElementById('currentEnergyMetrics');
+  if (!metricsContainer || !metrics) return;
+  
+  metricsContainer.innerHTML = `
+    <div class="current-metrics-grid">
+      <div class="current-metric">
+        <div class="metric-icon">
+          <i class="fas fa-bolt"></i>
+        </div>
+        <div class="metric-content">
+          <div class="metric-value">${Math.round(metrics.current_consumption_kwh)} kWh</div>
+          <div class="metric-label">Current Consumption</div>
+        </div>
+      </div>
+      
+      <div class="current-metric">
+        <div class="metric-icon">
+          <i class="fas fa-rupee-sign"></i>
+        </div>
+        <div class="metric-content">
+          <div class="metric-value">₹${Math.round(metrics.current_cost)}</div>
+          <div class="metric-label">Current Cost</div>
+        </div>
+      </div>
+      
+      <div class="current-metric">
+        <div class="metric-icon">
+          <i class="fas fa-chart-line"></i>
+        </div>
+        <div class="metric-content">
+          <div class="metric-value">${Math.round(metrics.efficiency_score * 100)}%</div>
+          <div class="metric-label">Efficiency Score</div>
+        </div>
+      </div>
+      
+      <div class="current-metric">
+        <div class="metric-icon">
+          <i class="fas fa-leaf"></i>
+        </div>
+        <div class="metric-content">
+          <div class="metric-value">${Math.round(metrics.renewable_percentage)}%</div>
+          <div class="metric-label">Renewable Energy</div>
+        </div>
+      </div>
+      
+      <div class="current-metric">
+        <div class="metric-icon">
+          <i class="fas fa-chart-bar"></i>
+        </div>
+        <div class="metric-content">
+          <div class="metric-value">${Math.round(metrics.peak_demand_kw)} kW</div>
+          <div class="metric-label">Peak Demand</div>
+        </div>
+      </div>
+      
+      <div class="current-metric">
+        <div class="metric-icon">
+          <i class="fas fa-cloud"></i>
+        </div>
+        <div class="metric-content">
+          <div class="metric-value">${Math.round(metrics.carbon_footprint_kg)} kg</div>
+          <div class="metric-label">Carbon Footprint</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateQuickActions(actions) {
+  const actionsContainer = document.getElementById('quickActions');
+  if (!actionsContainer || !actions) return;
+  
+  actionsContainer.innerHTML = actions.map(action => `
+    <div class="quick-action-card">
+      <div class="action-header">
+        <h4>${action.action}</h4>
+        <button class="action-button" onclick="executeQuickAction('${action.action}')">
+          Execute
+        </button>
+      </div>
+      <div class="action-content">
+        <div class="action-description">${action.description}</div>
+        <div class="action-metrics">
+          <div class="action-metric">
+            <span class="metric-label">Potential Savings:</span>
+            <span class="metric-value">${action.potential_savings}</span>
+          </div>
+          <div class="action-metric">
+            <span class="metric-label">Implementation Time:</span>
+            <span class="metric-value">${action.implementation_time}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateEnergyRecommendations(recommendations) {
+  const recommendationsContainer = document.getElementById('energyRecommendations');
+  if (!recommendationsContainer || !recommendations) return;
+  
+  recommendationsContainer.innerHTML = recommendations.map((rec, index) => `
+    <div class="recommendation-item">
+      <div class="recommendation-number">${index + 1}</div>
+      <div class="recommendation-content">
+        <div class="recommendation-text">${rec}</div>
+        <button class="recommendation-action" onclick="implementRecommendation('${rec}')">
+          Implement
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function executeQuickAction(actionName) {
+  try {
+    showNotification(`Executing ${actionName}...`, 'info');
+    
+    // Simulate action execution
+    setTimeout(() => {
+      showNotification(`${actionName} executed successfully!`, 'success');
+      loadEnergyDashboard(); // Refresh dashboard
+    }, 2000);
+    
+  } catch (error) {
+    console.error('Error executing quick action:', error);
+    showNotification(`Failed to execute ${actionName}`, 'error');
+  }
+}
+
+async function implementRecommendation(recommendation) {
+  try {
+    showNotification(`Implementing: ${recommendation}`, 'info');
+    
+    // Simulate implementation
+    setTimeout(() => {
+      showNotification('Recommendation implemented successfully!', 'success');
+      loadEnergyDashboard(); // Refresh dashboard
+    }, 3000);
+    
+  } catch (error) {
+    console.error('Error implementing recommendation:', error);
+    showNotification('Failed to implement recommendation', 'error');
+  }
+}
+
+async function optimizeEnergyParameters() {
+  const targetSavings = document.getElementById('targetSavings')?.value || 10;
+  
+  try {
+    const response = await fetch(`${API_ROOT}/api/energy/optimize-parameters`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ target_savings: parseInt(targetSavings) })
+    });
+    
+    const result = await response.json();
+    displayOptimizationResults(result);
+    
+  } catch (error) {
+    console.error('Error optimizing parameters:', error);
+    showNotification('Failed to optimize parameters', 'error');
+  }
+}
+
+function displayOptimizationResults(results) {
+  const resultsContainer = document.getElementById('optimizationResults');
+  if (!resultsContainer || !results) return;
+  
+  resultsContainer.innerHTML = `
+    <div class="optimization-results">
+      <div class="results-header">
+        <h3>Optimization Results</h3>
+        <div class="target-savings">Target: ${results.target_savings_percent}% savings</div>
+      </div>
+      
+      <div class="results-summary">
+        <div class="summary-metric">
+          <span class="metric-label">Baseline Cost:</span>
+          <span class="metric-value">₹${Math.round(results.baseline_cost / 1000)}K</span>
+        </div>
+        <div class="summary-metric">
+          <span class="metric-label">Target Cost:</span>
+          <span class="metric-value">₹${Math.round(results.target_cost / 1000)}K</span>
+        </div>
+        <div class="summary-metric">
+          <span class="metric-label">Potential Savings:</span>
+          <span class="metric-value">₹${Math.round((results.baseline_cost - results.target_cost) / 1000)}K</span>
+        </div>
+      </div>
+      
+      <div class="strategies-section">
+        <h4>Implementation Strategies</h4>
+        ${results.strategies.map(strategy => `
+          <div class="strategy-card">
+            <div class="strategy-header">
+              <h5>${strategy.name}</h5>
+              <span class="savings-badge">${strategy.savings_percent}% savings</span>
+            </div>
+            <div class="strategy-content">
+              <div class="strategy-description">${strategy.description}</div>
+              <div class="strategy-metrics">
+                <div class="strategy-metric">
+                  <span class="metric-label">Cost:</span>
+                  <span class="metric-value">₹${Math.round(strategy.implementation_cost / 1000)}K</span>
+                </div>
+                <div class="strategy-metric">
+                  <span class="metric-label">Timeline:</span>
+                  <span class="metric-value">${strategy.timeline}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      
+      <div class="impact-analysis">
+        <h4>Impact Analysis</h4>
+        <div class="impact-metrics">
+          <div class="impact-metric">
+            <span class="metric-label">Total Savings:</span>
+            <span class="metric-value">${results.impact_analysis.total_savings_percent}%</span>
+          </div>
+          <div class="impact-metric">
+            <span class="metric-label">ROI:</span>
+            <span class="metric-value">${Math.round(results.impact_analysis.roi_percentage)}%</span>
+          </div>
+          <div class="impact-metric">
+            <span class="metric-label">Payback Period:</span>
+            <span class="metric-value">${Math.round(results.impact_analysis.payback_period_months)} months</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Enhanced notification system
+function showNotification(message, type = 'info') {
+  const notification = {
+    id: Date.now(),
+    message,
+    type,
+    timestamp: new Date()
+  };
+  
+  notifications.unshift(notification);
+  unreadCount++;
+  
+  updateNotificationUI();
+  
+  // Auto-remove after 5 seconds
+  setTimeout(() => {
+    removeNotification(notification.id);
+  }, 5000);
+}
+
+function removeNotification(id) {
+  notifications = notifications.filter(n => n.id !== id);
+  if (notifications.length < unreadCount) {
+    unreadCount = Math.max(0, unreadCount - 1);
+  }
+  updateNotificationUI();
+}
+
+function updateNotificationUI() {
+  const notifCount = document.getElementById('notifCount');
+  const notifList = document.getElementById('notificationList');
+  
+  if (notifCount) {
+    notifCount.textContent = unreadCount;
+    notifCount.style.display = unreadCount > 0 ? 'block' : 'none';
+  }
+  
+  if (notifList) {
+    notifList.innerHTML = notifications.slice(0, 5).map(notification => `
+      <div class="notification-item ${notification.type}">
+        <div class="notification-content">
+          <div class="notification-message">${notification.message}</div>
+          <div class="notification-time">${notification.timestamp.toLocaleTimeString()}</div>
+        </div>
+        <button class="notification-close" onclick="removeNotification(${notification.id})">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    `).join('');
+  }
 }
 
 function exportMaintenanceReport() {

@@ -1958,6 +1958,99 @@ async def get_energy_efficiency_analysis():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to get efficiency analysis: {str(e)}")
 
+# Enhanced Energy Analysis Routes
+@energy_router.get("/energy/consumption-analysis")
+async def get_energy_consumption_analysis(days: int = 30):
+    """Get comprehensive energy consumption analysis"""
+    try:
+        from main import energy_optimizer
+        return energy_optimizer.get_energy_consumption_analysis(days)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting consumption analysis: {str(e)}")
+
+@energy_router.get("/energy/cost-optimization")
+async def get_cost_optimization_analysis():
+    """Get detailed cost optimization analysis with graphs data"""
+    try:
+        from main import energy_optimizer
+        return energy_optimizer.get_cost_optimization_analysis()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting cost optimization analysis: {str(e)}")
+
+@energy_router.get("/energy/dashboard")
+async def get_energy_dashboard():
+    """Get comprehensive dashboard data for energy optimization"""
+    try:
+        from main import energy_optimizer
+        return energy_optimizer.get_energy_dashboard_data()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting energy dashboard: {str(e)}")
+
+@energy_router.post("/energy/optimize-parameters")
+async def optimize_energy_parameters(target_savings: int = 10):
+    """Get optimized parameters to achieve target savings"""
+    try:
+        from main import energy_optimizer
+        return energy_optimizer.optimize_energy_parameters(target_savings)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error optimizing parameters: {str(e)}")
+
+@energy_router.get("/energy/predict")
+async def predict_energy_consumption(distance_km: float, passengers: int, month: int, maintenance_impact: float = 1.0):
+    """Predict energy consumption with enhanced parameters"""
+    try:
+        from main import energy_optimizer
+        prediction = energy_optimizer.predict_energy_consumption(distance_km, passengers, month, maintenance_impact)
+        cost_prediction = energy_optimizer.predict_cost(distance_km, passengers, month, maintenance_impact)
+        renewable_optimization = energy_optimizer.optimize_renewable_energy(distance_km, passengers, month)
+        
+        return {
+            'predicted_energy_kwh': prediction,
+            'predicted_cost': cost_prediction,
+            'optimal_renewable_percentage': renewable_optimization,
+            'parameters': {
+                'distance_km': distance_km,
+                'passengers': passengers,
+                'month': month,
+                'maintenance_impact': maintenance_impact
+            },
+            'efficiency_metrics': {
+                'energy_per_passenger': prediction / max(passengers, 1) if prediction else None,
+                'energy_per_km': prediction / max(distance_km, 1) if prediction else None,
+                'efficiency_score': passengers / max(distance_km, 1)
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error predicting energy consumption: {str(e)}")
+
+@energy_router.get("/energy/quick-actions")
+async def get_energy_quick_actions():
+    """Get quick actions for immediate energy optimization"""
+    try:
+        from main import energy_optimizer
+        return {
+            'quick_actions': energy_optimizer._get_quick_actions(),
+            'current_metrics': energy_optimizer._get_current_energy_metrics(),
+            'timestamp': datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting quick actions: {str(e)}")
+
+@energy_router.get("/energy/savings-opportunities")
+async def get_savings_opportunities():
+    """Get detailed savings opportunities analysis"""
+    try:
+        from main import energy_optimizer
+        cost_analysis = energy_optimizer.get_cost_optimization_analysis()
+        return {
+            'savings_opportunities': cost_analysis.get('savings_opportunities', []),
+            'cost_comparison': cost_analysis.get('cost_comparison', {}),
+            'optimization_recommendations': cost_analysis.get('optimization_recommendations', []),
+            'timestamp': datetime.now().isoformat()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting savings opportunities: {str(e)}")
+
 # Weather endpoints
 @weather_router.post("/weather/set-api-key")
 async def set_weather_api_key(api_key: str):
@@ -3091,6 +3184,219 @@ async def get_live_map_data():
         raise HTTPException(status_code=500, detail=f"Failed to get live map data: {str(e)}")
 
 # Function to register all routers with the main app
+# Enhanced Maximo endpoints
+@maximo_router.get("/maximo/assets")
+async def get_maximo_assets():
+    try:
+        from main import maximo_integration
+        return maximo_integration.get_asset_summary()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting Maximo assets: {str(e)}")
+
+@maximo_router.get("/maximo/work-orders")
+async def get_maximo_work_orders():
+    try:
+        from main import maximo_integration
+        return maximo_integration.get_work_orders_summary()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting work orders: {str(e)}")
+
+@maximo_router.get("/maximo/maintenance-schedule")
+async def get_maximo_maintenance_schedule():
+    try:
+        from main import maximo_integration
+        return maximo_integration.get_maintenance_schedule_summary()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting maintenance schedule: {str(e)}")
+
+@maximo_router.get("/maximo/performance-analytics")
+async def get_maximo_performance_analytics():
+    try:
+        from main import maximo_integration
+        return maximo_integration.get_asset_performance_analytics()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting performance analytics: {str(e)}")
+
+@maximo_router.get("/maximo/predictive-maintenance")
+async def get_predictive_maintenance():
+    try:
+        from main import maximo_integration
+        return maximo_integration.predict_maintenance_needs()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting predictive maintenance: {str(e)}")
+
+@maximo_router.get("/maximo/ai-recommendations")
+async def get_maximo_ai_recommendations():
+    try:
+        from main import maximo_integration
+        return maximo_integration.get_ai_recommendations()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting AI recommendations: {str(e)}")
+
+@maximo_router.get("/maximo/dashboard-metrics")
+async def get_maximo_dashboard_metrics():
+    try:
+        from main import maximo_integration
+        return maximo_integration.get_dashboard_metrics()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting dashboard metrics: {str(e)}")
+
+@maximo_router.post("/maximo/train-predictive-model")
+async def train_maximo_predictive_model():
+    try:
+        from main import maximo_integration
+        success = maximo_integration.train_predictive_maintenance_model()
+        return {"success": success, "message": "Predictive model training completed" if success else "Training failed"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error training predictive model: {str(e)}")
+
+@maximo_router.get("/maximo/export-report")
+async def export_maximo_report(format: str = "json"):
+    try:
+        from main import maximo_integration
+        return JSONResponse(content=maximo_integration.export_asset_report(format))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error exporting report: {str(e)}")
+
+# Enhanced Weather endpoints
+@weather_router.get("/weather/local-station/{station_name}")
+async def get_local_weather_station(station_name: str):
+    try:
+        from main import weather_integrator
+        return weather_integrator.get_local_weather_data(station_name)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting local weather: {str(e)}")
+
+@weather_router.get("/weather/multi-station")
+async def get_multi_station_weather():
+    try:
+        from main import weather_integrator
+        return weather_integrator.get_multi_station_weather()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting multi-station weather: {str(e)}")
+
+@weather_router.get("/weather/enhanced-forecast")
+async def get_enhanced_weather_forecast(city: str = "Kochi", days: int = 7):
+    try:
+        from main import weather_integrator
+        return weather_integrator.get_weather_forecast_enhanced(city, days)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting enhanced forecast: {str(e)}")
+
+@weather_router.get("/weather/patterns")
+async def get_weather_patterns(days: int = 30):
+    try:
+        from main import weather_integrator
+        return weather_integrator.analyze_weather_patterns(days)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error analyzing weather patterns: {str(e)}")
+
+@weather_router.get("/weather/dashboard-data")
+async def get_weather_dashboard_data():
+    try:
+        from main import weather_integrator
+        return weather_integrator.get_weather_dashboard_data()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting weather dashboard data: {str(e)}")
+
+@weather_router.post("/weather/set-api-key")
+async def set_weather_api_key(api_key: str = Form(...)):
+    try:
+        from main import weather_integrator
+        weather_integrator.set_api_key(api_key)
+        return {"success": True, "message": "Weather API key set successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error setting API key: {str(e)}")
+
+# Enhanced IoT endpoints
+@iot_router.get("/iot/sensor-networks")
+async def get_sensor_networks():
+    try:
+        from main import iot_sensor_manager
+        return iot_sensor_manager.get_sensor_network_status()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting sensor networks: {str(e)}")
+
+@iot_router.get("/iot/calibration-status")
+async def get_calibration_status():
+    try:
+        from main import iot_sensor_manager
+        return iot_sensor_manager.get_calibration_status()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting calibration status: {str(e)}")
+
+@iot_router.get("/iot/real-time-streams")
+async def get_real_time_streams():
+    try:
+        from main import iot_sensor_manager
+        return iot_sensor_manager.get_real_time_streams_status()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting real-time streams: {str(e)}")
+
+@iot_router.get("/iot/sensor-insights")
+async def get_sensor_insights():
+    try:
+        from main import iot_sensor_manager
+        return iot_sensor_manager.generate_sensor_insights()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting sensor insights: {str(e)}")
+
+@iot_router.get("/iot/dashboard-data")
+async def get_iot_dashboard_data():
+    try:
+        from main import iot_sensor_manager
+        return iot_sensor_manager.get_sensor_dashboard_data()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting IoT dashboard data: {str(e)}")
+
+@iot_router.post("/iot/initialize-sensors")
+async def initialize_iot_sensors():
+    try:
+        from main import iot_sensor_manager, trains
+        iot_sensor_manager.initialize_sensors(trains)
+        return {"success": True, "message": f"Sensors initialized for {len(trains)} trainsets"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error initializing sensors: {str(e)}")
+
+@iot_router.post("/iot/simulate-updates")
+async def simulate_sensor_updates():
+    try:
+        from main import iot_sensor_manager, trains
+        iot_sensor_manager.simulate_sensor_updates(trains)
+        return {"success": True, "message": "Sensor updates simulated successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error simulating sensor updates: {str(e)}")
+
+@iot_router.post("/iot/train-anomaly-model")
+async def train_anomaly_model():
+    try:
+        from main import iot_sensor_manager
+        import random
+        # Generate mock historical data for training
+        historical_data = []
+        for i in range(100):
+            historical_data.append({
+                'vibration': random.uniform(0.1, 3.0),
+                'temperature': random.uniform(15, 45),
+                'noise': random.uniform(50, 100),
+                'air_quality': random.uniform(20, 300),
+                'weight': random.uniform(100, 500),
+                'humidity': random.uniform(20, 95)
+            })
+        
+        success = iot_sensor_manager.train_anomaly_detector(historical_data)
+        return {"success": success, "message": "Anomaly model training completed" if success else "Training failed"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error training anomaly model: {str(e)}")
+
+@iot_router.get("/iot/export-report")
+async def export_iot_report(format: str = "json"):
+    try:
+        from main import iot_sensor_manager
+        return JSONResponse(content=iot_sensor_manager.export_sensor_report(format))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error exporting IoT report: {str(e)}")
+
 def register_routes(app):
     """Register all API route groups with the FastAPI app"""
     app.include_router(metrics_router)

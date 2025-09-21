@@ -19,55 +19,160 @@ class IoTSensorManager:
             'noise': {},
             'air_quality': {},
             'weight': {},
-            'humidity': {}
+            'humidity': {},
+            'pressure': {},
+            'speed': {},
+            'brake_force': {},
+            'door_status': {},
+            'passenger_count': {},
+            'energy_consumption': {}
         }
         self.sensor_data = {}
         self.anomaly_detector = None
         self.is_trained = False
         
+        # Enhanced features
+        self.sensor_networks = {
+            'train_sensors': ['vibration', 'temperature', 'noise', 'speed', 'brake_force', 'door_status', 'passenger_count', 'energy_consumption'],
+            'station_sensors': ['air_quality', 'humidity', 'pressure', 'temperature', 'passenger_count'],
+            'track_sensors': ['vibration', 'temperature', 'pressure', 'weight']
+        }
+        self.sensor_alerts_history = []
+        self.predictive_models = {}
+        self.sensor_calibration_data = {}
+        self.real_time_streams = {}
+        
     def initialize_sensors(self, trainsets):
-        """Initialize sensors for all trainsets"""
+        """Initialize enhanced sensors for all trainsets"""
         for trainset in trainsets:
             trainset_id = trainset['id']
             
-            # Initialize sensor data structure
+            # Initialize comprehensive sensor data structure
             self.sensor_data[trainset_id] = {
                 'vibration': {
                     'current': random.uniform(0.1, 2.0),  # mm/s
                     'threshold': 2.5,
                     'status': 'Normal',
-                    'last_update': datetime.now()
+                    'last_update': datetime.now(),
+                    'unit': 'mm/s',
+                    'location': 'Bogie',
+                    'calibration_date': datetime.now() - timedelta(days=random.randint(30, 180))
                 },
                 'temperature': {
                     'current': random.uniform(20, 35),  # Celsius
                     'threshold': 40,
                     'status': 'Normal',
-                    'last_update': datetime.now()
+                    'last_update': datetime.now(),
+                    'unit': '°C',
+                    'location': 'Cab',
+                    'calibration_date': datetime.now() - timedelta(days=random.randint(30, 180))
                 },
                 'noise': {
                     'current': random.uniform(60, 85),  # dB
                     'threshold': 90,
                     'status': 'Normal',
-                    'last_update': datetime.now()
+                    'last_update': datetime.now(),
+                    'unit': 'dB',
+                    'location': 'Passenger Area',
+                    'calibration_date': datetime.now() - timedelta(days=random.randint(30, 180))
                 },
                 'air_quality': {
                     'current': random.uniform(50, 150),  # AQI
                     'threshold': 200,
                     'status': 'Good',
-                    'last_update': datetime.now()
+                    'last_update': datetime.now(),
+                    'unit': 'AQI',
+                    'location': 'Passenger Area',
+                    'calibration_date': datetime.now() - timedelta(days=random.randint(30, 180))
                 },
                 'weight': {
                     'current': random.uniform(200, 400),  # tons
                     'capacity': 450,
                     'status': 'Normal',
-                    'last_update': datetime.now()
+                    'last_update': datetime.now(),
+                    'unit': 'tons',
+                    'location': 'Load Cell',
+                    'calibration_date': datetime.now() - timedelta(days=random.randint(30, 180))
                 },
                 'humidity': {
                     'current': random.uniform(40, 80),  # %
                     'threshold': 85,
                     'status': 'Normal',
-                    'last_update': datetime.now()
+                    'last_update': datetime.now(),
+                    'unit': '%',
+                    'location': 'Passenger Area',
+                    'calibration_date': datetime.now() - timedelta(days=random.randint(30, 180))
+                },
+                'pressure': {
+                    'current': random.uniform(1000, 1020),  # hPa
+                    'threshold': 1050,
+                    'status': 'Normal',
+                    'last_update': datetime.now(),
+                    'unit': 'hPa',
+                    'location': 'Cab',
+                    'calibration_date': datetime.now() - timedelta(days=random.randint(30, 180))
+                },
+                'speed': {
+                    'current': random.uniform(0, 80),  # km/h
+                    'threshold': 85,
+                    'status': 'Normal',
+                    'last_update': datetime.now(),
+                    'unit': 'km/h',
+                    'location': 'Wheel',
+                    'calibration_date': datetime.now() - timedelta(days=random.randint(30, 180))
+                },
+                'brake_force': {
+                    'current': random.uniform(0, 100),  # %
+                    'threshold': 95,
+                    'status': 'Normal',
+                    'last_update': datetime.now(),
+                    'unit': '%',
+                    'location': 'Brake System',
+                    'calibration_date': datetime.now() - timedelta(days=random.randint(30, 180))
+                },
+                'door_status': {
+                    'current': random.choice(['Open', 'Closed', 'Opening', 'Closing']),
+                    'threshold': 'Error',
+                    'status': 'Normal',
+                    'last_update': datetime.now(),
+                    'unit': 'Status',
+                    'location': 'Door System',
+                    'calibration_date': datetime.now() - timedelta(days=random.randint(30, 180))
+                },
+                'passenger_count': {
+                    'current': random.randint(0, 200),  # passengers
+                    'threshold': 250,
+                    'status': 'Normal',
+                    'last_update': datetime.now(),
+                    'unit': 'passengers',
+                    'location': 'Passenger Area',
+                    'calibration_date': datetime.now() - timedelta(days=random.randint(30, 180))
+                },
+                'energy_consumption': {
+                    'current': random.uniform(50, 500),  # kWh
+                    'threshold': 600,
+                    'status': 'Normal',
+                    'last_update': datetime.now(),
+                    'unit': 'kWh',
+                    'location': 'Power System',
+                    'calibration_date': datetime.now() - timedelta(days=random.randint(30, 180))
                 }
+            }
+            
+            # Initialize calibration data
+            self.sensor_calibration_data[trainset_id] = {
+                'last_calibration': datetime.now() - timedelta(days=random.randint(30, 180)),
+                'next_calibration': datetime.now() + timedelta(days=random.randint(30, 180)),
+                'calibration_status': random.choice(['Valid', 'Expiring Soon', 'Overdue']),
+                'calibration_accuracy': random.uniform(0.95, 0.99)
+            }
+            
+            # Initialize real-time stream
+            self.real_time_streams[trainset_id] = {
+                'active': True,
+                'update_frequency': random.choice([1, 5, 10]),  # seconds
+                'data_points': [],
+                'last_stream_update': datetime.now()
             }
     
     def update_sensor_data(self, trainset_id, sensor_type, value):
@@ -441,5 +546,274 @@ class IoTSensorManager:
                 trend_analysis['trends'][sensor_type] = 'Stable'
         
         return trend_analysis
+    
+    def get_sensor_network_status(self):
+        """Get status of all sensor networks"""
+        network_status = {}
+        
+        for network_name, sensor_types in self.sensor_networks.items():
+            total_sensors = 0
+            active_sensors = 0
+            alert_sensors = 0
+            
+            for trainset_id in self.sensor_data.keys():
+                for sensor_type in sensor_types:
+                    if sensor_type in self.sensor_data[trainset_id]:
+                        total_sensors += 1
+                        sensor_data = self.sensor_data[trainset_id][sensor_type]
+                        
+                        if sensor_data['status'] == 'Normal':
+                            active_sensors += 1
+                        else:
+                            alert_sensors += 1
+            
+            network_status[network_name] = {
+                'total_sensors': total_sensors,
+                'active_sensors': active_sensors,
+                'alert_sensors': alert_sensors,
+                'health_percentage': (active_sensors / total_sensors * 100) if total_sensors > 0 else 0,
+                'sensor_types': sensor_types
+            }
+        
+        return network_status
+    
+    def get_calibration_status(self):
+        """Get calibration status for all sensors"""
+        calibration_summary = {
+            'total_sensors': 0,
+            'calibrated_sensors': 0,
+            'expiring_soon': 0,
+            'overdue': 0,
+            'calibration_details': {}
+        }
+        
+        for trainset_id, calibration_data in self.sensor_calibration_data.items():
+            calibration_summary['total_sensors'] += len(self.sensor_data.get(trainset_id, {}))
+            
+            status = calibration_data['calibration_status']
+            if status == 'Valid':
+                calibration_summary['calibrated_sensors'] += len(self.sensor_data.get(trainset_id, {}))
+            elif status == 'Expiring Soon':
+                calibration_summary['expiring_soon'] += len(self.sensor_data.get(trainset_id, {}))
+            elif status == 'Overdue':
+                calibration_summary['overdue'] += len(self.sensor_data.get(trainset_id, {}))
+            
+            calibration_summary['calibration_details'][trainset_id] = calibration_data
+        
+        return calibration_summary
+    
+    def get_real_time_streams_status(self):
+        """Get status of real-time data streams"""
+        streams_status = {
+            'total_streams': len(self.real_time_streams),
+            'active_streams': 0,
+            'inactive_streams': 0,
+            'stream_details': {}
+        }
+        
+        for trainset_id, stream_data in self.real_time_streams.items():
+            if stream_data['active']:
+                streams_status['active_streams'] += 1
+            else:
+                streams_status['inactive_streams'] += 1
+            
+            streams_status['stream_details'][trainset_id] = {
+                'active': stream_data['active'],
+                'update_frequency': stream_data['update_frequency'],
+                'data_points_count': len(stream_data['data_points']),
+                'last_update': stream_data['last_stream_update']
+            }
+        
+        return streams_status
+    
+    def generate_sensor_insights(self):
+        """Generate comprehensive sensor insights"""
+        insights = {
+            'network_status': self.get_sensor_network_status(),
+            'calibration_status': self.get_calibration_status(),
+            'streams_status': self.get_real_time_streams_status(),
+            'fleet_sensor_summary': self.get_fleet_sensor_summary(),
+            'recommendations': self._generate_sensor_recommendations(),
+            'performance_metrics': self._calculate_performance_metrics()
+        }
+        
+        return insights
+    
+    def _generate_sensor_recommendations(self):
+        """Generate recommendations based on sensor data"""
+        recommendations = []
+        
+        # Calibration recommendations
+        calibration_status = self.get_calibration_status()
+        if calibration_status['overdue'] > 0:
+            recommendations.append({
+                'type': 'Calibration',
+                'priority': 'High',
+                'message': f"🚨 {calibration_status['overdue']} sensors have overdue calibration",
+                'action': 'Schedule immediate calibration for overdue sensors'
+            })
+        
+        if calibration_status['expiring_soon'] > 0:
+            recommendations.append({
+                'type': 'Calibration',
+                'priority': 'Medium',
+                'message': f"⚠️ {calibration_status['expiring_soon']} sensors need calibration soon",
+                'action': 'Plan calibration schedule for expiring sensors'
+            })
+        
+        # Network health recommendations
+        network_status = self.get_sensor_network_status()
+        for network_name, status in network_status.items():
+            if status['health_percentage'] < 90:
+                recommendations.append({
+                    'type': 'Network Health',
+                    'priority': 'Medium',
+                    'message': f"📡 {network_name} network health is {status['health_percentage']:.1f}%",
+                    'action': f'Investigate {status["alert_sensors"]} sensors with alerts in {network_name}'
+                })
+        
+        # Stream recommendations
+        streams_status = self.get_real_time_streams_status()
+        if streams_status['inactive_streams'] > 0:
+            recommendations.append({
+                'type': 'Data Streams',
+                'priority': 'High',
+                'message': f"📊 {streams_status['inactive_streams']} data streams are inactive",
+                'action': 'Restart inactive data streams to ensure real-time monitoring'
+            })
+        
+        return recommendations
+    
+    def _calculate_performance_metrics(self):
+        """Calculate sensor performance metrics"""
+        metrics = {
+            'data_availability': 0,
+            'alert_response_time': 0,
+            'calibration_accuracy': 0,
+            'network_reliability': 0
+        }
+        
+        # Calculate data availability
+        total_updates = 0
+        successful_updates = 0
+        
+        for trainset_id, sensors in self.sensor_data.items():
+            for sensor_type, sensor_data in sensors.items():
+                total_updates += 1
+                if sensor_data['status'] != 'Error':
+                    successful_updates += 1
+        
+        metrics['data_availability'] = (successful_updates / total_updates * 100) if total_updates > 0 else 0
+        
+        # Calculate calibration accuracy
+        total_accuracy = 0
+        calibration_count = 0
+        
+        for calibration_data in self.sensor_calibration_data.values():
+            total_accuracy += calibration_data['calibration_accuracy']
+            calibration_count += 1
+        
+        metrics['calibration_accuracy'] = (total_accuracy / calibration_count * 100) if calibration_count > 0 else 0
+        
+        # Calculate network reliability
+        total_health = 0
+        network_count = 0
+        
+        network_status = self.get_sensor_network_status()
+        for status in network_status.values():
+            total_health += status['health_percentage']
+            network_count += 1
+        
+        metrics['network_reliability'] = (total_health / network_count) if network_count > 0 else 0
+        
+        # Calculate alert response time (simulated)
+        metrics['alert_response_time'] = random.uniform(30, 120)  # seconds
+        
+        return metrics
+    
+    def get_sensor_dashboard_data(self):
+        """Get comprehensive sensor data for dashboard"""
+        return {
+            'insights': self.generate_sensor_insights(),
+            'alerts': self.sensor_alerts_history[-10:],  # Last 10 alerts
+            'real_time_data': self._get_sample_real_time_data(),
+            'performance_trends': self._get_performance_trends(),
+            'timestamp': datetime.now().isoformat()
+        }
+    
+    def _get_sample_real_time_data(self):
+        """Get sample real-time data for dashboard"""
+        sample_data = {}
+        
+        # Get data from first 5 trainsets
+        count = 0
+        for trainset_id, sensors in self.sensor_data.items():
+            if count >= 5:
+                break
+            
+            sample_data[trainset_id] = {
+                'timestamp': datetime.now().isoformat(),
+                'sensors': {}
+            }
+            
+            # Get key sensor readings
+            key_sensors = ['temperature', 'vibration', 'speed', 'passenger_count', 'energy_consumption']
+            for sensor_type in key_sensors:
+                if sensor_type in sensors:
+                    sample_data[trainset_id]['sensors'][sensor_type] = {
+                        'value': sensors[sensor_type]['current'],
+                        'unit': sensors[sensor_type]['unit'],
+                        'status': sensors[sensor_type]['status']
+                    }
+            
+            count += 1
+        
+        return sample_data
+    
+    def _get_performance_trends(self):
+        """Get performance trends for sensors"""
+        trends = {
+            'temperature_trend': 'Stable',
+            'vibration_trend': 'Increasing',
+            'energy_efficiency_trend': 'Improving',
+            'passenger_load_trend': 'Variable',
+            'maintenance_needs_trend': 'Stable'
+        }
+        
+        return trends
+    
+    def export_sensor_report(self, format='json'):
+        """Export comprehensive sensor report"""
+        report_data = {
+            'timestamp': datetime.now().isoformat(),
+            'sensor_insights': self.generate_sensor_insights(),
+            'sensor_data': dict(list(self.sensor_data.items())[:10]),  # First 10 trainsets
+            'calibration_data': self.sensor_calibration_data,
+            'streams_data': self.real_time_streams,
+            'alerts_history': self.sensor_alerts_history[-50:]  # Last 50 alerts
+        }
+        
+        if format == 'json':
+            import json
+            return json.dumps(report_data, indent=2, default=str)
+        elif format == 'csv':
+            # Export sensor data as CSV
+            csv_data = []
+            for trainset_id, sensors in self.sensor_data.items():
+                for sensor_type, sensor_data in sensors.items():
+                    csv_data.append({
+                        'trainset_id': trainset_id,
+                        'sensor_type': sensor_type,
+                        'current_value': sensor_data['current'],
+                        'unit': sensor_data['unit'],
+                        'status': sensor_data['status'],
+                        'location': sensor_data['location'],
+                        'last_update': sensor_data['last_update']
+                    })
+            
+            df = pd.DataFrame(csv_data)
+            return df.to_csv(index=False)
+        
+        return report_data
 
 

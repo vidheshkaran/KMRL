@@ -671,8 +671,69 @@
         </section>
 
         <section id="maximo" class="section">
-          <div class="card maximo"><h3>IBM Maximo Integration</h3><div id="maximoSummary"></div></div>
-          <div class="card"><h3>AI Recommendations</h3><div id="maximoRecs"></div></div>
+          <div class="section-header">
+            <h2><i class="fas fa-cogs"></i> 🔧 IBM Maximo Integration & Asset Management</h2>
+          </div>
+          
+          <!-- System Overview Metrics -->
+          <div class="metrics-row" id="maximoMetrics"></div>
+          
+          <!-- Work Orders Dashboard -->
+          <div class="cards-row">
+            <div class="card">
+              <h3><i class="fas fa-clipboard-list"></i> 📋 Active Work Orders</h3>
+              <div id="workOrdersList"></div>
+            </div>
+            <div class="card">
+              <h3><i class="fas fa-chart-pie"></i> 📊 Asset Health Status</h3>
+              <canvas id="assetHealthChart" height="200"></canvas>
+            </div>
+          </div>
+          
+          <!-- Asset Management Grid -->
+          <div class="card">
+            <h3><i class="fas fa-tools"></i> 🛠️ Asset Management Dashboard</h3>
+            <div class="filter-controls">
+              <div class="filter-group">
+                <label>Filter by Asset Type</label>
+                <select id="assetTypeFilter">
+                  <option value="all">All Assets</option>
+                  <option value="trains">Trains</option>
+                  <option value="stations">Stations</option>
+                  <option value="signals">Signals</option>
+                  <option value="power">Power Systems</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label>Filter by Status</label>
+                <select id="assetStatusFilter">
+                  <option value="all">All Status</option>
+                  <option value="operational">Operational</option>
+                  <option value="maintenance">Under Maintenance</option>
+                  <option value="critical">Critical</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label>&nbsp;</label>
+                <button id="refreshMaximoData" class="btn btn-primary">
+                  <i class="fas fa-sync-alt"></i> Refresh Data
+                </button>
+              </div>
+            </div>
+            <div id="assetManagementTable" class="table-container"></div>
+          </div>
+          
+          <!-- Maintenance Schedule -->
+          <div class="card">
+            <h3><i class="fas fa-calendar-alt"></i> 📅 Maintenance Schedule</h3>
+            <canvas id="maintenanceScheduleChart" height="250"></canvas>
+          </div>
+          
+          <!-- AI Recommendations -->
+          <div class="card">
+            <h3><i class="fas fa-brain"></i> 🤖 AI-Powered Recommendations</h3>
+            <div id="maximoRecs"></div>
+          </div>
         </section>
 
         <section id="maintenance" class="section">
