@@ -6152,3 +6152,240 @@ function hideTimetableRefreshButton() {
   }
 }
 
+// Enhanced ML Performance Display Functions
+async function displayEnhancedMLPerformance() {
+    try {
+        const response = await fetch('/api/ml/enhanced-performance');
+        const data = await response.json();
+        
+        if (data.status === 'success' && data.enhanced_performance) {
+            const perf = data.enhanced_performance;
+            
+            // Display maintenance model performance
+            if (perf.maintenance && perf.maintenance.is_trained) {
+                const maintenanceMetrics = perf.maintenance.validation_metrics;
+                updateMLPerformanceCard('maintenance', {
+                    title: 'Predictive Maintenance',
+                    r2: maintenanceMetrics.maintenance_r2,
+                    accuracy: maintenanceMetrics.severity_accuracy,
+                    samples: maintenanceMetrics.training_samples,
+                    features: maintenanceMetrics.feature_count,
+                    modelType: perf.maintenance.model_types?.maintenance || 'Enhanced RF'
+                });
+            }
+            
+            // Display demand model performance
+            if (perf.demand && perf.demand.is_trained) {
+                const demandMetrics = perf.demand.validation_metrics;
+                updateMLPerformanceCard('demand', {
+                    title: 'Passenger Demand',
+                    r2: demandMetrics.demand_r2,
+                    accuracy: demandMetrics.peak_accuracy,
+                    samples: demandMetrics.training_samples,
+                    features: demandMetrics.feature_count,
+                    modelType: perf.demand.model_types?.demand || 'Enhanced GB'
+                });
+            }
+            
+            // Display monitoring trends
+            if (perf.monitoring) {
+                updateMLTrends(perf.monitoring);
+            }
+        }
+    } catch (error) {
+        console.error('Error fetching enhanced ML performance:', error);
+    }
+}
+
+function updateMLPerformanceCard(modelType, metrics) {
+    const cardId = `ml-${modelType}-card`;
+    let card = document.getElementById(cardId);
+    
+    if (!card) {
+        // Create card if it doesn't exist
+        card = document.createElement('div');
+        card.id = cardId;
+        card.className = 'metric-card';
+        card.style.marginBottom = '16px';
+        
+        const container = document.getElementById('mlPerformanceGrid') || document.getElementById('dashboardMetrics');
+        if (container) {
+            container.appendChild(card);
+        }
+    }
+    
+    const accuracyColor = metrics.r2 > 0.8 ? '#10b981' : metrics.r2 > 0.6 ? '#f59e0b' : '#ef4444';
+    const accuracyText = metrics.r2 > 0.8 ? 'Excellent' : metrics.r2 > 0.6 ? 'Good' : 'Needs Improvement';
+    
+    card.innerHTML = `
+        <div class="metric-label">${metrics.title}</div>
+        <div class="metric-value" style="color: ${accuracyColor}">${(metrics.r2 * 100).toFixed(1)}%</div>
+        <div class="metric-change positive">
+            <i class="fas fa-chart-line"></i>
+            ${accuracyText} Accuracy
+        </div>
+        <div style="margin-top: 12px; font-size: 0.875rem; color: var(--gray-600);">
+            <div><strong>Model:</strong> ${metrics.modelType}</div>
+            <div><strong>Samples:</strong> ${metrics.samples}</div>
+            <div><strong>Features:</strong> ${metrics.features}</div>
+            <div><strong>Peak Accuracy:</strong> ${(metrics.accuracy * 100).toFixed(1)}%</div>
+        </div>
+    `;
+}
+
+function updateMLTrends(monitoring) {
+    const trendsContainer = document.getElementById('mlTrendsContainer');
+    if (!trendsContainer) return;
+    
+    let trendsHTML = '<h4 style="margin-bottom: 16px;"><i class="fas fa-trending-up"></i> Model Performance Trends</h4>';
+    
+    // Maintenance trends
+    if (monitoring.maintenance_trend) {
+        const trend = monitoring.maintenance_trend;
+        const trendIcon = trend.trend === 'improving' ? 'fa-arrow-up' : 
+                         trend.trend === 'declining' ? 'fa-arrow-down' : 'fa-minus';
+        const trendColor = trend.trend === 'improving' ? '#10b981' : 
+                          trend.trend === 'declining' ? '#ef4444' : '#6b7280';
+        
+        trendsHTML += `
+            <div class="trend-item" style="margin-bottom: 12px; padding: 12px; background: rgba(255,255,255,0.5); border-radius: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><strong>Maintenance Model</strong></span>
+                    <span style="color: ${trendColor}">
+                        <i class="fas ${trendIcon}"></i> ${trend.trend}
+                    </span>
+                </div>
+                <div style="font-size: 0.875rem; color: var(--gray-600); margin-top: 4px;">
+                    Recent: ${(trend.recent_avg * 100).toFixed(1)}% | 
+                    Previous: ${(trend.older_avg * 100).toFixed(1)}%
+                </div>
+            </div>
+        `;
+    }
+    
+    // Demand trends
+    if (monitoring.demand_trend) {
+        const trend = monitoring.demand_trend;
+        const trendIcon = trend.trend === 'improving' ? 'fa-arrow-up' : 
+                         trend.trend === 'declining' ? 'fa-arrow-down' : 'fa-minus';
+        const trendColor = trend.trend === 'improving' ? '#10b981' : 
+                          trend.trend === 'declining' ? '#ef4444' : '#6b7280';
+        
+        trendsHTML += `
+            <div class="trend-item" style="margin-bottom: 12px; padding: 12px; background: rgba(255,255,255,0.5); border-radius: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><strong>Demand Model</strong></span>
+                    <span style="color: ${trendColor}">
+                        <i class="fas ${trendIcon}"></i> ${trend.trend}
+                    </span>
+                </div>
+                <div style="font-size: 0.875rem; color: var(--gray-600); margin-top: 4px;">
+                    Recent: ${(trend.recent_avg * 100).toFixed(1)}% | 
+                    Previous: ${(trend.older_avg * 100).toFixed(1)}%
+                </div>
+            </div>
+        `;
+    }
+    
+    // Retraining recommendations
+    if (monitoring.retraining_recommended) {
+        const recs = monitoring.retraining_recommended;
+        trendsHTML += `
+            <div style="margin-top: 16px; padding: 12px; background: rgba(239, 68, 68, 0.1); border-radius: 8px; border-left: 4px solid #ef4444;">
+                <h5 style="color: #ef4444; margin-bottom: 8px;"><i class="fas fa-exclamation-triangle"></i> Retraining Recommendations</h5>
+                <div style="font-size: 0.875rem;">
+                    ${recs.maintenance ? '<div>• Maintenance model needs retraining</div>' : ''}
+                    ${recs.demand ? '<div>• Demand model needs retraining</div>' : ''}
+                    ${!recs.maintenance && !recs.demand ? '<div>• All models performing well</div>' : ''}
+                </div>
+            </div>
+        `;
+    }
+    
+    trendsContainer.innerHTML = trendsHTML;
+}
+
+// Enhanced retraining function
+async function retrainEnhancedModels() {
+    const button = document.getElementById('retrainModelsBtn');
+    if (button) {
+        button.disabled = true;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Retraining...';
+    }
+    
+    try {
+        const response = await fetch('/api/ml/retrain-enhanced', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            // Show success message
+            showNotification('Enhanced models retrained successfully!', 'success');
+            
+            // Refresh performance display
+            await displayEnhancedMLPerformance();
+            
+            // Update results display
+            updateRetrainingResults(data.retraining_results);
+        } else {
+            showNotification('Failed to retrain models', 'error');
+        }
+    } catch (error) {
+        console.error('Error retraining models:', error);
+        showNotification('Error retraining models', 'error');
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-brain"></i> Retrain Enhanced Models';
+        }
+    }
+}
+
+function updateRetrainingResults(results) {
+    const container = document.getElementById('retrainingResults');
+    if (!container) return;
+    
+    let html = '<h4 style="margin-bottom: 16px;"><i class="fas fa-chart-line"></i> Retraining Results</h4>';
+    
+    Object.entries(results).forEach(([model, result]) => {
+        const statusColor = result.success ? '#10b981' : '#ef4444';
+        const statusIcon = result.success ? 'fa-check-circle' : 'fa-times-circle';
+        
+        html += `
+            <div style="margin-bottom: 12px; padding: 12px; background: rgba(255,255,255,0.5); border-radius: 8px; border-left: 4px solid ${statusColor};">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><strong>${model.charAt(0).toUpperCase() + model.slice(1)} Model</strong></span>
+                    <span style="color: ${statusColor}">
+                        <i class="fas ${statusIcon}"></i> ${result.success ? 'Success' : 'Failed'}
+                    </span>
+                </div>
+                ${result.success && result.validation_metrics ? `
+                    <div style="font-size: 0.875rem; color: var(--gray-600); margin-top: 4px;">
+                        R² Score: ${(result.validation_metrics.cv_mean * 100).toFixed(1)}% ± ${(result.validation_metrics.cv_std * 100).toFixed(1)}%
+                    </div>
+                ` : ''}
+                ${result.error ? `
+                    <div style="font-size: 0.875rem; color: #ef4444; margin-top: 4px;">
+                        Error: ${result.error}
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+// Initialize enhanced ML performance on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Add enhanced ML performance display to dashboard
+    setTimeout(() => {
+        displayEnhancedMLPerformance();
+    }, 2000);
+});
+

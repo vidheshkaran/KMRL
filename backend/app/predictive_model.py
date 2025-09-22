@@ -3,19 +3,25 @@ import pandas as pd
 import numpy as np
 import random
 from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier, GradientBoostingRegressor
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import StandardScaler, RobustScaler
+from sklearn.model_selection import train_test_split, cross_val_score, TimeSeriesSplit
+from sklearn.metrics import mean_squared_error, r2_score, mean_absolute_error, accuracy_score
 import warnings
+from ml_accuracy_improver import EnhancedPredictiveMaintenanceModel, ModelValidator
 
 warnings.filterwarnings('ignore')
 
 class PredictiveMaintenanceModel:
     def __init__(self):
+        # Use enhanced model for better accuracy
+        self.enhanced_model = EnhancedPredictiveMaintenanceModel()
         self.model = None
         self.cost_model = None
         self.severity_model = None
-        self.scaler = StandardScaler()
+        self.scaler = RobustScaler()
         self.is_trained = False
         self.feature_importance = None
+        self.validation_metrics = {}
         
     def prepare_training_data(self, historical_data):
         """Prepare training data from historical records"""
@@ -71,8 +77,18 @@ class PredictiveMaintenanceModel:
         return np.array(features), np.array(labels), np.array(cost_labels), np.array(severity_labels)
         
     def train_model(self, historical_data):
-        """Train the predictive maintenance model"""
+        """Train the predictive maintenance model using enhanced accuracy methods"""
         try:
+            # First try enhanced model
+            enhanced_success = self.enhanced_model.train_enhanced_model(historical_data)
+            
+            if enhanced_success:
+                self.is_trained = True
+                self.validation_metrics = self.enhanced_model.validation_metrics
+                print(f"Enhanced ML model trained successfully with validation metrics: {self.validation_metrics}")
+                return True
+            
+            # Fallback to original method if enhanced fails
             if not historical_data or len(historical_data) < 5:
                 print("Insufficient data for ML training, using heuristic fallback")
                 self.is_trained = False
@@ -93,20 +109,29 @@ class PredictiveMaintenanceModel:
             # Scale features
             features_scaled = self.scaler.fit_transform(features)
             
-            # Train maintenance prediction model
-            self.model = RandomForestRegressor(n_estimators=50, random_state=42, max_depth=5)
+            # Train maintenance prediction model with improved parameters
+            self.model = RandomForestRegressor(n_estimators=100, max_depth=8, min_samples_split=5, random_state=42)
             self.model.fit(features_scaled, labels)
             
             # Train cost prediction model
-            self.cost_model = GradientBoostingRegressor(n_estimators=50, random_state=42, max_depth=3)
+            self.cost_model = GradientBoostingRegressor(n_estimators=100, max_depth=4, learning_rate=0.1, random_state=42)
             self.cost_model.fit(features_scaled, cost_labels)
             
             # Train severity classification model
-            self.severity_model = RandomForestClassifier(n_estimators=50, random_state=42, max_depth=3)
+            self.severity_model = RandomForestClassifier(n_estimators=100, max_depth=6, min_samples_split=5, random_state=42)
             self.severity_model.fit(features_scaled, severity_labels)
             
             self.is_trained = True
-            print(f"ML model trained successfully with {len(features)} samples")
+            
+            # Calculate validation metrics
+            cv_scores = cross_val_score(self.model, features_scaled, labels, cv=5, scoring='r2')
+            self.validation_metrics = {
+                'cv_mean': cv_scores.mean(),
+                'cv_std': cv_scores.std(),
+                'training_samples': len(features)
+            }
+            
+            print(f"ML model trained successfully with {len(features)} samples, CV R²: {cv_scores.mean():.3f} ± {cv_scores.std():.3f}")
             
             # Store feature importance
             self.feature_importance = self.model.feature_importances_

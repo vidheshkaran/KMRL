@@ -2,10 +2,11 @@ import os
 import numpy as np
 import pandas as pd
 from datetime import datetime
-from sklearn.ensemble import GradientBoostingRegressor, RandomForestClassifier
-from sklearn.preprocessing import StandardScaler, LabelEncoder
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import r2_score, mean_squared_error
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestClassifier, RandomForestRegressor
+from sklearn.preprocessing import StandardScaler, LabelEncoder, RobustScaler
+from sklearn.model_selection import train_test_split, cross_val_score, TimeSeriesSplit
+from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error, accuracy_score
+from ml_accuracy_improver import EnhancedDemandPredictor, ModelValidator
 
 
 class PassengerDemandPredictor:
@@ -15,14 +16,17 @@ class PassengerDemandPredictor:
     """
     
     def __init__(self, datasets_dir=None):
+        # Use enhanced model for better accuracy
+        self.enhanced_model = EnhancedDemandPredictor()
         self.demand_model = None
         self.peak_classifier = None
         self.seasonal_model = None
-        self.scaler = StandardScaler()
+        self.scaler = RobustScaler()
         self.label_encoders = {}
         self.is_trained = False
         self.feature_importance = None
         self.data = None
+        self.validation_metrics = {}
         self.feature_data = None
         self.feature_columns = []
         self.datasets_dir = datasets_dir

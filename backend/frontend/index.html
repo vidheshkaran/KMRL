@@ -67,32 +67,25 @@
         <section id="dashboard" class="section active">
           <div class="metrics-row" id="dashboardMetrics"></div>
           
-          <!-- AI Optimization Section -->
-          <div class="card" style="margin-bottom: 24px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-              <div>
-                <h3 style="margin: 0; color: white;">🤖 AI Optimization Center</h3>
-                <p style="margin: 8px 0 0 0; opacity: 0.9;">Advanced machine learning for metro operations</p>
-              </div>
-              <div style="display: flex; gap: 12px;">
-                <button id="runOptimization" class="btn" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3);">
-                  <i class="fas fa-brain"></i> Run AI Optimization
-                </button>
-              </div>
+          <!-- Enhanced ML Performance Section -->
+          <div class="card" style="margin-bottom: 24px;">
+            <h3><i class="fas fa-brain"></i> 🧠 Enhanced ML Model Performance</h3>
+            <div id="mlPerformanceGrid" class="metrics-row" style="margin-bottom: 16px;">
+              <!-- Enhanced ML performance cards will be populated here -->
             </div>
-            
-            <div id="optimizationStatus" style="display: none;">
-              <div style="background: rgba(255,255,255,0.1); padding: 16px; border-radius: 12px; margin-bottom: 16px;">
-                <h4 style="margin: 0 0 12px 0; color: white;">Optimization Status</h4>
-                <div id="statusContent"></div>
-              </div>
+            <div id="mlTrendsContainer" style="margin-top: 16px;">
+              <!-- ML trends and monitoring will be populated here -->
             </div>
-            
-            <div id="optimizationResults" style="display: none;">
-              <div style="background: rgba(255,255,255,0.1); padding: 16px; border-radius: 12px;">
-                <h4 style="margin: 0 0 12px 0; color: white;">AI Recommendations</h4>
-                <div id="recommendationsList"></div>
-              </div>
+            <div style="margin-top: 16px; display: flex; gap: 12px;">
+              <button id="retrainModelsBtn" class="btn btn-primary" onclick="retrainEnhancedModels()">
+                <i class="fas fa-brain"></i> Retrain Enhanced Models
+              </button>
+              <button class="btn btn-secondary" onclick="displayEnhancedMLPerformance()">
+                <i class="fas fa-sync-alt"></i> Refresh Performance
+              </button>
+            </div>
+            <div id="retrainingResults" style="margin-top: 16px;">
+              <!-- Retraining results will be populated here -->
             </div>
           </div>
           
