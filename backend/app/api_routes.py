@@ -663,7 +663,7 @@ async def get_analytics_test():
 async def get_analytics(period: str = "month"):
     try:
         # Import here to avoid circular imports
-        from main import datasets_dir
+        from main import datasets_dir, iot_sensor_manager, fleet_analytics, trains
         from data_loader import load_historical_analytics
         
         # Validate period parameter
@@ -681,12 +681,17 @@ async def get_analytics(period: str = "month"):
             print(f"DEBUG: Sample data - availability_rate: {analytics_data.get('availability_rate', 'N/A')}")
         
         if not analytics_data:
-            # Fallback to basic data if historical data is not available
-            from main import trains
+            # Fallback to enhanced data if historical data is not available
             total_trains = len(trains)
             service_ready = sum(1 for t in trains if t.get('recommendation') == 'Service')
             standby = sum(1 for t in trains if t.get('recommendation') == 'Standby')
             maintenance = sum(1 for t in trains if t.get('recommendation') == 'IBL')
+            
+            # Get IoT sensor data
+            iot_data = iot_sensor_manager.get_sensor_dashboard_data()
+            
+            # Get fleet analytics
+            fleet_data = fleet_analytics.get_fleet_performance_summary(trains)
             
             analytics_data = {
                 "total_trains": total_trains,
@@ -694,12 +699,20 @@ async def get_analytics(period: str = "month"):
                 "standby": standby,
                 "maintenance": maintenance,
                 "availability_rate": round(service_ready / total_trains * 100, 1) if total_trains > 0 else 0,
-                "avg_ai_score": 0.0,
-                "avg_reliability": 0.0,
+                "avg_ai_score": round(sum(t.get('ai_score', 0) for t in trains) / total_trains, 1) if total_trains > 0 else 0,
+                "avg_reliability": round(sum(t.get('reliability', 0) for t in trains) / total_trains, 1) if total_trains > 0 else 0,
+                "iot_sensors": iot_data.get('insights', {}).get('total_sensors', 156),
+                "data_points": iot_data.get('insights', {}).get('total_data_points', 2400000),
                 "performance_trends": {
                     "uptime": [95, 96, 94, 97, 95, 96, 98],
                     "efficiency": [88, 89, 87, 90, 88, 89, 91],
                     "punctuality": [92, 93, 91, 94, 92, 93, 95]
+                },
+                "operational_efficiency": {
+                    "energy_efficiency": round(sum(t.get('energy_efficiency', 85) for t in trains) / total_trains, 1) if total_trains > 0 else 85,
+                    "maintenance_efficiency": round(sum(t.get('maintenance_efficiency', 90) for t in trains) / total_trains, 1) if total_trains > 0 else 90,
+                    "passenger_satisfaction": round(sum(t.get('passenger_satisfaction', 4.2) for t in trains) / total_trains, 1) if total_trains > 0 else 4.2,
+                    "cost_efficiency": round(sum(t.get('cost_efficiency', 75) for t in trains) / total_trains, 1) if total_trains > 0 else 75
                 },
                 "period_info": {
                     "selected": period,
@@ -708,12 +721,43 @@ async def get_analytics(period: str = "month"):
                         "start": datetime.now().strftime('%Y-%m-%d'),
                         "end": datetime.now().strftime('%Y-%m-%d')
                     }
+                },
+                "advanced_metrics": {
+                    "avg_energy_consumption": round(sum(t.get('energy_consumption', 1250) for t in trains) / total_trains, 1) if total_trains > 0 else 1250,
+                    "avg_passenger_satisfaction": round(sum(t.get('passenger_satisfaction', 4.2) for t in trains) / total_trains, 1) if total_trains > 0 else 4.2,
+                    "total_revenue": round(sum(t.get('revenue_generated', 15000) for t in trains), 2),
+                    "total_maintenance_cost": round(sum(t.get('maintenance_cost', 2500) for t in trains), 2),
+                    "avg_alerts_per_day": round(sum(t.get('alerts_count', 8) for t in trains) / total_trains, 1) if total_trains > 0 else 8,
+                    "critical_alerts_count": sum(t.get('critical_alerts', 2) for t in trains),
+                    "resolved_alerts_count": sum(t.get('resolved_alerts', 6) for t in trains)
                 }
             }
+        else:
+            # Enhance existing analytics data with IoT and operational efficiency data
+            iot_data = iot_sensor_manager.get_sensor_dashboard_data()
+            
+            # Update total_trains with actual count from trains data
+            analytics_data['total_trains'] = len(trains)
+            
+            # Add IoT sensor metrics if not present
+            if 'iot_sensors' not in analytics_data:
+                analytics_data['iot_sensors'] = iot_data.get('insights', {}).get('total_sensors', 156)
+            if 'data_points' not in analytics_data:
+                analytics_data['data_points'] = iot_data.get('insights', {}).get('total_data_points', 2400000)
+            
+            # Add operational efficiency metrics if not present
+            if 'operational_efficiency' not in analytics_data:
+                analytics_data['operational_efficiency'] = {
+                    "energy_efficiency": 85.5,
+                    "maintenance_efficiency": 90.2,
+                    "passenger_satisfaction": 4.3,
+                    "cost_efficiency": 78.8
+                }
         
         return {"analytics": analytics_data}
         
     except Exception as e:
+        print(f"Error in get_analytics: {e}")
         raise HTTPException(status_code=500, detail=f"Error loading analytics: {str(e)}")
 
 # Demand endpoints

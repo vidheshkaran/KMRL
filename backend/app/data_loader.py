@@ -62,7 +62,7 @@ def load_trains_data(datasets_dir):
         trains_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
         trains = []
         
-        for _, row in trains_df.head(10).iterrows():  # Limit to first 10 for display
+        for _, row in trains_df.iterrows():  # Load all trains
             trains.append({
                 "id": row['trainset_id'],
                 "depot": row['depot'],
@@ -114,6 +114,13 @@ def load_historical_analytics(datasets_dir: str, period: str = 'month') -> Dict[
         df = pd.read_csv(csv_path)
         df['date'] = pd.to_datetime(df['date'])
         
+        # Get actual train count from trainsets_ml_ready.csv
+        trainsets_path = os.path.join(datasets_dir, 'trainsets_ml_ready.csv')
+        actual_train_count = 10  # Default fallback
+        if os.path.exists(trainsets_path):
+            trainsets_df = pd.read_csv(trainsets_path)
+            actual_train_count = len(trainsets_df)
+        
         # Filter data based on period (using relative data from CSV)
         if period == 'today':
             # Get most recent day's data
@@ -137,7 +144,7 @@ def load_historical_analytics(datasets_dir: str, period: str = 'month') -> Dict[
         
         # Calculate aggregated metrics
         analytics_data = {
-            'total_trains': int(filtered_df['total_trains'].iloc[-1]) if not filtered_df.empty else 10,
+            'total_trains': actual_train_count,
             'service_ready': int(filtered_df['service_ready'].mean()),
             'standby': int(filtered_df['standby'].mean()),
             'maintenance': int(filtered_df['maintenance'].mean()),

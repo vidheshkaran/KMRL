@@ -23,10 +23,33 @@ import random
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
-    asyncio.create_task(produce_updates())
+    background_task = None
+    try:
+        background_task = asyncio.create_task(produce_updates())
+        print("Background update task started")
+    except Exception as e:
+        print(f"Error starting background task: {e}")
+    
     yield
+    
     # Shutdown
-    pass
+    try:
+        # Cancel the background task
+        if background_task and not background_task.done():
+            background_task.cancel()
+            try:
+                await background_task
+            except asyncio.CancelledError:
+                print("Background task cancelled successfully")
+        
+        # Close all WebSocket connections gracefully
+        await manager.close_all_connections()
+        
+        # Wait a bit for cleanup
+        await asyncio.sleep(0.1)
+        
+    except Exception as e:
+        print(f"Error during shutdown: {e}")
 
 app = FastAPI(title="KMRL Backend", lifespan=lifespan)
 
@@ -114,6 +137,9 @@ trains = load_trains_data(datasets_dir)
 smart_station_manager = SmartStationManager()
 smart_station_manager.initialize_stations(datasets_dir)
 
+# Initialize IoT sensor manager with trains data
+iot_sensor_manager.initialize_sensors(trains)
+
 # Initialize train tracker and timetable analyzer
 train_tracker = TrainTracker()
 timetable_analyzer = TimetableAnalyzer()
@@ -124,21 +150,63 @@ timetable_analyzer = TimetableAnalyzer()
 manager = ConnectionManager()
 
 async def produce_updates():
-    while True:
-        snapshot = {"trains":[{"id":t["id"],"station":t["location"]["station"],"eta":t["location"]["eta"]} for t in trains]}
-        await manager.broadcast(snapshot)
-        await asyncio.sleep(5)
+    """Background task to produce real-time updates"""
+    try:
+        while True:
+            try:
+                # Create a safe snapshot of train data
+                snapshot = {
+                    "trains": [
+                        {
+                            "id": t.get("id", "unknown"),
+                            "station": t.get("location", {}).get("station", "unknown"),
+                            "eta": t.get("location", {}).get("eta", "unknown")
+                        } 
+                        for t in trains if isinstance(t, dict)
+                    ],
+                    "timestamp": datetime.now().isoformat()
+                }
+                await manager.broadcast(snapshot)
+            except Exception as e:
+                print(f"Error in produce_updates: {e}")
+            await asyncio.sleep(5)
+    except asyncio.CancelledError:
+        print("Background update task cancelled")
+    except Exception as e:
+        print(f"Fatal error in produce_updates: {e}")
 
 # Startup event moved to lifespan context manager
 
 @app.websocket("/ws/tracking")
 async def websocket_endpoint(websocket: WebSocket):
-    await manager.connect(websocket)
+    """WebSocket endpoint for real-time tracking updates"""
     try:
-        while True:
-            await websocket.receive_text()
-    except WebSocketDisconnect:
-        manager.disconnect(websocket)
+        await manager.connect(websocket)
+        print(f"WebSocket connection established: {websocket.client}")
+        
+        try:
+            while True:
+                # Keep connection alive by receiving messages
+                data = await websocket.receive_text()
+                print(f"Received WebSocket message: {data}")
+                
+                # Echo back or process the message
+                await websocket.send_text(f"Echo: {data}")
+                
+        except WebSocketDisconnect:
+            print(f"WebSocket disconnected: {websocket.client}")
+            manager.disconnect(websocket)
+        except Exception as e:
+            print(f"WebSocket error: {e}")
+            manager.disconnect(websocket)
+            
+    except Exception as e:
+        print(f"WebSocket connection error: {e}")
+        try:
+            if websocket.client_state.name != "DISCONNECTED":
+                await websocket.close()
+        except:
+            pass
 
 # Register all API routes
 register_routes(app)

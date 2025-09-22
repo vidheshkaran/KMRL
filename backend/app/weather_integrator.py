@@ -396,7 +396,7 @@ class WeatherDataIntegrator:
         station_info = self.local_weather_stations[station_name]
         
         try:
-            # Try local API first
+            # Try local API first with shorter timeout
             local_url = f"{self.local_api_endpoints['local']}current"
             params = {
                 'lat': station_info['lat'],
@@ -404,7 +404,7 @@ class WeatherDataIntegrator:
                 'altitude': station_info['altitude']
             }
             
-            response = requests.get(local_url, params=params, timeout=5)
+            response = requests.get(local_url, params=params, timeout=2)
             
             if response.status_code == 200:
                 data = response.json()
@@ -436,6 +436,12 @@ class WeatherDataIntegrator:
                 # Fallback to mock data
                 return self._get_enhanced_mock_weather_data(station_name)
                 
+        except requests.exceptions.ConnectionError:
+            # Local weather service is not available, use mock data
+            return self._get_enhanced_mock_weather_data(station_name)
+        except requests.exceptions.Timeout:
+            # Request timed out, use mock data
+            return self._get_enhanced_mock_weather_data(station_name)
         except Exception as e:
             print(f"Local weather API error: {e}")
             return self._get_enhanced_mock_weather_data(station_name)

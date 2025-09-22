@@ -628,7 +628,18 @@ class IoTSensorManager:
     
     def generate_sensor_insights(self):
         """Generate comprehensive sensor insights"""
+        # Calculate total sensors and data points
+        total_sensors = 0
+        total_data_points = 0
+        
+        for trainset_id, sensors in self.sensor_data.items():
+            total_sensors += len(sensors)
+            # Estimate data points (assuming each sensor generates data every minute)
+            total_data_points += len(sensors) * 1440  # 1440 minutes per day
+        
         insights = {
+            'total_sensors': total_sensors,
+            'total_data_points': total_data_points,
             'network_status': self.get_sensor_network_status(),
             'calibration_status': self.get_calibration_status(),
             'streams_status': self.get_real_time_streams_status(),

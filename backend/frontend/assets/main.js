@@ -1656,6 +1656,19 @@ async function loadAnalytics(){
   showLoading('analyticsMetrics');
   
   try {
+    // Debug: Check if all chart elements exist
+    const chartElements = [
+      'healthChart', 'iotChart', 'performanceTrendsChart', 'efficiencyChart'
+    ];
+    
+    chartElements.forEach(id => {
+      const element = document.getElementById(id);
+      if (!element) {
+        console.error(`Chart element not found: ${id}`);
+      } else {
+        console.log(`Chart element found: ${id}`);
+      }
+    });
     // Load multiple data sources for comprehensive analytics with current period
     const [analyticsRes, maintenanceRes, alertsRes, demandRes] = await Promise.all([
       fetch(`${API_ROOT}/api/analytics?period=${analyticsPeriod}`).then(r=>r.json()).catch(()=>null),
@@ -1699,9 +1712,11 @@ async function loadAnalytics(){
     loadComparisonMetrics();
     
     // Enhanced Health Distribution Chart
-    const hctx = document.getElementById('healthChart').getContext('2d');
+    const hctx = document.getElementById('healthChart');
+    if (hctx) {
+      const ctx = hctx.getContext('2d');
     if(charts.health) charts.health.destroy();
-    charts.health = new Chart(hctx, {
+      charts.health = new Chart(ctx, {
       type:'doughnut',
       data:{
         labels:['Excellent','Good','Fair','Poor'],
@@ -1726,17 +1741,26 @@ async function loadAnalytics(){
         }
       }
     });
+    }
     
     // Enhanced IoT Sensors Chart
-    const iotctx = document.getElementById('iotChart').getContext('2d');
+    const iotctx = document.getElementById('iotChart');
+    if (iotctx) {
+      const ctx = iotctx.getContext('2d');
     if(charts.iot) charts.iot.destroy();
-    charts.iot = new Chart(iotctx, {
+      
+      // Get IoT data from analytics data
+      const iotData = analyticsData.analytics.iot_sensors || 156;
+      const iotLabels = ['00:00','04:00','08:00','12:00','16:00','20:00'];
+      const iotReadings = [12,25,18,22,28,15]; // Mock data for now
+      
+      charts.iot = new Chart(ctx, {
       type:'line',
       data:{
-        labels:res?.iotLabels ?? ['00:00','04:00','08:00','12:00','16:00','20:00'],
+          labels: iotLabels,
         datasets:[{
           label: 'Sensor Readings',
-          data:res?.iotData ?? [12,25,18,22,28,15],
+            data: iotReadings,
           borderColor: '#3498db',
           backgroundColor: 'rgba(52, 152, 219, 0.1)',
           fill: true,
@@ -1766,11 +1790,14 @@ async function loadAnalytics(){
         }
       }
     });
+    }
     
     // Performance Trends Chart
-    const ptctx = document.getElementById('performanceTrendsChart').getContext('2d');
+    const ptctx = document.getElementById('performanceTrendsChart');
+    if (ptctx) {
+      const ctx = ptctx.getContext('2d');
     if(charts.performanceTrends) charts.performanceTrends.destroy();
-    charts.performanceTrends = new Chart(ptctx, {
+      charts.performanceTrends = new Chart(ctx, {
       type: 'line',
       data: {
         labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
@@ -1814,17 +1841,29 @@ async function loadAnalytics(){
         }
       }
     });
+    }
 
-    // Efficiency Chart
-    const ectx = document.getElementById('efficiencyChart').getContext('2d');
+    // Efficiency Chart - Use real operational efficiency data
+    const ectx = document.getElementById('efficiencyChart');
+    if (ectx) {
+      const ctx = ectx.getContext('2d');
     if(charts.efficiency) charts.efficiency.destroy();
-    charts.efficiency = new Chart(ectx, {
+      
+      // Get operational efficiency data from analytics
+      const operationalEff = analyticsData.analytics.operational_efficiency || {};
+      
+      charts.efficiency = new Chart(ctx, {
       type: 'bar',
       data: {
-        labels: ['Energy', 'Time', 'Resources', 'Capacity'],
+          labels: ['Energy Efficiency', 'Maintenance Efficiency', 'Passenger Satisfaction', 'Cost Efficiency'],
         datasets: [{
           label: 'Efficiency %',
-          data: [85, 92, 78, 96],
+            data: [
+              operationalEff.energy_efficiency || 85,
+              operationalEff.maintenance_efficiency || 90,
+              (operationalEff.passenger_satisfaction || 4.2) * 20, // Convert 1-5 scale to percentage
+              operationalEff.cost_efficiency || 75
+            ],
           backgroundColor: ['#e74c3c', '#f39c12', '#3498db', '#27ae60'],
           borderRadius: 4
         }]
@@ -1843,6 +1882,7 @@ async function loadAnalytics(){
         }
       }
     });
+    }
     
   } catch (error) {
     console.error('Analytics loading error:', error);
@@ -2173,8 +2213,14 @@ async function loadAnalyticsComparisonForPeriod(period) {
     const data = await response.json();
     analyticsData.analytics = data.analytics;
     
-    // Only update the comparison metrics section
+    // Update the comparison metrics section
     loadComparisonMetrics();
+    
+    // Update performance charts with new data
+    updatePerformanceCharts();
+    
+    // Update analytics display
+    updateAnalyticsDisplay();
     
     // Show period update notification
     showPeriodUpdateNotification(period);
@@ -2325,6 +2371,19 @@ function updatePerformanceCharts() {
     charts.performanceTrends.data.datasets[1].data = data.performance_trends.efficiency || [88,89,87,90,88,89,91];
     charts.performanceTrends.data.datasets[2].data = data.performance_trends.punctuality || [92,93,91,94,92,93,95];
     charts.performanceTrends.update();
+  }
+  
+  // Update Efficiency Chart with operational efficiency data
+  const ectx = document.getElementById('efficiencyChart');
+  if (ectx && charts.efficiency && data.operational_efficiency) {
+    const operationalEff = data.operational_efficiency;
+    charts.efficiency.data.datasets[0].data = [
+      operationalEff.energy_efficiency || 85,
+      operationalEff.maintenance_efficiency || 90,
+      (operationalEff.passenger_satisfaction || 4.2) * 20, // Convert 1-5 scale to percentage
+      operationalEff.cost_efficiency || 75
+    ];
+    charts.efficiency.update();
   }
   
   // Update other charts if needed
