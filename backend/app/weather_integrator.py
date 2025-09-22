@@ -14,10 +14,10 @@ class WeatherDataIntegrator:
     """
     
     def __init__(self):
-        self.weather_api_key = None
+        self.weather_api_key = "407feb0bdd38452a938153457252209"  # WeatherAPI Key
         self.weather_data = {}
         self.weather_cache = {}
-        self.cache_duration = 1800  # 30 minutes
+        self.cache_duration = 300  # 5 minutes for real-time updates
         self.weather_impact_model = None
         self.is_trained = False
         self.api_requests_count = 0
@@ -37,7 +37,7 @@ class WeatherDataIntegrator:
         self.local_api_endpoints = {
             'imd': 'https://mausam.imd.gov.in/api/',  # Indian Meteorological Department
             'local': 'http://localhost:8080/weather/',  # Local weather service
-            'backup': 'https://api.openweathermap.org/data/2.5/'
+            'backup': 'https://api.weatherapi.com/v1/'  # WeatherAPI
         }
         
     def set_api_key(self, api_key):
@@ -65,11 +65,12 @@ class WeatherDataIntegrator:
     def get_weather_data(self, city="Kochi"):
         """Get current weather data"""
         if not self.weather_api_key:
+            print("⚠️ No API key configured, using mock data")
             return self._get_mock_weather_data()
         
         # Check rate limit
         if not self._check_rate_limit():
-            print("Rate limit exceeded, using cached data")
+            print("⚠️ Rate limit exceeded, using cached data")
             return self._get_cached_weather_data(city)
         
         try:
@@ -78,10 +79,11 @@ class WeatherDataIntegrator:
             if cache_key in self.weather_cache:
                 cached_time = self.weather_cache[cache_key]['timestamp']
                 if (datetime.now() - cached_time).seconds < self.cache_duration:
+                    print(f"📋 Using cached weather data for {city}")
                     return self.weather_cache[cache_key]['data']
             
-            # Fetch from API
-            url = f"http://api.openweathermap.org/data/2.5/weather?q={city}&appid={self.weather_api_key}&units=metric"
+            # Fetch from WeatherAPI
+            url = f"https://api.weatherapi.com/v1/current.json?key={self.weather_api_key}&q={city}&aqi=no"
             response = requests.get(url, timeout=10)
             
             # Increment request counter
@@ -89,32 +91,37 @@ class WeatherDataIntegrator:
             
             if response.status_code == 200:
                 data = response.json()
+                current = data['current']
                 weather_info = {
-                    'temperature': data['main']['temp'],
-                    'humidity': data['main']['humidity'],
-                    'pressure': data['main']['pressure'],
-                    'wind_speed': data['wind']['speed'],
-                    'weather_condition': data['weather'][0]['main'],
-                    'weather_description': data['weather'][0]['description'],
-                    'visibility': data.get('visibility', 10000),
-                    'timestamp': datetime.now(),
-                    'data_source': 'OpenWeatherMap API'
+                    'temperature': current['temp_c'],
+                    'humidity': current['humidity'],
+                    'pressure': current['pressure_mb'],
+                    'wind_speed': current['wind_kph'] / 3.6,  # Convert km/h to m/s
+                    'weather_condition': current['condition']['text'],
+                    'weather_description': current['condition']['text'],
+                    'visibility': current['vis_km'] * 1000,  # Convert km to meters
+                    'timestamp': datetime.now().isoformat(),
+                    'data_source': 'WeatherAPI (Real-time)'
                 }
                 
                 # Cache the data
                 self.weather_cache[cache_key] = {
                     'data': weather_info,
-                    'timestamp': datetime.now()
+                    'timestamp': datetime.now().isoformat()
                 }
                 
-                print(f"Weather data fetched successfully for {city}")
+                print(f"✅ Real-time weather data fetched successfully for {city}")
                 return weather_info
+            elif response.status_code == 401:
+                print("❌ API key invalid or not activated. Using mock data.")
+                print("💡 Please check your OpenWeatherMap account and wait up to 2 hours for activation.")
+                return self._get_mock_weather_data_with_api_note()
             else:
-                print(f"Weather API error: {response.status_code} - {response.text}")
+                print(f"⚠️ Weather API error: {response.status_code} - {response.text}")
                 return self._get_mock_weather_data()
                 
         except Exception as e:
-            print(f"Weather API error: {e}")
+            print(f"❌ Weather API error: {e}")
             return self._get_mock_weather_data()
     
     def _get_cached_weather_data(self, city):
@@ -126,8 +133,8 @@ class WeatherDataIntegrator:
             return cached_data
         return self._get_mock_weather_data()
     
-    def _get_mock_weather_data(self):
-        """Generate mock weather data for testing"""
+    def _get_mock_weather_data_with_api_note(self):
+        """Generate mock weather data with API activation note"""
         conditions = ['Clear', 'Clouds', 'Rain', 'Thunderstorm', 'Fog', 'Mist']
         condition = random.choice(conditions)
         
@@ -150,8 +157,9 @@ class WeatherDataIntegrator:
             'weather_condition': condition,
             'weather_description': f"{condition.lower()} conditions",
             'visibility': random.uniform(5000, 15000),
-            'timestamp': datetime.now(),
-            'data_source': 'Mock Data (No API Key)'
+            'timestamp': datetime.now().isoformat(),
+            'data_source': 'Mock Data (API Key Activation Pending)',
+            'api_status': 'API key configured but not yet activated. Real-time data will be available once activated.'
         }
     
     def get_weather_forecast(self, city="Kochi", days=5):
@@ -389,62 +397,60 @@ class WeatherDataIntegrator:
         return max(0, min(100, score))
     
     def get_local_weather_data(self, station_name="Kochi"):
-        """Get weather data from local weather stations"""
-        if station_name not in self.local_weather_stations:
+        """Get weather data directly from OpenWeatherMap API"""
+        if not self.weather_api_key:
+            print("⚠️ No API key configured, using mock data")
             return self._get_mock_weather_data()
         
-        station_info = self.local_weather_stations[station_name]
+        # Check rate limit
+        if not self._check_rate_limit():
+            print("⚠️ Rate limit exceeded, using cached data")
+            return self._get_cached_weather_data(station_name)
         
         try:
-            # Try local API first with shorter timeout
-            local_url = f"{self.local_api_endpoints['local']}current"
-            params = {
-                'lat': station_info['lat'],
-                'lon': station_info['lon'],
-                'altitude': station_info['altitude']
-            }
-            
-            response = requests.get(local_url, params=params, timeout=2)
+            # Fetch directly from WeatherAPI
+            url = f"https://api.weatherapi.com/v1/current.json?key={self.weather_api_key}&q={station_name}&aqi=no"
+            response = requests.get(url, timeout=10)
             
             if response.status_code == 200:
                 data = response.json()
+                current = data['current']
                 weather_info = {
-                    'temperature': data.get('temperature', random.uniform(22, 35)),
-                    'humidity': data.get('humidity', random.uniform(60, 95)),
-                    'pressure': data.get('pressure', random.uniform(1000, 1020)),
-                    'wind_speed': data.get('wind_speed', random.uniform(5, 25)),
-                    'wind_direction': data.get('wind_direction', random.uniform(0, 360)),
-                    'weather_condition': data.get('condition', 'Clear'),
-                    'weather_description': data.get('description', 'Clear conditions'),
-                    'visibility': data.get('visibility', random.uniform(5000, 15000)),
-                    'uv_index': data.get('uv_index', random.uniform(1, 10)),
-                    'rainfall': data.get('rainfall', 0),
-                    'timestamp': datetime.now(),
-                    'data_source': f'Local Station - {station_name}',
-                    'station_info': station_info
+                    'temperature': current['temp_c'],
+                    'humidity': current['humidity'],
+                    'pressure': current['pressure_mb'],
+                    'wind_speed': current['wind_kph'] / 3.6,  # Convert km/h to m/s
+                    'wind_direction': current['wind_degree'],
+                    'weather_condition': current['condition']['text'],
+                    'weather_description': current['condition']['text'],
+                    'visibility': current['vis_km'] * 1000,  # Convert km to meters
+                    'uv_index': current['uv'],
+                    'rainfall': current.get('precip_mm', 0),
+                    'timestamp': datetime.now().isoformat(),
+                    'data_source': 'WeatherAPI',
+                    'station_info': self.local_weather_stations.get(station_name, self.local_weather_stations['Kochi'])
                 }
+                
+                # Update rate limit tracking
+                self.api_requests_count += 1
+                self.last_request_time = datetime.now()
                 
                 # Cache the data
                 cache_key = f"local_{station_name}_{datetime.now().strftime('%Y%m%d%H')}"
                 self.weather_cache[cache_key] = {
                     'data': weather_info,
-                    'timestamp': datetime.now()
+                    'timestamp': datetime.now().isoformat()
                 }
                 
+                print(f"✅ Successfully fetched real weather data for {station_name}")
                 return weather_info
-            else:
-                # Fallback to mock data
-                return self._get_enhanced_mock_weather_data(station_name)
                 
-        except requests.exceptions.ConnectionError:
-            # Local weather service is not available, use mock data
-            return self._get_enhanced_mock_weather_data(station_name)
-        except requests.exceptions.Timeout:
-            # Request timed out, use mock data
-            return self._get_enhanced_mock_weather_data(station_name)
         except Exception as e:
-            print(f"Local weather API error: {e}")
-            return self._get_enhanced_mock_weather_data(station_name)
+            print(f"WeatherAPI current weather API error: {e}")
+        
+        # Fallback to mock data
+        print("⚠️ Using mock weather data as fallback")
+        return self._get_enhanced_mock_weather_data(station_name)
     
     def _get_enhanced_mock_weather_data(self, station_name="Kochi"):
         """Generate enhanced mock weather data for specific stations"""
@@ -489,7 +495,7 @@ class WeatherDataIntegrator:
             'visibility': round(random.uniform(5000, 15000), 0),
             'uv_index': round(random.uniform(1, 10), 1),
             'rainfall': round(random.uniform(0, 20), 1) if condition in ['Rain', 'Thunderstorm', 'Heavy Rain'] else 0,
-            'timestamp': datetime.now(),
+            'timestamp': datetime.now().isoformat(),
             'data_source': f'Enhanced Mock Data - {station_name}',
             'station_info': station_info,
             'air_quality_index': random.randint(50, 200),
@@ -515,7 +521,7 @@ class WeatherDataIntegrator:
             'average_pressure': round(sum(pressures) / len(pressures), 1),
             'temperature_range': f"{min(temperatures):.1f}°C - {max(temperatures):.1f}°C",
             'station_count': len(multi_station_data),
-            'timestamp': datetime.now()
+            'timestamp': datetime.now().isoformat()
         }
         
         return {
@@ -590,60 +596,86 @@ class WeatherDataIntegrator:
         return alerts
     
     def get_weather_forecast_enhanced(self, city="Kochi", days=7):
-        """Get enhanced weather forecast with local data"""
+        """Get enhanced weather forecast with direct API calls"""
         if not self.weather_api_key:
+            print("⚠️ No API key configured, using mock data")
             return self._get_enhanced_mock_forecast(city, days)
         
+        # Check rate limit
+        if not self._check_rate_limit():
+            print("⚠️ Rate limit exceeded, using cached data")
+            return self._get_cached_weather_data(city)
+        
+        # Fetch directly from WeatherAPI
         try:
-            # Try local forecast API first
-            station_info = self.local_weather_stations.get(city, self.local_weather_stations['Kochi'])
-            local_url = f"{self.local_api_endpoints['local']}forecast"
-            params = {
-                'lat': station_info['lat'],
-                'lon': station_info['lon'],
-                'days': days
-            }
-            
-            response = requests.get(local_url, params=params, timeout=10)
+            url = f"https://api.weatherapi.com/v1/forecast.json?key={self.weather_api_key}&q={city}&days={days}&aqi=no&alerts=no"
+            response = requests.get(url, timeout=10)
             
             if response.status_code == 200:
                 data = response.json()
                 forecast = []
                 
-                for item in data.get('forecast', []):
+                print(f"📊 WeatherAPI returned {len(data['forecast']['forecastday'])} days of forecast data")
+                
+                # Get daily forecast data (one point per day)
+                for day_data in data['forecast']['forecastday']:
+                    # Use noon data for each day (index 12 in hourly data)
+                    noon_hour = day_data['hour'][12] if len(day_data['hour']) > 12 else day_data['hour'][0]
+                    
                     forecast.append({
-                        'datetime': datetime.fromisoformat(item['datetime']),
-                        'temperature': item['temperature'],
-                        'humidity': item['humidity'],
-                        'weather_condition': item['condition'],
-                        'weather_description': item['description'],
-                        'wind_speed': item.get('wind_speed', 0),
-                        'rainfall_probability': item.get('rainfall_probability', 0),
-                        'uv_index': item.get('uv_index', 0),
-                        'data_source': 'Local Forecast API'
+                        'datetime': day_data['date'],
+                        'date': day_data['date'],
+                        'day_name': datetime.strptime(day_data['date'], '%Y-%m-%d').strftime('%A'),
+                        'temperature': noon_hour['temp_c'],
+                        'max_temp': day_data['day']['maxtemp_c'],
+                        'min_temp': day_data['day']['mintemp_c'],
+                        'humidity': noon_hour['humidity'],
+                        'weather_condition': day_data['day']['condition']['text'],
+                        'weather_description': day_data['day']['condition']['text'],
+                        'wind_speed': noon_hour['wind_kph'] / 3.6,  # Convert km/h to m/s
+                        'wind_direction': noon_hour['wind_degree'],
+                        'rainfall_probability': day_data['day']['chance_of_rain'],
+                        'rainfall_amount': day_data['day']['totalprecip_mm'],
+                        'pressure': noon_hour['pressure_mb'],
+                        'visibility': noon_hour['vis_km'] * 1000,  # Convert km to meters
+                        'uv_index': day_data['day']['uv'],
+                        'dew_point': noon_hour['dewpoint_c'],
+                        'heat_index': noon_hour.get('heatindex_c', noon_hour['temp_c']),
+                        'data_source': 'WeatherAPI'
                     })
                 
+                # Update rate limit tracking
+                self.api_requests_count += 1
+                self.last_request_time = datetime.now()
+                
+                # Cache the data
+                self.weather_cache[f"{city}_forecast"] = {
+                    'data': forecast,
+                    'timestamp': datetime.now().isoformat()
+                }
+                
+                print(f"✅ Successfully fetched real weather forecast for {city}")
                 return forecast
-            else:
-                # Fallback to OpenWeatherMap
-                return self.get_weather_forecast(city, days)
                 
         except Exception as e:
-            print(f"Enhanced forecast API error: {e}")
-            return self._get_enhanced_mock_forecast(city, days)
+            print(f"WeatherAPI forecast API error: {e}")
+        
+        # Fallback to mock data
+        print("⚠️ Using mock forecast data as fallback")
+        return self._get_enhanced_mock_forecast(city, days)
     
     def _get_enhanced_mock_forecast(self, city="Kochi", days=7):
-        """Generate enhanced mock weather forecast"""
+        """Generate enhanced mock weather forecast - exactly 7 days"""
         forecast = []
         current_time = datetime.now()
         station_info = self.local_weather_stations.get(city, self.local_weather_stations['Kochi'])
         
-        for i in range(days * 8):  # 8 forecasts per day (every 3 hours)
-            forecast_time = current_time + timedelta(hours=i * 3)
+        # Ensure we generate exactly 7 days
+        for i in range(7):  # Always generate 7 days
+            forecast_date = current_time.date() + timedelta(days=i)
             
-            # Generate realistic forecast based on time and season
-            hour = forecast_time.hour
-            month = forecast_time.month
+            # Generate realistic forecast based on season
+            month = forecast_date.month
             
             # Seasonal patterns
             if month in [6, 7, 8, 9]:  # Monsoon
@@ -662,29 +694,36 @@ class WeatherDataIntegrator:
                 humidity_base = random.uniform(70, 85)
                 rain_prob = random.uniform(0.1, 0.4)
             
-            # Time-based adjustments
-            if 6 <= hour <= 10:  # Morning
-                temp_base -= 2
-            elif 11 <= hour <= 15:  # Afternoon
-                temp_base += 2
-            elif 16 <= hour <= 20:  # Evening
-                temp_base -= 1
-            
+            # Generate daily forecast data
             condition = random.choice(conditions)
+            temperature = round(temp_base + random.uniform(-2, 2), 1)
+            max_temp = round(temperature + random.uniform(1, 3), 1)
+            min_temp = round(temperature - random.uniform(1, 3), 1)
+            humidity = round(humidity_base + random.uniform(-5, 5), 1)
             
             forecast.append({
-                'datetime': forecast_time,
-                'temperature': round(temp_base, 1),
-                'humidity': round(humidity_base, 1),
+                'datetime': forecast_date.strftime('%Y-%m-%d'),
+                'date': forecast_date.strftime('%Y-%m-%d'),
+                'day_name': forecast_date.strftime('%A'),
+                'temperature': temperature,
+                'max_temp': max_temp,
+                'min_temp': min_temp,
+                'humidity': humidity,
                 'weather_condition': condition,
-                'weather_description': f"{condition.lower()} conditions",
-                'wind_speed': round(random.uniform(5, 25), 1),
-                'rainfall_probability': round(rain_prob * 100, 1),
-                'uv_index': round(random.uniform(1, 10), 1),
-                'data_source': f'Enhanced Mock Forecast - {city}',
-                'station_info': station_info
+                'weather_description': condition,
+                'wind_speed': round(random.uniform(1, 5), 1),
+                'wind_direction': round(random.uniform(0, 360), 0),
+                'rainfall_probability': round(rain_prob * 100, 0),
+                'rainfall_amount': round(random.uniform(0, 10), 1),
+                'pressure': round(random.uniform(1008, 1015), 1),
+                'visibility': round(random.uniform(8, 15), 1) * 1000,
+                'uv_index': round(random.uniform(0, 10), 1),
+                'dew_point': round(temperature - random.uniform(2, 8), 1),
+                'heat_index': round(temperature + random.uniform(0, 3), 1),
+                'data_source': f'Enhanced Mock Data - {city}'
             })
         
+        print(f"✅ Generated {len(forecast)} days of mock forecast data")
         return forecast
     
     def analyze_weather_patterns(self, days=30):
@@ -890,6 +929,19 @@ class WeatherDataIntegrator:
         forecast = self.get_weather_forecast_enhanced(days=5)
         patterns = self.analyze_weather_patterns()
         
+        # Convert all datetime objects to ISO strings
+        if 'timestamp' in current_weather and hasattr(current_weather['timestamp'], 'isoformat'):
+            current_weather['timestamp'] = current_weather['timestamp'].isoformat()
+        
+        if forecast:
+            for item in forecast:
+                if 'datetime' in item and hasattr(item['datetime'], 'isoformat'):
+                    item['datetime'] = item['datetime'].isoformat()
+        
+        if 'regional_summary' in multi_station and 'timestamp' in multi_station['regional_summary']:
+            if hasattr(multi_station['regional_summary']['timestamp'], 'isoformat'):
+                multi_station['regional_summary']['timestamp'] = multi_station['regional_summary']['timestamp'].isoformat()
+        
         return {
             'current_weather': current_weather,
             'multi_station_data': multi_station,
@@ -898,6 +950,7 @@ class WeatherDataIntegrator:
             'alerts': multi_station['weather_alerts'],
             'impact_factor': self.calculate_weather_impact(current_weather, 1000),
             'recommendations': self.get_weather_recommendations(current_weather),
+            'environmental': self.get_environmental_impact_analysis(),
             'timestamp': datetime.now().isoformat()
         }
 

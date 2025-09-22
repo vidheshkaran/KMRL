@@ -24,7 +24,8 @@ let expandedCards = new Set();
 
 // Enhanced features state
 let maximoData = {};
-let weatherData = {};
+let weatherDataEnhanced = {};
+let dashboardWeatherData = {};
 let iotData = {};
 let sensorNetworks = {};
 let calibrationStatus = {};
@@ -6388,4 +6389,1223 @@ document.addEventListener('DOMContentLoaded', function() {
         displayEnhancedMLPerformance();
     }, 2000);
 });
+
+// ===== WEATHER MONITORING FUNCTIONALITY =====
+
+// Weather data state
+let weatherData = {
+    current: null,
+    forecast: [],
+    multiStation: {},
+    alerts: [],
+    recommendations: [],
+    patterns: {},
+    environmental: {}
+};
+
+// Weather theme state
+let currentWeatherTheme = null;
+let weatherThemeEnabled = false;
+
+// Weather API endpoints
+const WEATHER_API_ENDPOINTS = {
+    insights: '/api/weather/insights',
+    dashboard: '/api/weather/dashboard',
+    multiStation: '/api/weather/multi-station',
+    forecast: '/api/weather/forecast',
+    patterns: '/api/weather/patterns',
+    environmental: '/api/weather/environmental'
+};
+
+// Weather condition to theme mapping
+const WEATHER_THEME_MAP = {
+    'Sunny': 'weather-theme-sunny',
+    'Clear': 'weather-theme-clear',
+    'Rain': 'weather-theme-rainy',
+    'Rainy': 'weather-theme-rainy',
+    'Thunderstorm': 'weather-theme-stormy',
+    'Stormy': 'weather-theme-stormy',
+    'Clouds': 'weather-theme-cloudy',
+    'Cloudy': 'weather-theme-cloudy',
+    'Fog': 'weather-theme-cloudy',
+    'Mist': 'weather-theme-cloudy'
+};
+
+// Weather icon mapping
+const WEATHER_ICON_MAP = {
+    'Sunny': 'fas fa-sun',
+    'Clear': 'fas fa-sun',
+    'Rain': 'fas fa-cloud-rain',
+    'Rainy': 'fas fa-cloud-rain',
+    'Thunderstorm': 'fas fa-bolt',
+    'Stormy': 'fas fa-bolt',
+    'Clouds': 'fas fa-cloud',
+    'Cloudy': 'fas fa-cloud',
+    'Fog': 'fas fa-smog',
+    'Mist': 'fas fa-smog'
+};
+
+// Initialize weather monitoring
+function initializeWeatherMonitoring() {
+    console.log('🌤️ Initializing Weather Monitoring...');
+    
+    // Setup weather controls
+    setupWeatherControls();
+    
+    // Load initial weather data
+    loadWeatherData();
+    
+    // Setup auto-refresh
+    setInterval(loadWeatherData, 300000); // Refresh every 5 minutes
+    
+    console.log('✅ Weather Monitoring initialized');
+}
+
+// Setup weather control event listeners
+function setupWeatherControls() {
+    const refreshBtn = document.getElementById('refreshWeather');
+    const themeToggleBtn = document.getElementById('toggleWeatherTheme');
+    const stationSelector = document.getElementById('stationSelector');
+    const exportDataBtn = document.getElementById('exportWeatherData');
+    const exportReportBtn = document.getElementById('exportWeatherReport');
+    
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', () => {
+            loadWeatherData();
+            showNotification('Weather data refreshed', 'success');
+        });
+    }
+    
+    if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', toggleWeatherTheme);
+    }
+    
+    if (stationSelector) {
+        stationSelector.addEventListener('change', (e) => {
+            loadMultiStationWeather(e.target.value);
+        });
+    }
+    
+    if (exportDataBtn) {
+        exportDataBtn.addEventListener('click', exportWeatherData);
+    }
+    
+    if (exportReportBtn) {
+        exportReportBtn.addEventListener('click', exportWeatherReport);
+    }
+}
+
+// Load multi-station weather data
+async function loadMultiStationWeather(station = null) {
+    try {
+        console.log('🌤️ Loading multi-station weather data...');
+        
+        const response = await fetch(WEATHER_API_ENDPOINTS.multiStation);
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        weatherData.multi_station_data = data;
+        
+        // Update multi-station weather display
+        updateMultiStationWeather();
+        
+        console.log('✅ Multi-station weather data loaded successfully');
+        
+    } catch (error) {
+        console.error('❌ Error loading multi-station weather data:', error);
+        showNotification('Failed to load multi-station weather data', 'error');
+    }
+}
+
+// Load weather data from backend
+async function loadWeatherData() {
+    try {
+        console.log('🌤️ Loading weather data...');
+        
+        // Load comprehensive weather dashboard data
+        const response = await fetch(WEATHER_API_ENDPOINTS.dashboard);
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        weatherData = data;
+        
+        // Update UI components
+        updateWeatherMetrics();
+        updateCurrentWeatherDisplay();
+        updateWeatherImpactMetrics();
+        updateWeatherForecastChart();
+        updateForecastDayCards();
+        updateMultiStationWeather();
+        updateWeatherAlerts();
+        updateWeatherRecommendations();
+        updateWeatherPatternAnalysis();
+        updateEnvironmentalMetrics();
+        
+        // Apply weather-based theme
+        applyWeatherTheme(data.current_weather?.weather_condition);
+        
+        console.log('✅ Weather data loaded successfully');
+        
+    } catch (error) {
+        console.error('❌ Error loading weather data:', error);
+        showNotification('Failed to load weather data', 'error');
+        
+        // Load mock data as fallback
+        loadMockWeatherData();
+    }
+}
+
+// Load mock weather data as fallback
+function loadMockWeatherData() {
+    console.log('🌤️ Loading mock weather data...');
+    
+    weatherData = {
+        current_weather: {
+            temperature: 28.5,
+            humidity: 75.2,
+            pressure: 1013.2,
+            wind_speed: 12.5,
+            weather_condition: 'Clear',
+            weather_description: 'clear sky',
+            visibility: 10000,
+            timestamp: new Date().toISOString(),
+            data_source: 'Mock Data'
+        },
+        forecast: generateMockForecast(),
+        multi_station_data: generateMockMultiStationData(),
+        alerts: generateMockAlerts(),
+        recommendations: generateMockRecommendations(),
+        patterns: generateMockPatterns(),
+        environmental: generateMockEnvironmental(),
+        impact_factor: 1.05
+    };
+    
+    // Update UI with mock data
+    updateWeatherMetrics();
+    updateCurrentWeatherDisplay();
+    updateWeatherImpactMetrics();
+    updateWeatherForecastChart();
+    updateMultiStationWeather();
+    updateWeatherAlerts();
+    updateWeatherRecommendations();
+    updateWeatherPatternAnalysis();
+    updateEnvironmentalMetrics();
+    
+    // Apply theme based on mock weather
+    applyWeatherTheme(weatherData.current_weather.weather_condition);
+}
+
+// Update weather metrics cards
+function updateWeatherMetrics() {
+    const container = document.getElementById('weatherMetrics');
+    if (!container || !weatherData.current_weather) return;
+    
+    const current = weatherData.current_weather;
+    
+    container.innerHTML = `
+        <div class="metric-card">
+            <div class="metric-value">${current.temperature.toFixed(1)}°C</div>
+            <div class="metric-label">Current Temperature</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-value">${current.humidity.toFixed(1)}%</div>
+            <div class="metric-label">Humidity</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-value">${current.wind_speed.toFixed(1)} m/s</div>
+            <div class="metric-label">Wind Speed</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-value">${getWeatherIcon(current.weather_condition)} ${current.weather_condition}</div>
+            <div class="metric-label">Weather Condition</div>
+        </div>
+    `;
+}
+
+// Update current weather display
+function updateCurrentWeatherDisplay() {
+    const container = document.getElementById('currentWeatherDisplay');
+    if (!container || !weatherData.current_weather) return;
+    
+    const current = weatherData.current_weather;
+    const icon = getWeatherIcon(current.weather_condition);
+    
+    // Calculate additional metrics
+    const feelsLike = current.temperature + (current.humidity > 80 ? 2 : 0);
+    const uvIndex = current.uv_index || 0;
+    
+    container.innerHTML = `
+        <div class="weather-header">
+            <div class="weather-location">
+                <i class="fas fa-map-marker-alt"></i>
+                <span>${current.station_info?.name || 'Kochi Metro'}</span>
+            </div>
+            <div class="weather-timestamp">
+                <i class="fas fa-clock"></i>
+                <span>${new Date(current.timestamp).toLocaleTimeString()}</span>
+            </div>
+        </div>
+        
+        <div class="weather-main-content">
+            <div class="weather-left-section">
+                <div class="weather-temp-display">
+                    <div class="weather-temp">${current.temperature.toFixed(1)}°C</div>
+                    <div class="weather-feels-like">Feels like ${feelsLike.toFixed(1)}°C</div>
+                </div>
+                <div class="weather-condition-info">
+                    <div class="weather-icon-large">
+                        <i class="${icon}"></i>
+                    </div>
+                    <div class="weather-condition-text">
+                        <div class="weather-condition">${current.weather_description}</div>
+                        <div class="weather-data-source">${current.data_source}</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="weather-right-section">
+                <div class="weather-metrics-grid">
+                    <div class="weather-metric">
+                        <div class="metric-icon">
+                            <i class="fas fa-tint"></i>
+                        </div>
+                        <div class="metric-content">
+                            <div class="metric-label">Humidity</div>
+                            <div class="metric-value">${current.humidity.toFixed(1)}%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="weather-metric">
+                        <div class="metric-icon">
+                            <i class="fas fa-compress-arrows-alt"></i>
+                        </div>
+                        <div class="metric-content">
+                            <div class="metric-label">Pressure</div>
+                            <div class="metric-value">${current.pressure.toFixed(1)} hPa</div>
+                        </div>
+                    </div>
+                    
+                    <div class="weather-metric">
+                        <div class="metric-icon">
+                            <i class="fas fa-wind"></i>
+                        </div>
+                        <div class="metric-content">
+                            <div class="metric-label">Wind Speed</div>
+                            <div class="metric-value">${current.wind_speed.toFixed(1)} m/s</div>
+                        </div>
+                    </div>
+                    
+                    <div class="weather-metric">
+                        <div class="metric-icon">
+                            <i class="fas fa-eye"></i>
+                        </div>
+                        <div class="metric-content">
+                            <div class="metric-label">Visibility</div>
+                            <div class="metric-value">${(current.visibility / 1000).toFixed(1)} km</div>
+                        </div>
+                    </div>
+                    
+                    <div class="weather-metric">
+                        <div class="metric-icon">
+                            <i class="fas fa-sun"></i>
+                        </div>
+                        <div class="metric-content">
+                            <div class="metric-label">UV Index</div>
+                            <div class="metric-value">${uvIndex}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="weather-metric">
+                        <div class="metric-icon">
+                            <i class="fas fa-cloud-rain"></i>
+                        </div>
+                        <div class="metric-content">
+                            <div class="metric-label">Rainfall</div>
+                            <div class="metric-value">${(current.rainfall || 0).toFixed(1)} mm</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="weather-footer">
+            <div class="wind-direction-info">
+                <i class="fas fa-location-arrow wind-arrow" style="transform: rotate(${current.wind_direction || 0}deg)"></i>
+                <span>Wind Direction: ${current.wind_direction || 0}°</span>
+            </div>
+        </div>
+    `;
+}
+
+// Update weather impact metrics
+function updateWeatherImpactMetrics() {
+    const container = document.getElementById('weatherImpactMetrics');
+    if (!container) return;
+    
+    const impactFactor = weatherData.impact_factor || 1.0;
+    const current = weatherData.current_weather || {};
+    
+    container.innerHTML = `
+        <div class="weather-impact-item">
+            <div class="weather-impact-value">${impactFactor.toFixed(2)}</div>
+            <div class="weather-impact-label">Overall Impact Factor</div>
+        </div>
+        <div class="weather-impact-item">
+            <div class="weather-impact-value">${current.weather_description || 'Unknown'}</div>
+            <div class="weather-impact-label">Weather Condition</div>
+        </div>
+        <div class="weather-impact-item">
+            <div class="weather-impact-value">${current.data_source || 'Unknown'}</div>
+            <div class="weather-impact-label">Data Source</div>
+        </div>
+    `;
+}
+
+// Update weather forecast chart
+function updateWeatherForecastChart() {
+    const canvas = document.getElementById('weatherForecastChart');
+    if (!canvas || !weatherData.forecast) return;
+    
+    const ctx = canvas.getContext('2d');
+    
+    // Destroy existing chart if it exists
+    if (charts.weatherForecast) {
+        charts.weatherForecast.destroy();
+    }
+    
+    const forecastData = weatherData.forecast.slice(0, 7); // Show 7 days
+    
+    charts.weatherForecast = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: forecastData.map(item => {
+                const date = new Date(item.datetime);
+                return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            }),
+            datasets: [
+                {
+                    label: 'Max Temperature',
+                    data: forecastData.map(item => item.max_temp),
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    borderWidth: 2,
+                    fill: false,
+                    tension: 0.4,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Min Temperature',
+                    data: forecastData.map(item => item.min_temp),
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: 2,
+                    fill: false,
+                    tension: 0.4,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Rainfall Probability',
+                    data: forecastData.map(item => item.rainfall_probability),
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    borderWidth: 2,
+                    fill: false,
+                    tension: 0.4,
+                    yAxisID: 'y1',
+                    type: 'bar'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 20
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        afterLabel: function(context) {
+                            const dataIndex = context.dataIndex;
+                            const dayData = forecastData[dataIndex];
+                            return [
+                                `Humidity: ${dayData.humidity}%`,
+                                `Wind: ${dayData.wind_speed.toFixed(1)} m/s`,
+                                `UV Index: ${dayData.uv_index}`,
+                                `Condition: ${dayData.weather_condition}`
+                            ];
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    display: true,
+                    title: {
+                        display: true,
+                        text: 'Date'
+                    }
+                },
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: {
+                        display: true,
+                        text: 'Temperature (°C)'
+                    },
+                    min: 0,
+                    max: 40
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    title: {
+                        display: true,
+                        text: 'Rainfall Probability (%)'
+                    },
+                    min: 0,
+                    max: 100,
+                    grid: {
+                        drawOnChartArea: false,
+                    },
+                }
+            }
+        }
+    });
+}
+
+// Update detailed day cards
+function updateForecastDayCards() {
+    const container = document.getElementById('forecastDayCards');
+    if (!container || !weatherData.forecast) return;
+    
+    const forecastData = weatherData.forecast.slice(0, 7);
+    
+    container.innerHTML = forecastData.map(day => {
+        const date = new Date(day.datetime);
+        const dayName = day.day_name || date.toLocaleDateString('en-US', { weekday: 'long' });
+        const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const weatherIcon = getWeatherConditionIcon(day.weather_condition);
+        
+        return `
+            <div class="forecast-day-card" data-date="${day.datetime}">
+                <div class="day-header">
+                    <div class="day-name">${dayName}</div>
+                    <div class="day-date">${dateStr}</div>
+                </div>
+                
+                <div class="weather-icon-large">
+                    <i class="${weatherIcon}"></i>
+                </div>
+                
+                <div class="temp-range">
+                    <div class="max-temp">${day.max_temp}°C</div>
+                    <div class="min-temp">${day.min_temp}°C</div>
+                </div>
+                
+                <div class="weather-condition">${day.weather_condition}</div>
+                
+                <div class="weather-details">
+                    <div class="detail-item">
+                        <i class="fas fa-tint"></i>
+                        <span>${day.humidity}%</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-cloud-rain"></i>
+                        <span>${day.rainfall_probability}%</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-wind"></i>
+                        <span>${day.wind_speed.toFixed(1)} m/s</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-sun"></i>
+                        <span>UV ${day.uv_index}</span>
+                    </div>
+                </div>
+                
+                <div class="operational-impact" data-impact="${getOperationalImpact(day.weather_condition)}">
+                    <div class="impact-indicator"></div>
+                    <span class="impact-text">${getOperationalImpactText(day.weather_condition)}</span>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// Get operational impact level
+function getOperationalImpact(condition) {
+    const conditionLower = condition.toLowerCase();
+    
+    if (conditionLower.includes('thunderstorm') || conditionLower.includes('heavy rain') || conditionLower.includes('storm')) {
+        return 'high';
+    } else if (conditionLower.includes('rain') || conditionLower.includes('wind')) {
+        return 'medium';
+    } else {
+        return 'low';
+    }
+}
+
+// Get operational impact text
+function getOperationalImpactText(condition) {
+    const conditionLower = condition.toLowerCase();
+    
+    if (conditionLower.includes('thunderstorm') || conditionLower.includes('heavy rain')) {
+        return 'High Impact - Increase platform staff';
+    } else if (conditionLower.includes('rain')) {
+        return 'Medium Impact - Monitor drainage';
+    } else if (conditionLower.includes('wind')) {
+        return 'Medium Impact - Secure equipment';
+    } else {
+        return 'Low Impact - Normal operations';
+    }
+}
+function updateMultiStationWeather() {
+    const container = document.getElementById('stationWeatherGrid');
+    if (!container || !weatherData.multi_station_data) return;
+    
+    const stations = weatherData.multi_station_data.stations || {};
+    
+    container.innerHTML = Object.entries(stations).map(([stationName, data]) => `
+        <div class="station-weather-card">
+            <div class="station-name">${stationName}</div>
+            <div class="station-metrics">
+                <div class="station-metric">
+                    <div class="station-metric-value">${data.temperature.toFixed(1)}°C</div>
+                    <div class="station-metric-label">Temperature</div>
+                </div>
+                <div class="station-metric">
+                    <div class="station-metric-value">${data.humidity.toFixed(1)}%</div>
+                    <div class="station-metric-label">Humidity</div>
+                </div>
+                <div class="station-metric">
+                    <div class="station-metric-value">${data.wind_speed.toFixed(1)} m/s</div>
+                    <div class="station-metric-label">Wind Speed</div>
+                </div>
+                <div class="station-metric">
+                    <div class="station-metric-value">${data.pressure.toFixed(1)} hPa</div>
+                    <div class="station-metric-label">Pressure</div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Update weather alerts
+function updateWeatherAlerts() {
+    const container = document.getElementById('weatherAlerts');
+    if (!container || !weatherData.alerts) return;
+    
+    if (weatherData.alerts.length === 0) {
+        container.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 20px;">No weather alerts at this time</div>';
+        return;
+    }
+    
+    container.innerHTML = weatherData.alerts.map(alert => `
+        <div class="weather-alert ${alert.severity.toLowerCase()}">
+            <div class="alert-header">
+                <span class="alert-type">${alert.type}</span>
+                <span class="alert-severity">${alert.severity}</span>
+            </div>
+            <div class="alert-message">${alert.message}</div>
+            <div class="alert-recommendation">${alert.recommendation}</div>
+        </div>
+    `).join('');
+}
+
+// Update weather recommendations
+function updateWeatherRecommendations() {
+    const container = document.getElementById('weatherRecommendations');
+    console.log('🔍 updateWeatherRecommendations called');
+    console.log('Container:', container);
+    console.log('weatherData:', weatherData);
+    console.log('weatherData.recommendations:', weatherData?.recommendations);
+    
+    if (!container) {
+        console.log('❌ Container not found');
+        return;
+    }
+    
+    if (!weatherData || !weatherData.recommendations) {
+        console.log('❌ No weather data or recommendations');
+        container.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 20px;">Loading recommendations...</div>';
+        return;
+    }
+    
+    if (weatherData.recommendations.length === 0) {
+        console.log('❌ No recommendations available');
+        container.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 20px;">No specific recommendations at this time</div>';
+        return;
+    }
+    
+    console.log('✅ Rendering recommendations:', weatherData.recommendations);
+    container.innerHTML = weatherData.recommendations.map(rec => `
+        <div class="weather-recommendation">
+            <i class="fas fa-lightbulb recommendation-icon"></i>
+            <span>${rec}</span>
+        </div>
+    `).join('');
+}
+
+// Update weather pattern analysis
+function updateWeatherPatternAnalysis() {
+    const container = document.getElementById('weatherPatternAnalysis');
+    if (!container || !weatherData.patterns) return;
+    
+    const patterns = weatherData.patterns;
+    
+    container.innerHTML = `
+        <div class="pattern-analysis-item">
+            <div class="pattern-title">Temperature Trends</div>
+            <div class="pattern-metrics">
+                <div class="pattern-metric">
+                    <div class="pattern-metric-value">${patterns.temperature_trends?.trend || 'Stable'}</div>
+                    <div class="pattern-metric-label">Trend</div>
+                </div>
+                <div class="pattern-metric">
+                    <div class="pattern-metric-value">${patterns.temperature_trends?.average || '--'}°C</div>
+                    <div class="pattern-metric-label">Average</div>
+                </div>
+            </div>
+        </div>
+        <div class="pattern-analysis-item">
+            <div class="pattern-title">Humidity Patterns</div>
+            <div class="pattern-metrics">
+                <div class="pattern-metric">
+                    <div class="pattern-metric-value">${patterns.humidity_patterns?.average || '--'}%</div>
+                    <div class="pattern-metric-label">Average</div>
+                </div>
+                <div class="pattern-metric">
+                    <div class="pattern-metric-value">${patterns.humidity_patterns?.peak_hours || '--'}</div>
+                    <div class="pattern-metric-label">Peak Hours</div>
+                </div>
+            </div>
+        </div>
+        <div class="pattern-analysis-item">
+            <div class="pattern-title">Rainfall Analysis</div>
+            <div class="pattern-metrics">
+                <div class="pattern-metric">
+                    <div class="pattern-metric-value">${patterns.rainfall_analysis?.frequency || 'Low'}</div>
+                    <div class="pattern-metric-label">Frequency</div>
+                </div>
+                <div class="pattern-metric">
+                    <div class="pattern-metric-value">${patterns.rainfall_analysis?.intensity || 'Light'}</div>
+                    <div class="pattern-metric-label">Intensity</div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Update environmental metrics
+function updateEnvironmentalMetrics() {
+    const container = document.getElementById('environmentalMetrics');
+    if (!container || !weatherData.environmental) return;
+    
+    const env = weatherData.environmental;
+    
+    container.innerHTML = `
+        <div class="environmental-metric">
+            <div class="environmental-metric-value">${env.temperature_impact || 'Moderate'}</div>
+            <div class="environmental-metric-label">Temperature Impact</div>
+            <div class="environmental-metric-score score-${(env.temperature_impact || 'moderate').toLowerCase()}">${env.temperature_impact || 'Moderate'}</div>
+        </div>
+        <div class="environmental-metric">
+            <div class="environmental-metric-value">${env.humidity_impact || 'Moderate'}</div>
+            <div class="environmental-metric-label">Humidity Impact</div>
+            <div class="environmental-metric-score score-${(env.humidity_impact || 'moderate').toLowerCase()}">${env.humidity_impact || 'Moderate'}</div>
+        </div>
+        <div class="environmental-metric">
+            <div class="environmental-metric-value">${env.sustainability_score || '--'}</div>
+            <div class="environmental-metric-label">Sustainability Score</div>
+            <div class="environmental-metric-score score-${getScoreLevel(env.sustainability_score)}">${getScoreLevel(env.sustainability_score)}</div>
+        </div>
+    `;
+}
+
+// Apply weather-based theme
+function applyWeatherTheme(weatherCondition) {
+    if (!weatherThemeEnabled) return;
+    
+    // Remove existing weather themes
+    Object.values(WEATHER_THEME_MAP).forEach(theme => {
+        document.body.classList.remove(theme);
+    });
+    
+    // Apply new theme based on weather condition
+    const themeClass = WEATHER_THEME_MAP[weatherCondition] || 'weather-theme-clear';
+    document.body.classList.add(themeClass);
+    currentWeatherTheme = themeClass;
+    
+    // Add weather-specific animations
+    addWeatherAnimations(weatherCondition);
+}
+
+// Toggle weather theme
+function toggleWeatherTheme() {
+    weatherThemeEnabled = !weatherThemeEnabled;
+    
+    if (weatherThemeEnabled) {
+        applyWeatherTheme(weatherData.current_weather?.weather_condition);
+        showNotification('Weather theme enabled', 'success');
+    } else {
+        // Remove all weather themes
+        Object.values(WEATHER_THEME_MAP).forEach(theme => {
+            document.body.classList.remove(theme);
+        });
+        currentWeatherTheme = null;
+        showNotification('Weather theme disabled', 'info');
+    }
+}
+
+// Add weather-specific animations
+function addWeatherAnimations(weatherCondition) {
+    const weatherCard = document.querySelector('.weather-current-card');
+    if (!weatherCard) return;
+    
+    // Remove existing animation classes
+    weatherCard.classList.remove('weather-animation-rain', 'weather-animation-lightning', 'weather-animation-clouds', 'weather-animation-sun');
+    
+    // Add appropriate animation based on weather condition
+    switch (weatherCondition) {
+        case 'Rain':
+        case 'Rainy':
+            weatherCard.classList.add('weather-animation-rain');
+            break;
+        case 'Thunderstorm':
+        case 'Stormy':
+            weatherCard.classList.add('weather-animation-lightning');
+            break;
+        case 'Clouds':
+        case 'Cloudy':
+        case 'Fog':
+        case 'Mist':
+            weatherCard.classList.add('weather-animation-clouds');
+            break;
+        case 'Sunny':
+        case 'Clear':
+            weatherCard.classList.add('weather-animation-sun');
+            break;
+    }
+}
+
+// Get weather icon
+function getWeatherIcon(condition) {
+    return WEATHER_ICON_MAP[condition] || 'fas fa-question';
+}
+
+// Enhanced weather condition to icon mapping for forecast
+function getWeatherConditionIcon(condition) {
+    const conditionLower = condition.toLowerCase();
+    
+    if (conditionLower.includes('sunny') || conditionLower.includes('clear')) {
+        return 'fas fa-sun';
+    } else if (conditionLower.includes('cloud')) {
+        return 'fas fa-cloud';
+    } else if (conditionLower.includes('rain') || conditionLower.includes('drizzle')) {
+        return 'fas fa-cloud-rain';
+    } else if (conditionLower.includes('thunderstorm') || conditionLower.includes('storm')) {
+        return 'fas fa-bolt';
+    } else if (conditionLower.includes('snow')) {
+        return 'fas fa-snowflake';
+    } else if (conditionLower.includes('mist') || conditionLower.includes('fog')) {
+        return 'fas fa-smog';
+    } else if (conditionLower.includes('wind')) {
+        return 'fas fa-wind';
+    } else if (conditionLower.includes('hot')) {
+        return 'fas fa-thermometer-full';
+    } else if (conditionLower.includes('cold')) {
+        return 'fas fa-thermometer-empty';
+    } else {
+        return 'fas fa-cloud-sun';
+    }
+}
+
+// Get score level for environmental metrics
+function getScoreLevel(score) {
+    if (score >= 80) return 'high';
+    if (score >= 60) return 'moderate';
+    return 'low';
+}
+
+// Export weather data
+function exportWeatherData() {
+    if (!weatherData.current_weather) {
+        showNotification('No weather data to export', 'warning');
+        return;
+    }
+    
+    const csvContent = generateWeatherCSV();
+    downloadCSV(csvContent, 'weather_data.csv');
+    showNotification('Weather data exported successfully', 'success');
+}
+
+// Export weather report
+function exportWeatherReport() {
+    if (!weatherData.current_weather) {
+        showNotification('No weather data to export', 'warning');
+        return;
+    }
+    
+    const reportContent = generateWeatherReport();
+    downloadText(reportContent, 'weather_report.txt');
+    showNotification('Weather report exported successfully', 'success');
+}
+
+// Generate weather CSV content
+function generateWeatherCSV() {
+    const headers = ['Timestamp', 'Temperature', 'Humidity', 'Pressure', 'Wind Speed', 'Condition', 'Description', 'Data Source'];
+    const current = weatherData.current_weather;
+    
+    const row = [
+        current.timestamp,
+        current.temperature,
+        current.humidity,
+        current.pressure,
+        current.wind_speed,
+        current.weather_condition,
+        current.weather_description,
+        current.data_source
+    ];
+    
+    return [headers.join(','), row.join(',')].join('\n');
+}
+
+// Generate weather report content
+function generateWeatherReport() {
+    const current = weatherData.current_weather;
+    const timestamp = new Date().toLocaleString();
+    
+    return `
+WEATHER MONITORING REPORT
+Generated: ${timestamp}
+
+CURRENT WEATHER CONDITIONS
+========================
+Temperature: ${current.temperature.toFixed(1)}°C
+Humidity: ${current.humidity.toFixed(1)}%
+Pressure: ${current.pressure.toFixed(1)} hPa
+Wind Speed: ${current.wind_speed.toFixed(1)} m/s
+Condition: ${current.weather_condition}
+Description: ${current.weather_description}
+Visibility: ${(current.visibility / 1000).toFixed(1)} km
+Data Source: ${current.data_source}
+
+WEATHER IMPACT ANALYSIS
+=====================
+Overall Impact Factor: ${weatherData.impact_factor?.toFixed(2) || 'N/A'}
+
+ALERTS AND RECOMMENDATIONS
+========================
+${weatherData.alerts?.length > 0 ? weatherData.alerts.map(alert => `- ${alert.type}: ${alert.message}`).join('\n') : 'No active alerts'}
+
+${weatherData.recommendations?.length > 0 ? weatherData.recommendations.map(rec => `- ${rec}`).join('\n') : 'No specific recommendations'}
+
+ENVIRONMENTAL IMPACT
+==================
+Temperature Impact: ${weatherData.environmental?.temperature_impact || 'N/A'}
+Humidity Impact: ${weatherData.environmental?.humidity_impact || 'N/A'}
+Sustainability Score: ${weatherData.environmental?.sustainability_score || 'N/A'}
+    `.trim();
+}
+
+// Mock data generators
+function generateMockForecast() {
+    const forecast = [];
+    const now = new Date();
+    
+    for (let i = 0; i < 7; i++) {
+        const date = new Date(now.getTime() + i * 24 * 60 * 60 * 1000);
+        forecast.push({
+            datetime: date.toISOString(),
+            temperature: 25 + Math.random() * 10,
+            humidity: 60 + Math.random() * 30,
+            weather_condition: ['Clear', 'Clouds', 'Rain'][Math.floor(Math.random() * 3)],
+            weather_description: 'mock forecast data'
+        });
+    }
+    
+    return forecast;
+}
+
+function generateMockMultiStationData() {
+    const stations = ['Kochi', 'Aluva', 'Kakkanad', 'Petta'];
+    const stationData = {};
+    
+    stations.forEach(station => {
+        stationData[station] = {
+            temperature: 25 + Math.random() * 10,
+            humidity: 60 + Math.random() * 30,
+            pressure: 1000 + Math.random() * 20,
+            wind_speed: 5 + Math.random() * 20,
+            weather_condition: ['Clear', 'Clouds', 'Rain'][Math.floor(Math.random() * 3)]
+        };
+    });
+    
+    return {
+        stations: stationData,
+        regional_summary: {
+            average_temperature: 28.5,
+            average_humidity: 75.2,
+            station_count: stations.length
+        }
+    };
+}
+
+function generateMockAlerts() {
+    return [
+        {
+            type: 'Temperature Alert',
+            severity: 'Medium',
+            message: 'High temperature detected',
+            recommendation: 'Ensure HVAC systems are functioning optimally'
+        }
+    ];
+}
+
+function generateMockRecommendations() {
+    return [
+        '🌡️ Monitor temperature levels for passenger comfort',
+        '💨 Ensure proper ventilation in stations',
+        '⚡ Check energy consumption during peak hours'
+    ];
+}
+
+function generateMockPatterns() {
+    return {
+        temperature_trends: {
+            trend: 'Stable',
+            average: 28.5,
+            peak_hours: '12:00-15:00'
+        },
+        humidity_patterns: {
+            average: 75.2,
+            peak_hours: '06:00-08:00'
+        },
+        rainfall_analysis: {
+            frequency: 'Low',
+            intensity: 'Light'
+        }
+    };
+}
+
+function generateMockEnvironmental() {
+    return {
+        temperature_impact: 'Moderate',
+        humidity_impact: 'Moderate',
+        sustainability_score: 75
+    };
+}
+
+// Utility functions
+function downloadCSV(content, filename) {
+    const blob = new Blob([content], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+
+function downloadText(content, filename) {
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+
+// Initialize weather monitoring when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize weather monitoring after a short delay
+    setTimeout(() => {
+        initializeWeatherMonitoring();
+    }, 1000);
+    
+    // Load dashboard weather data
+    loadDashboardWeatherData();
+    
+    // Refresh dashboard weather every 5 minutes
+    setInterval(loadDashboardWeatherData, 300000);
+});
+
+// Dashboard Weather Functions
+async function loadDashboardWeatherData() {
+    try {
+        const response = await fetch('/api/weather/dashboard-data');
+        if (!response.ok) throw new Error('Weather API error');
+        
+        dashboardWeatherData = await response.json();
+        updateDashboardWeatherElements();
+    } catch (error) {
+        console.error('Dashboard weather error:', error);
+        // Use mock data for dashboard
+        dashboardWeatherData = {
+            current_weather: {
+                temperature: 28.5,
+                humidity: 75,
+                wind_speed: 3.2,
+                visibility: 10000,
+                weather_description: 'Partly Cloudy',
+                weather_condition: 'Clouds',
+                feels_like: 30.2,
+                data_source: 'Mock Data'
+            },
+            impact_factor: 0.3,
+            recommendations: [
+                'Normal operations - weather conditions are favorable',
+                'Monitor humidity levels for passenger comfort',
+                'Standard maintenance schedule can proceed'
+            ],
+            alerts: [
+                'No active weather warnings',
+                'Light winds may affect outdoor operations'
+            ],
+            forecast: [
+                { datetime: new Date(Date.now() + 86400000).toISOString().split('T')[0], temperature: 29, weather_condition: 'Clear' },
+                { datetime: new Date(Date.now() + 172800000).toISOString().split('T')[0], temperature: 27, weather_condition: 'Clouds' },
+                { datetime: new Date(Date.now() + 259200000).toISOString().split('T')[0], temperature: 26, weather_condition: 'Rain' }
+            ]
+        };
+        updateDashboardWeatherElements();
+    }
+}
+
+function updateDashboardWeatherElements() {
+    updateDashboardCurrentWeather();
+    updateDashboardWeatherImpact();
+    updateDashboardWeatherAlerts();
+    updateDashboardMiniForecast();
+}
+
+function updateDashboardCurrentWeather() {
+    if (!dashboardWeatherData.current_weather) return;
+    
+    const current = dashboardWeatherData.current_weather;
+    
+    // Update temperature
+    const tempElement = document.getElementById('weatherTemp');
+    if (tempElement) {
+        tempElement.textContent = `${current.temperature.toFixed(1)}°C`;
+    }
+    
+    // Update feels like
+    const feelsLikeElement = document.getElementById('weatherFeelsLike');
+    if (feelsLikeElement) {
+        const feelsLike = current.feels_like || (current.temperature + (current.humidity > 80 ? 2 : 0));
+        feelsLikeElement.textContent = `Feels like ${feelsLike.toFixed(1)}°C`;
+    }
+    
+    // Update weather icon and description
+    const iconElement = document.getElementById('weatherIcon');
+    const descElement = document.getElementById('weatherDesc');
+    if (iconElement && descElement) {
+        const icon = getWeatherConditionIcon(current.weather_condition);
+        iconElement.innerHTML = `<i class="${icon}"></i>`;
+        descElement.textContent = current.weather_description || current.weather_condition;
+    }
+    
+    // Update mini metrics
+    const humidityElement = document.getElementById('weatherHumidity');
+    if (humidityElement) {
+        humidityElement.textContent = `${current.humidity.toFixed(0)}%`;
+    }
+    
+    const windElement = document.getElementById('weatherWindSpeed');
+    if (windElement) {
+        windElement.textContent = `${current.wind_speed.toFixed(1)} m/s`;
+    }
+    
+    const visibilityElement = document.getElementById('weatherVisibility');
+    if (visibilityElement) {
+        visibilityElement.textContent = `${(current.visibility / 1000).toFixed(1)} km`;
+    }
+}
+
+function updateDashboardWeatherImpact() {
+    if (!dashboardWeatherData.impact_factor) return;
+    
+    const impactElement = document.getElementById('weatherImpactFactor');
+    const statusElement = document.getElementById('weatherImpactStatus');
+    
+    if (impactElement) {
+        impactElement.textContent = dashboardWeatherData.impact_factor.toFixed(2);
+    }
+    
+    if (statusElement) {
+        const impact = dashboardWeatherData.impact_factor;
+        if (impact < 0.3) {
+            statusElement.textContent = 'Low Impact';
+            statusElement.style.background = 'rgba(40, 167, 69, 0.2)';
+            statusElement.style.color = '#28a745';
+        } else if (impact < 0.7) {
+            statusElement.textContent = 'Medium Impact';
+            statusElement.style.background = 'rgba(255, 193, 7, 0.2)';
+            statusElement.style.color = '#ffc107';
+        } else {
+            statusElement.textContent = 'High Impact';
+            statusElement.style.background = 'rgba(220, 53, 69, 0.2)';
+            statusElement.style.color = '#dc3545';
+        }
+    }
+    
+    // Update recommendations
+    const recommendationsElement = document.getElementById('weatherRecommendations');
+    if (recommendationsElement && dashboardWeatherData.recommendations) {
+        recommendationsElement.innerHTML = dashboardWeatherData.recommendations.map(rec => `
+            <div class="recommendation-item">
+                <i class="fas fa-lightbulb"></i>
+                <span>${rec}</span>
+            </div>
+        `).join('');
+    }
+}
+
+function updateDashboardWeatherAlerts() {
+    const alertsElement = document.getElementById('weatherAlertsDisplay');
+    if (!alertsElement || !dashboardWeatherData.alerts) return;
+    
+    alertsElement.innerHTML = dashboardWeatherData.alerts.map(alert => `
+        <div class="alert-item">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span>${alert}</span>
+        </div>
+    `).join('');
+}
+
+function updateDashboardMiniForecast() {
+    const forecastElement = document.getElementById('miniForecast');
+    if (!forecastElement || !dashboardWeatherData.forecast) return;
+    
+    const next3Days = dashboardWeatherData.forecast.slice(0, 3);
+    
+    forecastElement.innerHTML = next3Days.map(day => {
+        const date = new Date(day.datetime);
+        const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+        const icon = getWeatherConditionIcon(day.weather_condition);
+        
+        return `
+            <div class="mini-forecast-day">
+                <div class="day-name">${dayName}</div>
+                <div class="day-icon"><i class="${icon}"></i></div>
+                <div class="day-temp">${day.temperature.toFixed(0)}°C</div>
+                <div class="day-condition">${day.weather_condition}</div>
+            </div>
+        `;
+    }).join('');
+}
 
