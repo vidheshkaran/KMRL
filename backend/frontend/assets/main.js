@@ -26,9 +26,6 @@ let expandedCards = new Set();
 let maximoData = {};
 let weatherDataEnhanced = {};
 let dashboardWeatherData = {};
-let iotData = {};
-let sensorNetworks = {};
-let calibrationStatus = {};
 
 // Notification system
 let notifications = [];
@@ -40,6 +37,22 @@ document.addEventListener('DOMContentLoaded', () => {
   setupMobileMenu();
   setupAIOptimization();
   setupNotificationCenter();
+  
+  // Force stabling dashboard to load CSV data on page load
+  setTimeout(() => {
+    console.log('🚀 DOMContentLoaded: Forcing stabling dashboard CSV reload...');
+    if (typeof forceReloadFromCSVNow === 'function') {
+      forceReloadFromCSVNow();
+      // Ensure table renders after data loads
+      setTimeout(() => {
+        if (document.getElementById('stablingTableBody') && typeof renderStablingTable === 'function') {
+          console.log('🔄 Rendering stabling table with CSV data...');
+          renderStablingTable();
+          populateStablingFilters();
+        }
+      }, 1500);
+    }
+  }, 1000);
   setupEnhancedFeatures();
   setupTimetableRefresh();
   loadSection('dashboard');
@@ -356,6 +369,7 @@ async function loadSection(name){
     case 'fleet': return loadFleet();
     case 'maintenance': return loadMaintenance();
     case 'branding': return loadBranding();
+    case 'whatif': return loadWhatIf();
     case 'alerts': return loadAlerts();
     case 'analytics': return loadAnalytics();
     case 'maps': return loadMaps();
@@ -365,9 +379,7 @@ async function loadSection(name){
     case 'maximo': return loadMaximo();
     case 'energy': return loadEnergy();
     case 'weather': return loadWeather();
-    case 'iot': return loadIoT();
     case 'reports': return loadReports();
-    case 'utils': return loadUtils();
   }
 }
 
@@ -531,7 +543,18 @@ async function loadFleet(){
   
   try {
     const res = await fetch(`${API_ROOT}/api/fleet?t=${Date.now()}`).then(r=>r.json()).catch(()=>null);
-    const metricsRow = document.getElementById('fleetMetrics'); 
+    const metricsRow = document.getElementById('fleetMetrics');
+    
+    // Initialize Fleet Stabling Dashboard
+    initStablingDashboard();
+    
+    // Force load CSV data for stabling dashboard
+    setTimeout(() => {
+      console.log('🚀 Force loading CSV data in loadFleet...');
+      if (typeof showCSVDataNow === 'function') {
+        showCSVDataNow();
+      }
+    }, 1000); 
     metricsRow.innerHTML='';
     
     // Enhanced metrics with real data from CSV
@@ -1659,7 +1682,7 @@ async function loadAnalytics(){
   try {
     // Debug: Check if all chart elements exist
     const chartElements = [
-      'healthChart', 'iotChart', 'performanceTrendsChart', 'efficiencyChart'
+      'healthChart', 'performanceTrendsChart', 'efficiencyChart'
     ];
     
     chartElements.forEach(id => {
@@ -1696,7 +1719,6 @@ async function loadAnalytics(){
         availability_rate: 50.0,
         avg_ai_score: 0.0,
         avg_reliability: 0.0,
-        iot_sensors: 156,
         data_points: 2400000,
         performance_trends: {
           uptime: [95,96,94,97,95,96,98],
@@ -1744,54 +1766,6 @@ async function loadAnalytics(){
     });
     }
     
-    // Enhanced IoT Sensors Chart
-    const iotctx = document.getElementById('iotChart');
-    if (iotctx) {
-      const ctx = iotctx.getContext('2d');
-    if(charts.iot) charts.iot.destroy();
-      
-      // Get IoT data from analytics data
-      const iotData = analyticsData.analytics.iot_sensors || 156;
-      const iotLabels = ['00:00','04:00','08:00','12:00','16:00','20:00'];
-      const iotReadings = [12,25,18,22,28,15]; // Mock data for now
-      
-      charts.iot = new Chart(ctx, {
-      type:'line',
-      data:{
-          labels: iotLabels,
-        datasets:[{
-          label: 'Sensor Readings',
-            data: iotReadings,
-          borderColor: '#3498db',
-          backgroundColor: 'rgba(52, 152, 219, 0.1)',
-          fill: true,
-          tension: 0.4,
-          borderWidth: 3,
-          pointBackgroundColor: '#3498db',
-          pointBorderColor: '#fff',
-          pointBorderWidth: 2,
-          pointRadius: 6
-        }]
-      },
-      options:{
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false }
-        },
-        scales: {
-          y: {
-            beginAtZero: true,
-            grid: { color: 'rgba(0,0,0,0.1)' },
-            title: {
-              display: true,
-              text: 'Sensor Count'
-            }
-          }
-        }
-      }
-    });
-    }
     
     // Performance Trends Chart
     const ptctx = document.getElementById('performanceTrendsChart');
@@ -2276,7 +2250,6 @@ function updateAnalyticsDisplay() {
       availability_rate: 50.0,
       avg_ai_score: 0.0,
       avg_reliability: 0.0,
-      iot_sensors: 156,
       data_points: 2400000
     };
   }
@@ -2299,13 +2272,6 @@ function updateAnalyticsDisplay() {
       icon: 'fas fa-heartbeat', 
       color: 'var(--gradient-success)',
       trend: '+5.2%'
-    },
-    {
-      label: 'IoT Sensors Active', 
-      value: data.iot_sensors || 156, 
-      icon: 'fas fa-microchip', 
-      color: 'var(--gradient-info)',
-      trend: '+12'
     },
     {
       label: 'Service Ready', 
@@ -3742,67 +3708,6 @@ async function loadWeather(){
   }
 }
 
-/* IoT Sensors */
-async function loadIoT(){
-  showLoading('iotMetrics');
-  
-  try {
-    // Load IoT metrics
-    const metricsRow = document.getElementById('iotMetrics');
-    metricsRow.innerHTML = `
-      <div class="metric-card">
-        <div class="metric-label">Active Sensors</div>
-        <div class="metric-value">156</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Health Score</div>
-        <div class="metric-value">92.3%</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Anomalies Detected</div>
-        <div class="metric-value">3</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Data Points</div>
-        <div class="metric-value">2.4M</div>
-      </div>
-    `;
-    
-    // Setup IoT sensor management
-    document.getElementById('initSensors')?.addEventListener('click', async () => {
-      try {
-        const response = await fetch(`${API_ROOT}/api/iot/initialize-sensors`, { method: 'POST' });
-        const data = await response.json();
-        alert(`Sensors initialized: ${data.trainsets_with_sensors} trainsets`);
-      } catch (error) {
-        alert('Error initializing sensors');
-      }
-    });
-    
-    document.getElementById('simulateUpdates')?.addEventListener('click', async () => {
-      try {
-        const response = await fetch(`${API_ROOT}/api/iot/simulate-sensor-updates`, { method: 'POST' });
-        const data = await response.json();
-        alert(`Sensor updates simulated: ${data.trainsets_updated} trainsets`);
-      } catch (error) {
-        alert('Error simulating sensor updates');
-      }
-    });
-    
-    document.getElementById('trainAnomaly')?.addEventListener('click', async () => {
-      try {
-        const response = await fetch(`${API_ROOT}/api/iot/train-anomaly-model`, { method: 'POST' });
-        const data = await response.json();
-        alert(`Anomaly model trained: ${data.training_records} records`);
-      } catch (error) {
-        alert('Error training anomaly model');
-      }
-    });
-    
-  } catch (error) {
-    console.error('Error loading IoT section:', error);
-  }
-}
 
 /* Reports */
 async function loadReports(){
@@ -3878,97 +3783,6 @@ async function loadReports(){
   }
 }
 
-/* Utilities */
-async function loadUtils(){
-  showLoading('utilsMetrics');
-  
-  try {
-    // Load utils metrics
-    const metricsRow = document.getElementById('utilsMetrics');
-    metricsRow.innerHTML = `
-      <div class="metric-card">
-        <div class="metric-label">Fleet Score</div>
-        <div class="metric-value">87.3</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Top Performers</div>
-        <div class="metric-value">12</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Underperformers</div>
-        <div class="metric-value">3</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Avg Efficiency</div>
-        <div class="metric-value">91.2%</div>
-      </div>
-    `;
-    
-    // Setup utility functions
-    document.getElementById('calculateScores')?.addEventListener('click', async () => {
-      try {
-        const response = await fetch(`${API_ROOT}/api/utils/scores/fleet`);
-        const data = await response.json();
-        
-        document.getElementById('utilsResult').innerHTML = `
-          <div class="card" style="margin-top: 16px;">
-            <h4>Fleet Scoring Results</h4>
-            <p><strong>Total Trainsets:</strong> ${data.fleet_scores?.total_trainsets || 'N/A'}</p>
-            <p><strong>Average Score:</strong> ${data.fleet_scores?.summary?.average_comprehensive_score || 'N/A'}</p>
-            <p><strong>Service Ready:</strong> ${data.fleet_scores?.summary?.service_ready || 'N/A'}</p>
-            <p><strong>Standby:</strong> ${data.fleet_scores?.summary?.standby || 'N/A'}</p>
-          </div>
-        `;
-      } catch (error) {
-        document.getElementById('utilsResult').innerHTML = `<div class="error">Error calculating scores</div>`;
-      }
-    });
-    
-    document.getElementById('getInsights')?.addEventListener('click', async () => {
-      try {
-        const response = await fetch(`${API_ROOT}/api/utils/scores/insights`);
-        const data = await response.json();
-        
-        document.getElementById('utilsResult').innerHTML = `
-          <div class="card" style="margin-top: 16px;">
-            <h4>Fleet Insights</h4>
-            <ul>
-              ${(data.insights || []).map(insight => `<li>${insight}</li>`).join('')}
-            </ul>
-          </div>
-        `;
-      } catch (error) {
-        document.getElementById('utilsResult').innerHTML = `<div class="error">Error getting insights</div>`;
-      }
-    });
-    
-    document.getElementById('compareScores')?.addEventListener('click', async () => {
-      try {
-        const response = await fetch(`${API_ROOT}/api/utils/scores/comparison`);
-        const data = await response.json();
-        
-        document.getElementById('utilsResult').innerHTML = `
-          <div class="card" style="margin-top: 16px;">
-            <h4>Score Comparison</h4>
-            <div style="max-height: 300px; overflow-y: auto;">
-              ${(data.comparison_data || []).slice(0, 10).map(train => `
-                <div style="display: flex; justify-content: space-between; padding: 8px; border-bottom: 1px solid #eee;">
-                  <span><strong>${train.trainset_id}</strong></span>
-                  <span>Score: ${train.comprehensive_score}</span>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        `;
-      } catch (error) {
-        document.getElementById('utilsResult').innerHTML = `<div class="error">Error comparing scores</div>`;
-      }
-    });
-    
-  } catch (error) {
-    console.error('Error loading utils section:', error);
-  }
-}
 
 // Maintenance Tab Functions
 async function loadMaintenance() {
@@ -4664,13 +4478,7 @@ async function loadCampaignCategories() {
 function populateCategoryDropdowns() {
   if (!campaignCategories) return;
   
-  // Populate filter dropdowns
-  const advertiserFilter = document.getElementById('advertiserFilter');
-  if (advertiserFilter) {
-    advertiserFilter.innerHTML = '<option value="all">All</option>' +
-      campaignCategories.advertisers.map(adv => `<option value="${adv}">${adv}</option>`).join('');
-  }
-  
+  // Populate category filter dropdown
   const categoryFilter = document.getElementById('categoryFilter');
   if (categoryFilter) {
     categoryFilter.innerHTML = '<option value="all">All</option>' +
@@ -4681,12 +4489,19 @@ function populateCategoryDropdowns() {
 // Load campaign data
 async function loadCampaignData() {
   try {
+    console.log('Loading campaign data...');
     const response = await fetch('/api/branding/campaign-data');
     const data = await response.json();
     
+    console.log('Campaign data response:', data);
+    
     if (data.status === 'success') {
       brandingData = data.data;
+      console.log('Campaign data loaded successfully:', brandingData.length, 'campaigns');
+      console.log('Sample campaign data:', brandingData[0]);
       displayCampaignData(brandingData);
+    } else {
+      console.error('Failed to load campaign data:', data);
     }
   } catch (error) {
     console.error('Error loading campaign data:', error);
@@ -4714,19 +4529,26 @@ function displayCampaignData(data) {
 
 // Setup event listeners for branding section
 function setupBrandingEventListeners() {
+  console.log('Setting up branding event listeners...');
+  
   // Filter controls
-  const advertiserFilter = document.getElementById('advertiserFilter');
   const categoryFilter = document.getElementById('categoryFilter');
   const minRoiFilter = document.getElementById('minRoiFilter');
   const minRoiValue = document.getElementById('minRoiValue');
-  const clearFiltersBtn = document.getElementById('clearFilters');
+  const clearFiltersBtn = document.getElementById('clearCampaignFilters');
   
-  if (advertiserFilter) {
-    advertiserFilter.addEventListener('change', applyFilters);
-  }
+  console.log('Filter elements found:', {
+    categoryFilter: !!categoryFilter,
+    minRoiFilter: !!minRoiFilter,
+    minRoiValue: !!minRoiValue,
+    clearFiltersBtn: !!clearFiltersBtn
+  });
   
   if (categoryFilter) {
     categoryFilter.addEventListener('change', applyFilters);
+    console.log('Category filter event listener added');
+  } else {
+    console.warn('Category filter element not found');
   }
   
   if (minRoiFilter && minRoiValue) {
@@ -4734,10 +4556,16 @@ function setupBrandingEventListeners() {
       minRoiValue.textContent = parseFloat(e.target.value).toFixed(2);
       applyFilters();
     });
+    console.log('ROI filter event listener added');
+  } else {
+    console.warn('ROI filter elements not found');
   }
   
   if (clearFiltersBtn) {
     clearFiltersBtn.addEventListener('click', clearFilters);
+    console.log('Clear filters button event listener added');
+  } else {
+    console.warn('Clear filters button not found');
   }
   
   // Export buttons
@@ -4756,53 +4584,80 @@ function setupBrandingEventListeners() {
 
 // Apply filters to campaign data
 function applyFilters() {
-  if (!brandingData) return;
+  console.log('applyFilters called');
   
-  const advertiserFilter = document.getElementById('advertiserFilter').value;
+  if (!brandingData) {
+    console.warn('No branding data available for filtering');
+    return;
+  }
+  
   const categoryFilter = document.getElementById('categoryFilter').value;
   const minRoiFilter = parseFloat(document.getElementById('minRoiFilter').value);
   
+  console.log('Filter values:', { categoryFilter, minRoiFilter });
+  
   let filteredData = brandingData.filter(campaign => {
-    const advertiserMatch = advertiserFilter === 'all' || campaign.advertiser === advertiserFilter;
     const categoryMatch = categoryFilter === 'all' || campaign.category === categoryFilter;
     const roiMatch = campaign.roi >= minRoiFilter;
     
-    return advertiserMatch && categoryMatch && roiMatch;
+    return categoryMatch && roiMatch;
   });
   
+  console.log(`Filtered ${filteredData.length} campaigns from ${brandingData.length} total`);
   displayCampaignData(filteredData);
 }
 
 // Clear all filters
 function clearFilters() {
-  document.getElementById('advertiserFilter').value = 'all';
-  document.getElementById('categoryFilter').value = 'all';
-  document.getElementById('minRoiFilter').value = '0.00';
-  document.getElementById('minRoiValue').textContent = '0.00';
+  console.log('clearFilters called');
+  
+  const categoryFilter = document.getElementById('categoryFilter');
+  const minRoiFilter = document.getElementById('minRoiFilter');
+  const minRoiValue = document.getElementById('minRoiValue');
+  
+  if (categoryFilter) categoryFilter.value = 'all';
+  if (minRoiFilter) minRoiFilter.value = '0.00';
+  if (minRoiValue) minRoiValue.textContent = '0.00';
   
   if (brandingData) {
     displayCampaignData(brandingData);
+    console.log('Filters cleared, showing all data');
+  } else {
+    console.warn('No branding data available to display');
   }
 }
 
 // Initialize branding charts
 function initBrandingCharts() {
-  if (!brandingData) return;
+  console.log('Initializing branding charts...');
+  console.log('Branding data available:', !!brandingData, brandingData ? brandingData.length : 0);
+  
+  if (!brandingData) {
+    console.warn('No branding data available for charts');
+    return;
+  }
   
   // Top campaigns chart
+  console.log('Initializing top campaigns chart...');
   initTopCampaignsChart();
   
   // Revenue distribution chart
+  console.log('Initializing revenue distribution chart...');
   initRevenueDistributionChart();
   
   // ROI vs Investment chart
+  console.log('Initializing ROI investment chart...');
   initROIInvestmentChart();
   
   // Engagement demographic chart
+  console.log('Initializing engagement demographic chart...');
   initEngagementDemographicChart();
   
   // Peak hour performance chart
+  console.log('Initializing peak hour performance chart...');
   initPeakHourChart();
+  
+  console.log('All branding charts initialized');
 }
 
 // Initialize top campaigns chart
@@ -5017,71 +4872,913 @@ function initEngagementDemographicChart() {
 
 // Initialize peak hour performance chart
 function initPeakHourChart() {
-  const ctx = document.getElementById('peakHourChart');
-  if (!ctx) return;
+  console.log('Initializing peak hour performance chart...');
   
+  const ctx = document.getElementById('peakHourChart');
+  if (!ctx) {
+    console.warn('Peak hour chart canvas not found');
+    return;
+  }
+  
+  if (!brandingData || brandingData.length === 0) {
+    console.warn('No branding data available for peak hour chart, using sample data');
+    // Use sample data for demonstration
+    const sampleData = {
+      labels: ['Standard', 'Accessible', 'Women'],
+      data: [1.7, 2.0, 1.65]
+    };
+    createPeakHourChart(ctx, sampleData);
+    return;
+  }
+  
+  console.log('Branding data available:', brandingData.length, 'campaigns');
+  
+  // Group data by compartment type and calculate average performance
   const compartmentPerformance = {};
   brandingData.forEach(campaign => {
-    if (!compartmentPerformance[campaign.compartment_type]) {
-      compartmentPerformance[campaign.compartment_type] = [];
+    const compartment = campaign.compartment_type || 'Unknown';
+    const performance = parseFloat(campaign.peak_hour_performance) || 0;
+    
+    if (!compartmentPerformance[compartment]) {
+      compartmentPerformance[compartment] = [];
     }
-    compartmentPerformance[campaign.compartment_type].push(campaign.peak_hour_performance);
+    compartmentPerformance[compartment].push(performance);
   });
   
-  const labels = Object.keys(compartmentPerformance);
-  const datasets = labels.map(compartment => ({
-    label: compartment,
-    data: compartmentPerformance[compartment],
-    backgroundColor: `hsl(${Math.random() * 360}, 70%, 50%)`
-  }));
+  console.log('Compartment performance data:', compartmentPerformance);
   
-  new Chart(ctx, {
-    type: 'boxplot',
-    data: {
-      labels: labels,
-      datasets: datasets
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        title: {
-          display: true,
-          text: 'Peak Hour Performance by Compartment Type'
-        }
+  // Calculate average performance for each compartment
+  const labels = Object.keys(compartmentPerformance);
+  const data = labels.map(compartment => {
+    const performances = compartmentPerformance[compartment];
+    const average = performances.reduce((sum, val) => sum + val, 0) / performances.length;
+    return parseFloat(average.toFixed(2));
+  });
+  
+  console.log('Chart data:', { labels, data });
+  
+  const chartData = { labels, data };
+  createPeakHourChart(ctx, chartData);
+}
+
+// Helper function to create the peak hour chart
+function createPeakHourChart(ctx, chartData) {
+  console.log('Creating peak hour chart with data:', chartData);
+  
+  // Create colors for each compartment
+  const colors = [
+    'rgba(54, 162, 235, 0.8)',
+    'rgba(255, 99, 132, 0.8)',
+    'rgba(255, 205, 86, 0.8)',
+    'rgba(75, 192, 192, 0.8)',
+    'rgba(153, 102, 255, 0.8)',
+    'rgba(255, 159, 64, 0.8)'
+  ];
+  
+  try {
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: chartData.labels,
+        datasets: [{
+          label: 'Average Peak Hour Performance',
+          data: chartData.data,
+          backgroundColor: colors.slice(0, chartData.labels.length),
+          borderColor: colors.slice(0, chartData.labels.length).map(color => color.replace('0.8', '1')),
+          borderWidth: 2
+        }]
       },
-      scales: {
-        y: {
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
           title: {
             display: true,
-            text: 'Peak Hour Performance'
+            text: 'Peak Hour Performance by Compartment Type',
+            font: {
+              size: 16,
+              weight: 'bold'
+            }
+          },
+          legend: {
+            display: false
           }
         },
-        x: {
-          title: {
-            display: true,
-            text: 'Compartment Type'
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: 'Average Peak Hour Performance',
+              font: {
+                size: 12,
+                weight: 'bold'
+              }
+            },
+            ticks: {
+              precision: 1
+            }
+          },
+          x: {
+            title: {
+              display: true,
+              text: 'Compartment Type',
+              font: {
+                size: 12,
+                weight: 'bold'
+              }
+            }
           }
+        }
+      }
+    });
+    
+    console.log('Peak hour performance chart created successfully');
+  } catch (error) {
+    console.error('Error creating peak hour chart:', error);
+  }
+}
+
+// ===========================================
+// FLEET STABLING DASHBOARD
+// ===========================================
+
+// Stabling data management
+let stablingData = [];
+let stablingSortColumn = 'trainset';
+let stablingSortDirection = 'asc';
+
+// Initialize stabling dashboard
+function initStablingDashboard() {
+  console.log('Initializing Fleet Stabling Dashboard...');
+  
+  // Check if required elements exist
+  const tableBody = document.getElementById('stablingTableBody');
+  if (!tableBody) {
+    console.error('Stabling table body not found!');
+    return;
+  }
+  
+  // Load data from localStorage or use sample data
+  loadStablingData();
+  
+  // Setup event listeners
+  setupStablingEventListeners();
+  
+  // Populate filters
+  populateStablingFilters();
+  
+  // Render table
+  renderStablingTable();
+  
+  console.log('Fleet Stabling Dashboard initialized with', stablingData.length, 'trainsets');
+  
+  // If no data loaded, try to force reload from CSV
+  if (stablingData.length === 0) {
+    console.log('No data loaded, attempting to force reload from CSV...');
+    setTimeout(() => {
+      forceReloadFromCSV();
+    }, 1000);
+  }
+}
+
+// Load stabling data from localStorage or create sample data
+function loadStablingData() {
+  const savedData = localStorage.getItem('kmrl_stabling_data');
+  
+  // Always try to load from CSV first to get the latest data
+  console.log('Attempting to load from CSV first...');
+  loadStablingDataFromCSV();
+}
+
+// Load stabling data from CSV file
+async function loadStablingDataFromCSV() {
+  try {
+    console.log('🔄 Attempting to load stabling data from CSV...');
+    const response = await fetch('/api/fleet/stabling-data');
+    console.log('📡 API response status:', response.status);
+    
+    if (response.ok) {
+      const data = await response.json();
+      console.log('📊 API response data:', data);
+      console.log('📊 Data length:', data.data ? data.data.length : 'No data array');
+      
+      if (data.status === 'success' && data.data && data.data.length > 0) {
+        stablingData = data.data.map((item, index) => ({
+          id: index + 1,
+          trainset: item.trainset_id,
+          bay: item.bay_number,
+          status: item.status,
+          depot: item.depot,
+          line: item.line,
+          operational_hours: item.operational_hours || 0,
+          energy_efficiency: item.energy_efficiency || 0,
+          passenger_capacity: item.passenger_capacity || 1200,
+          last_maintenance: item.last_maintenance,
+          next_maintenance: item.next_maintenance,
+          conflict_status: item.conflict_status,
+          notes: item.notes
+        }));
+        saveStablingData();
+        console.log('✅ Loaded stabling data from CSV:', stablingData.length, 'trainsets');
+        console.log('📋 Sample data:', stablingData[0]);
+        
+        // Force render the table if we're on the fleet page
+        if (document.getElementById('stablingTableBody')) {
+          console.log('🔄 Rendering table with CSV data...');
+          renderStablingTable();
+          populateStablingFilters();
+        }
+        return;
+      } else {
+        console.log('❌ API response not successful or no data:', data);
+      }
+    } else {
+      console.log('❌ API response not OK:', response.status, response.statusText);
+      const errorText = await response.text();
+      console.log('❌ Error details:', errorText);
+    }
+  } catch (error) {
+    console.log('❌ CSV loading failed, using sample data:', error);
+  }
+  
+  // Fallback to sample data
+  console.log('🔄 Falling back to sample data...');
+  createSampleStablingData();
+}
+
+// Create sample stabling data
+function createSampleStablingData() {
+  const sampleData = [
+    { id: 1, trainset: 'TS001', bay: 'A1', status: 'Service', depot: 'Kakkanad Depot', line: 'Line 1', operational_hours: 1250, energy_efficiency: 0.92, passenger_capacity: 1200 },
+    { id: 2, trainset: 'TS002', bay: 'A2', status: 'Service', depot: 'Kakkanad Depot', line: 'Line 1', operational_hours: 1180, energy_efficiency: 0.89, passenger_capacity: 1200 },
+    { id: 3, trainset: 'TS003', bay: 'A3', status: 'Standby', depot: 'Kakkanad Depot', line: 'Line 1', operational_hours: 980, energy_efficiency: 0.85, passenger_capacity: 1200 },
+    { id: 4, trainset: 'TS004', bay: 'A4', status: 'Service', depot: 'Kakkanad Depot', line: 'Line 1', operational_hours: 1320, energy_efficiency: 0.94, passenger_capacity: 1200 },
+    { id: 5, trainset: 'TS005', bay: 'A5', status: 'IBL/Maintenance', depot: 'Kakkanad Depot', line: 'Line 1', operational_hours: 0, energy_efficiency: 0.00, passenger_capacity: 1200 },
+    { id: 6, trainset: 'TS006', bay: 'B1', status: 'Service', depot: 'Petta Depot', line: 'Line 2', operational_hours: 1100, energy_efficiency: 0.87, passenger_capacity: 1200 },
+    { id: 7, trainset: 'TS007', bay: 'B2', status: 'Standby', depot: 'Petta Depot', line: 'Line 2', operational_hours: 890, energy_efficiency: 0.83, passenger_capacity: 1200 },
+    { id: 8, trainset: 'TS008', bay: 'B3', status: 'Service', depot: 'Petta Depot', line: 'Line 2', operational_hours: 1280, energy_efficiency: 0.91, passenger_capacity: 1200 },
+    { id: 9, trainset: 'TS009', bay: 'B4', status: 'Service', depot: 'Petta Depot', line: 'Line 2', operational_hours: 1350, energy_efficiency: 0.95, passenger_capacity: 1200 },
+    { id: 10, trainset: 'TS010', bay: 'B5', status: 'IBL/Maintenance', depot: 'Petta Depot', line: 'Line 2', operational_hours: 0, energy_efficiency: 0.00, passenger_capacity: 1200 },
+    { id: 11, trainset: 'TS011', bay: 'C1', status: 'Service', depot: 'Aluva Depot', line: 'Line 3', operational_hours: 1200, energy_efficiency: 0.88, passenger_capacity: 1200 },
+    { id: 12, trainset: 'TS012', bay: 'C2', status: 'Standby', depot: 'Aluva Depot', line: 'Line 3', operational_hours: 950, energy_efficiency: 0.84, passenger_capacity: 1200 },
+    { id: 13, trainset: 'TS013', bay: 'C3', status: 'Service', depot: 'Aluva Depot', line: 'Line 3', operational_hours: 1400, energy_efficiency: 0.96, passenger_capacity: 1200 },
+    { id: 14, trainset: 'TS014', bay: 'C4', status: 'Service', depot: 'Aluva Depot', line: 'Line 3', operational_hours: 1260, energy_efficiency: 0.90, passenger_capacity: 1200 },
+    { id: 15, trainset: 'TS015', bay: 'C5', status: 'IBL/Maintenance', depot: 'Aluva Depot', line: 'Line 3', operational_hours: 0, energy_efficiency: 0.00, passenger_capacity: 1200 },
+    { id: 16, trainset: 'TS016', bay: 'D1', status: 'Service', depot: 'Muttom Yard', line: 'Line 1', operational_hours: 1150, energy_efficiency: 0.86, passenger_capacity: 1200 },
+    { id: 17, trainset: 'TS017', bay: 'D2', status: 'Standby', depot: 'Muttom Yard', line: 'Line 1', operational_hours: 920, energy_efficiency: 0.82, passenger_capacity: 1200 },
+    { id: 18, trainset: 'TS018', bay: 'D3', status: 'Service', depot: 'Muttom Yard', line: 'Line 2', operational_hours: 1300, energy_efficiency: 0.93, passenger_capacity: 1200 },
+    { id: 19, trainset: 'TS019', bay: 'D4', status: 'Service', depot: 'Muttom Yard', line: 'Line 3', operational_hours: 1380, energy_efficiency: 0.94, passenger_capacity: 1200 },
+    { id: 20, trainset: 'TS020', bay: 'D5', status: 'IBL/Maintenance', depot: 'Muttom Yard', line: 'Line 2', operational_hours: 0, energy_efficiency: 0.00, passenger_capacity: 1200 }
+  ];
+  
+  stablingData = sampleData;
+  saveStablingData();
+  console.log('Created sample stabling data:', stablingData.length, 'trainsets');
+}
+
+// Save stabling data to localStorage
+function saveStablingData() {
+  try {
+    localStorage.setItem('kmrl_stabling_data', JSON.stringify(stablingData));
+    console.log('Stabling data saved to localStorage');
+  } catch (error) {
+    console.error('Error saving stabling data:', error);
+  }
+}
+
+// Setup stabling event listeners
+function setupStablingEventListeners() {
+  // Add trainset button
+  const addTrainsetBtn = document.getElementById('addTrainset');
+  if (addTrainsetBtn) {
+    addTrainsetBtn.addEventListener('click', addNewTrainset);
+  }
+  
+  // Save changes button
+  const saveStablingBtn = document.getElementById('saveStabling');
+  if (saveStablingBtn) {
+    saveStablingBtn.addEventListener('click', saveStablingChanges);
+  }
+  
+  // Refresh button
+  const refreshStablingBtn = document.getElementById('refreshStabling');
+  if (refreshStablingBtn) {
+    refreshStablingBtn.addEventListener('click', refreshStablingData);
+  }
+  
+  // Filter controls
+  const bayFilter = document.getElementById('bayFilter');
+  if (bayFilter) {
+    bayFilter.addEventListener('change', applyStablingFilters);
+  }
+  
+  const statusFilter = document.getElementById('stablingStatusFilter');
+  if (statusFilter) {
+    statusFilter.addEventListener('change', applyStablingFilters);
+  }
+  
+  const showConflictsCheckbox = document.getElementById('showConflicts');
+  if (showConflictsCheckbox) {
+    showConflictsCheckbox.addEventListener('change', applyStablingFilters);
+  }
+  
+  // Sortable headers
+  document.querySelectorAll('.stabling-table th.sortable').forEach(header => {
+    header.addEventListener('click', () => {
+      const sortColumn = header.dataset.sort;
+      sortStablingTable(sortColumn);
+    });
+  });
+}
+
+// Populate stabling filters
+function populateStablingFilters() {
+  const bayFilter = document.getElementById('bayFilter');
+  if (!bayFilter) return;
+  
+  // Get unique bays
+  const uniqueBays = [...new Set(stablingData.map(item => item.bay))].sort();
+  
+  // Clear existing options except "All Bays"
+  bayFilter.innerHTML = '<option value="all">All Bays</option>';
+  
+  // Add bay options
+  uniqueBays.forEach(bay => {
+    const option = document.createElement('option');
+    option.value = bay;
+    option.textContent = bay;
+    bayFilter.appendChild(option);
+  });
+}
+
+// Add new trainset
+function addNewTrainset() {
+  const newId = Math.max(...stablingData.map(item => item.id)) + 1;
+  const newTrainset = {
+    id: newId,
+    trainset: `TS${String(newId).padStart(3, '0')}`,
+    bay: 'A1',
+    status: 'Standby'
+  };
+  
+  stablingData.push(newTrainset);
+  saveStablingData();
+  renderStablingTable();
+  populateStablingFilters();
+  
+  console.log('Added new trainset:', newTrainset);
+}
+
+// Save stabling changes
+function saveStablingChanges() {
+  saveStablingData();
+  
+  // Show success message
+  const saveBtn = document.getElementById('saveStabling');
+  if (saveBtn) {
+    const originalText = saveBtn.innerHTML;
+    saveBtn.innerHTML = '<i class="fas fa-check"></i> Saved!';
+    saveBtn.style.background = 'rgba(39, 174, 96, 1)';
+    
+    setTimeout(() => {
+      saveBtn.innerHTML = originalText;
+      saveBtn.style.background = '';
+    }, 2000);
+  }
+  
+  console.log('Stabling changes saved');
+}
+
+// Refresh stabling data
+function refreshStablingData() {
+  loadStablingData();
+  renderStablingTable();
+  populateStablingFilters();
+  
+  console.log('Stabling data refreshed');
+}
+
+// Apply stabling filters
+function applyStablingFilters() {
+  renderStablingTable();
+}
+
+// Sort stabling table
+function sortStablingTable(column) {
+  if (stablingSortColumn === column) {
+    stablingSortDirection = stablingSortDirection === 'asc' ? 'desc' : 'asc';
+  } else {
+    stablingSortColumn = column;
+    stablingSortDirection = 'asc';
+  }
+  
+  // Update sort icons
+  document.querySelectorAll('.stabling-table th.sortable').forEach(header => {
+    header.classList.remove('sorted');
+    const icon = header.querySelector('.sort-icon');
+    if (icon) {
+      icon.className = 'fas fa-sort sort-icon';
+    }
+  });
+  
+  const currentHeader = document.querySelector(`.stabling-table th[data-sort="${column}"]`);
+  if (currentHeader) {
+    currentHeader.classList.add('sorted');
+    const icon = currentHeader.querySelector('.sort-icon');
+    if (icon) {
+      icon.className = `fas fa-sort-${stablingSortDirection === 'asc' ? 'up' : 'down'} sort-icon`;
+    }
+  }
+  
+  renderStablingTable();
+}
+
+// Render stabling table
+function renderStablingTable() {
+  console.log('Rendering stabling table...');
+  const tbody = document.getElementById('stablingTableBody');
+  if (!tbody) {
+    console.error('Table body not found!');
+    return;
+  }
+  
+  console.log('Stabling data available:', stablingData.length, 'items');
+  
+  // Get filter values
+  const bayFilter = document.getElementById('bayFilter')?.value || 'all';
+  const statusFilter = document.getElementById('stablingStatusFilter')?.value || 'all';
+  const showConflicts = document.getElementById('showConflicts')?.checked || false;
+  
+  console.log('Filter values:', { bayFilter, statusFilter, showConflicts });
+  
+  // Filter data
+  let filteredData = stablingData.filter(item => {
+    const bayMatch = bayFilter === 'all' || item.bay === bayFilter;
+    const statusMatch = statusFilter === 'all' || item.status === statusFilter;
+    return bayMatch && statusMatch;
+  });
+  
+  console.log('Filtered data:', filteredData.length, 'items');
+  
+  // Sort data
+  filteredData.sort((a, b) => {
+    let aVal = a[stablingSortColumn];
+    let bVal = b[stablingSortColumn];
+    
+    // Handle numeric sorting for bay numbers
+    if (stablingSortColumn === 'bay') {
+      aVal = aVal.replace(/\D/g, '');
+      bVal = bVal.replace(/\D/g, '');
+      aVal = parseInt(aVal) || 0;
+      bVal = parseInt(bVal) || 0;
+    }
+    
+    if (stablingSortDirection === 'asc') {
+      return aVal > bVal ? 1 : -1;
+    } else {
+      return aVal < bVal ? 1 : -1;
+    }
+  });
+  
+  // Check for conflicts
+  const conflicts = detectStablingConflicts(filteredData);
+  
+  // Filter out non-conflict rows if showConflicts is true
+  if (showConflicts) {
+    filteredData = filteredData.filter(item => 
+      conflicts.some(conflict => 
+        conflict.trainset1 === item.trainset || conflict.trainset2 === item.trainset
+      )
+    );
+  }
+  
+  // Render table rows
+  tbody.innerHTML = filteredData.map(item => {
+    const hasConflict = conflicts.some(conflict => 
+      conflict.trainset1 === item.trainset || conflict.trainset2 === item.trainset
+    );
+    
+    return `
+      <tr class="${hasConflict ? 'conflict-row' : ''}">
+        <td>
+          <strong>${item.trainset}</strong>
+          <br><small style="color: #666;">${item.depot || ''}</small>
+        </td>
+        <td class="editable-cell">
+          <input type="text" value="${item.bay}" 
+                 onchange="updateStablingField(${item.id}, 'bay', this.value)"
+                 onblur="updateStablingField(${item.id}, 'bay', this.value)">
+        </td>
+        <td class="editable-cell">
+          <select onchange="updateStablingField(${item.id}, 'status', this.value)">
+            <option value="Service" ${item.status === 'Service' ? 'selected' : ''}>Service</option>
+            <option value="Standby" ${item.status === 'Standby' ? 'selected' : ''}>Standby</option>
+            <option value="IBL/Maintenance" ${item.status === 'IBL/Maintenance' ? 'selected' : ''}>IBL/Maintenance</option>
+          </select>
+        </td>
+        <td>
+          <span class="conflict-indicator ${hasConflict ? 'conflict-yes' : 'conflict-no'}">
+            <i class="fas ${hasConflict ? 'fa-exclamation-triangle' : 'fa-check'}"></i>
+            ${hasConflict ? 'Conflict' : 'OK'}
+          </span>
+        </td>
+        <td>
+          <div class="action-buttons">
+            <button class="action-btn action-btn-edit" onclick="editStablingTrainset(${item.id})" title="Edit">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="action-btn action-btn-delete" onclick="deleteStablingTrainset(${item.id})" title="Delete">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+  
+  // Update conflict summary
+  updateConflictSummary(conflicts);
+  
+  console.log('Stabling table rendered:', filteredData.length, 'rows');
+}
+
+// Detect stabling conflicts
+function detectStablingConflicts(data) {
+  const conflicts = [];
+  const bayMap = {};
+  
+  // Group trainsets by bay
+  data.forEach(item => {
+    if (!bayMap[item.bay]) {
+      bayMap[item.bay] = [];
+    }
+    bayMap[item.bay].push(item);
+  });
+  
+  // Check for conflicts (multiple trainsets in same bay)
+  Object.keys(bayMap).forEach(bay => {
+    if (bayMap[bay].length > 1) {
+      for (let i = 0; i < bayMap[bay].length; i++) {
+        for (let j = i + 1; j < bayMap[bay].length; j++) {
+          conflicts.push({
+            bay: bay,
+            trainset1: bayMap[bay][i].trainset,
+            trainset2: bayMap[bay][j].trainset,
+            type: 'Bay Conflict'
+          });
         }
       }
     }
   });
+  
+  return conflicts;
 }
+
+// Update conflict summary
+function updateConflictSummary(conflicts) {
+  const summary = document.getElementById('conflictSummary');
+  if (!summary) return;
+  
+  if (conflicts.length === 0) {
+    summary.classList.remove('show');
+    return;
+  }
+  
+  summary.classList.add('show');
+  summary.innerHTML = `
+    <h4>
+      <i class="fas fa-exclamation-triangle"></i>
+      Stabling Conflicts Detected (${conflicts.length})
+    </h4>
+    <ul class="conflict-list">
+      ${conflicts.map(conflict => `
+        <li>
+          <strong>Bay ${conflict.bay}:</strong> 
+          ${conflict.trainset1} and ${conflict.trainset2} - ${conflict.type}
+        </li>
+      `).join('')}
+    </ul>
+  `;
+}
+
+// Update stabling field
+function updateStablingField(id, field, value) {
+  const item = stablingData.find(item => item.id === id);
+  if (item) {
+    item[field] = value;
+    saveStablingData();
+    renderStablingTable();
+    console.log(`Updated ${field} for ${item.trainset}:`, value);
+  }
+}
+
+// Edit stabling trainset
+function editStablingTrainset(id) {
+  const item = stablingData.find(item => item.id === id);
+  if (item) {
+    console.log('Editing trainset:', item);
+    // Focus on the first editable field
+    const row = document.querySelector(`tr:has(input[value="${item.bay}"])`);
+    if (row) {
+      const input = row.querySelector('input');
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }
+  }
+}
+
+// Delete stabling trainset
+function deleteStablingTrainset(id) {
+  if (confirm('Are you sure you want to delete this trainset?')) {
+    stablingData = stablingData.filter(item => item.id !== id);
+    saveStablingData();
+    renderStablingTable();
+    populateStablingFilters();
+    console.log('Deleted trainset with ID:', id);
+  }
+}
+
+// Test function to manually initialize stabling dashboard
+function testStablingDashboard() {
+  console.log('Testing stabling dashboard...');
+  initStablingDashboard();
+}
+
+// Test function to check API endpoint
+async function testStablingAPI() {
+  console.log('Testing stabling API endpoint...');
+  try {
+    const response = await fetch('/api/fleet/stabling-data');
+    console.log('API Response Status:', response.status);
+    console.log('API Response Headers:', response.headers);
+    
+    if (response.ok) {
+      const data = await response.json();
+      console.log('API Response Data:', data);
+      console.log('Data count:', data.count);
+      console.log('First item:', data.data?.[0]);
+    } else {
+      console.error('API Error:', response.status, response.statusText);
+      const errorText = await response.text();
+      console.error('Error details:', errorText);
+    }
+  } catch (error) {
+    console.error('Network error:', error);
+  }
+}
+
+// Function to force reload from CSV
+function forceReloadFromCSV() {
+  console.log('Forcing reload from CSV...');
+  localStorage.removeItem('kmrl_stabling_data');
+  stablingData = []; // Clear current data
+  loadStablingDataFromCSV();
+}
+
+// Function to clear all stabling data and reload
+function clearAndReloadStablingData() {
+  console.log('Clearing all stabling data and reloading...');
+  localStorage.removeItem('kmrl_stabling_data');
+  stablingData = [];
+  createSampleStablingData(); // Use sample data as fallback
+  renderStablingTable();
+  populateStablingFilters();
+}
+
+// Function to create test conflicts in the data
+function createTestConflicts() {
+  console.log('Creating test conflicts...');
+  if (stablingData.length > 0) {
+    // Create a conflict by assigning two trainsets to the same bay
+    stablingData[0].bay = 'A1';
+    stablingData[1].bay = 'A1';
+    saveStablingData();
+    renderStablingTable();
+    console.log('Test conflicts created');
+  }
+}
+
+// Function to force reload from CSV and clear localStorage
+function forceReloadFromCSVNow() {
+  console.log('🔄 Force reloading from CSV now...');
+  localStorage.removeItem('kmrl_stabling_data');
+  stablingData = [];
+  loadStablingDataFromCSV();
+}
+
+// Function to debug and force reload the dashboard
+function debugStablingDashboard() {
+  console.log('🔍 Debugging stabling dashboard...');
+  console.log('Current stablingData length:', stablingData.length);
+  console.log('Current stablingData:', stablingData);
+  console.log('localStorage data:', localStorage.getItem('kmrl_stabling_data'));
+  
+  // Force reload from CSV
+  forceReloadFromCSVNow();
+  
+  // Wait a bit then render
+  setTimeout(() => {
+    if (document.getElementById('stablingTableBody')) {
+      console.log('🔄 Rendering table after reload...');
+      renderStablingTable();
+      populateStablingFilters();
+    }
+  }, 1000);
+}
+
+// Global function to fix CSV loading - call this from browser console
+window.fixStablingCSV = async function() {
+  console.log('🔧 Fixing stabling CSV loading...');
+  
+  // Clear everything
+  localStorage.removeItem('kmrl_stabling_data');
+  stablingData = [];
+  
+  // Load from API directly
+  try {
+    const response = await fetch('/api/fleet/stabling-data');
+    const data = await response.json();
+    console.log('✅ API Response:', data);
+    
+    if (data.status === 'success' && data.data) {
+      stablingData = data.data.map((item, index) => ({
+        id: index + 1,
+        trainset: item.trainset_id,
+        bay: item.bay_number,
+        status: item.status,
+        depot: item.depot,
+        line: item.line,
+        operational_hours: item.operational_hours || 0,
+        energy_efficiency: item.energy_efficiency || 0,
+        passenger_capacity: item.passenger_capacity || 1200,
+        last_maintenance: item.last_maintenance,
+        next_maintenance: item.next_maintenance,
+        conflict_status: item.conflict_status,
+        notes: item.notes
+      }));
+      
+      console.log('✅ Mapped data:', stablingData.length, 'trainsets');
+      
+      // Save and render
+      saveStablingData();
+      if (document.getElementById('stablingTableBody')) {
+        renderStablingTable();
+        populateStablingFilters();
+        console.log('✅ Table rendered with CSV data!');
+      }
+    }
+  } catch (error) {
+    console.error('❌ Error:', error);
+  }
+};
+
+// Global function to immediately show CSV data - call this from browser console
+window.showCSVDataNow = async function() {
+  console.log('🚀 Immediately showing CSV data...');
+  
+  // Clear localStorage and current data
+  localStorage.removeItem('kmrl_stabling_data');
+  stablingData = [];
+  
+  // Fetch and process data immediately
+  const response = await fetch('/api/fleet/stabling-data');
+  const data = await response.json();
+  
+  if (data.status === 'success' && data.data) {
+    stablingData = data.data.map((item, index) => ({
+      id: index + 1,
+      trainset: item.trainset_id,
+      bay: item.bay_number,
+      status: item.status,
+      depot: item.depot,
+      line: item.line,
+      operational_hours: item.operational_hours || 0,
+      energy_efficiency: item.energy_efficiency || 0,
+      passenger_capacity: item.passenger_capacity || 1200,
+      last_maintenance: item.last_maintenance,
+      next_maintenance: item.next_maintenance,
+      conflict_status: item.conflict_status,
+      notes: item.notes
+    }));
+    
+    console.log('✅ Loaded', stablingData.length, 'trainsets from CSV');
+    
+    // Save to localStorage
+    localStorage.setItem('kmrl_stabling_data', JSON.stringify(stablingData));
+    
+    // Force render the table
+    const tbody = document.getElementById('stablingTableBody');
+    if (tbody) {
+      // Clear existing content
+      tbody.innerHTML = '';
+      
+      // Render all data
+      stablingData.forEach(item => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>
+            <strong>${item.trainset}</strong>
+            <br><small style="color: #666;">${item.depot || ''}</small>
+          </td>
+          <td class="editable-cell">
+            <input type="text" value="${item.bay}" 
+                   onchange="updateStablingField(${item.id}, 'bay', this.value)"
+                   onblur="updateStablingField(${item.id}, 'bay', this.value)">
+          </td>
+          <td class="editable-cell">
+            <select onchange="updateStablingField(${item.id}, 'status', this.value)">
+              <option value="Service" ${item.status === 'Service' ? 'selected' : ''}>Service</option>
+              <option value="Standby" ${item.status === 'Standby' ? 'selected' : ''}>Standby</option>
+              <option value="IBL/Maintenance" ${item.status === 'IBL/Maintenance' ? 'selected' : ''}>IBL/Maintenance</option>
+            </select>
+          </td>
+          <td>
+            <span class="conflict-indicator conflict-no">
+              <i class="fas fa-check"></i>
+              OK
+            </span>
+          </td>
+          <td>
+            <div class="action-buttons">
+              <button class="action-btn action-btn-edit" onclick="editStablingTrainset(${item.id})" title="Edit">
+                <i class="fas fa-edit"></i>
+              </button>
+              <button class="action-btn action-btn-delete" onclick="deleteStablingTrainset(${item.id})" title="Delete">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+      
+      console.log('✅ Table rendered with', stablingData.length, 'rows!');
+    } else {
+      console.log('❌ Table body not found');
+    }
+  }
+};
+
+// Global function to force CSV data loading - call this from browser console
+window.forceCSVLoad = async function() {
+  console.log('🔧 Force loading CSV data...');
+  
+  // Clear everything
+  localStorage.removeItem('kmrl_stabling_data');
+  stablingData = [];
+  
+  // Fetch data
+  const response = await fetch('/api/fleet/stabling-data');
+  const data = await response.json();
+  
+  if (data.status === 'success' && data.data) {
+    stablingData = data.data.map((item, index) => ({
+      id: index + 1,
+      trainset: item.trainset_id,
+      bay: item.bay_number,
+      status: item.status,
+      depot: item.depot,
+      line: item.line,
+      operational_hours: item.operational_hours || 0,
+      energy_efficiency: item.energy_efficiency || 0,
+      passenger_capacity: item.passenger_capacity || 1200,
+      last_maintenance: item.last_maintenance,
+      next_maintenance: item.next_maintenance,
+      conflict_status: item.conflict_status,
+      notes: item.notes
+    }));
+    
+    console.log('✅ Mapped', stablingData.length, 'trainsets');
+    
+    // Save to localStorage
+    localStorage.setItem('kmrl_stabling_data', JSON.stringify(stablingData));
+    
+    // Force render using existing function
+    if (typeof renderStablingTable === 'function') {
+      renderStablingTable();
+      populateStablingFilters();
+      console.log('✅ Table rendered using renderStablingTable function!');
+    } else {
+      console.log('❌ renderStablingTable function not found');
+    }
+  }
+};
 
 // Export filtered data
 function exportFilteredData() {
   if (!brandingData) return;
   
-  const advertiserFilter = document.getElementById('advertiserFilter').value;
   const categoryFilter = document.getElementById('categoryFilter').value;
   const minRoiFilter = parseFloat(document.getElementById('minRoiFilter').value);
   
   let filteredData = brandingData.filter(campaign => {
-    const advertiserMatch = advertiserFilter === 'all' || campaign.advertiser === advertiserFilter;
     const categoryMatch = categoryFilter === 'all' || campaign.category === categoryFilter;
     const roiMatch = campaign.roi >= minRoiFilter;
     
-    return advertiserMatch && categoryMatch && roiMatch;
+    return categoryMatch && roiMatch;
   });
   
   const csvContent = "data:text/csv;charset=utf-8," + 
@@ -5129,13 +5826,9 @@ function setupEnhancedFeatures() {
   // Initialize enhanced weather
   loadEnhancedWeatherData();
   
-  // Initialize IoT sensors
-  loadIoTData();
-  
   // Setup enhanced feature event listeners
   setupMaximoEventListeners();
   setupWeatherEventListeners();
-  setupIoTEventListeners();
 }
 
 // Maximo Integration Functions
@@ -5375,172 +6068,6 @@ function calculateWeatherImpact(weatherData) {
   return Math.max(0.5, Math.min(1.5, impact));
 }
 
-// IoT Sensor Functions
-async function loadIoTData() {
-  try {
-    const response = await fetch(`${API_ROOT}/api/iot/dashboard-data`);
-    iotData = await response.json();
-    updateIoTDashboard();
-  } catch (error) {
-    console.error('Error loading IoT data:', error);
-  }
-}
-
-function updateIoTDashboard() {
-  const metricsContainer = document.getElementById('iotMetrics');
-  if (!metricsContainer || !iotData) return;
-  
-  const insights = iotData.insights;
-  const networkStatus = insights?.network_status || {};
-  const calibrationStatus = insights?.calibration_status || {};
-  const streamsStatus = insights?.streams_status || {};
-  
-  const metrics = [
-    {
-      label: 'Active Sensors',
-      value: Object.values(networkStatus).reduce((sum, network) => sum + (network.active_sensors || 0), 0),
-      icon: 'fas fa-microchip',
-      color: 'var(--gradient-success)'
-    },
-    {
-      label: 'Alert Sensors',
-      value: Object.values(networkStatus).reduce((sum, network) => sum + (network.alert_sensors || 0), 0),
-      icon: 'fas fa-exclamation-triangle',
-      color: 'var(--gradient-danger)'
-    },
-    {
-      label: 'Calibrated Sensors',
-      value: calibrationStatus.calibrated_sensors || 0,
-      icon: 'fas fa-tools',
-      color: 'var(--gradient-info)'
-    },
-    {
-      label: 'Overdue Calibration',
-      value: calibrationStatus.overdue || 0,
-      icon: 'fas fa-clock',
-      color: 'var(--gradient-warning)'
-    },
-    {
-      label: 'Active Streams',
-      value: streamsStatus.active_streams || 0,
-      icon: 'fas fa-stream',
-      color: 'var(--gradient-primary)'
-    },
-    {
-      label: 'Network Health',
-      value: `${Math.round(Object.values(networkStatus).reduce((sum, network) => sum + (network.health_percentage || 0), 0) / Object.keys(networkStatus).length || 0)}%`,
-      icon: 'fas fa-heartbeat',
-      color: 'var(--gradient-success)'
-    }
-  ];
-  
-  metricsContainer.innerHTML = metrics.map(metric => `
-    <div class="metric-card">
-      <div class="metric-icon" style="background: ${metric.color}">
-        <i class="${metric.icon}"></i>
-      </div>
-      <div class="metric-content">
-        <div class="metric-value">${metric.value}</div>
-        <div class="metric-label">${metric.label}</div>
-      </div>
-    </div>
-  `).join('');
-  
-  // Update sensor health dashboard
-  updateSensorHealthDashboard(iotData.real_time_data || {});
-}
-
-function updateSensorHealthDashboard(sensorData) {
-  const healthContainer = document.getElementById('sensorHealth');
-  if (!healthContainer) return;
-  
-  const trainsets = Object.keys(sensorData);
-  if (trainsets.length === 0) {
-    healthContainer.innerHTML = '<div class="no-data">No sensor data available</div>';
-    return;
-  }
-  
-  healthContainer.innerHTML = trainsets.map(trainsetId => {
-    const sensors = sensorData[trainsetId].sensors || {};
-    const sensorTypes = Object.keys(sensors);
-    
-    return `
-      <div class="trainset-sensor-card">
-        <div class="trainset-header">
-          <h4>${trainsetId}</h4>
-          <span class="timestamp">${new Date(sensorData[trainsetId].timestamp).toLocaleTimeString()}</span>
-        </div>
-        <div class="sensors-grid">
-          ${sensorTypes.map(sensorType => {
-            const sensor = sensors[sensorType];
-            return `
-              <div class="sensor-item ${sensor.status.toLowerCase()}">
-                <div class="sensor-name">${sensorType.replace('_', ' ').toUpperCase()}</div>
-                <div class="sensor-value">${sensor.value} ${sensor.unit}</div>
-                <div class="sensor-status">${sensor.status}</div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function setupIoTEventListeners() {
-  // Initialize sensors button
-  const initBtn = document.getElementById('initSensors');
-  if (initBtn) {
-    initBtn.addEventListener('click', async () => {
-      try {
-        const response = await fetch(`${API_ROOT}/api/iot/initialize-sensors`, { method: 'POST' });
-        const result = await response.json();
-        if (result.success) {
-          showNotification('Sensors initialized successfully', 'success');
-          loadIoTData();
-        }
-      } catch (error) {
-        console.error('Error initializing sensors:', error);
-        showNotification('Failed to initialize sensors', 'error');
-      }
-    });
-  }
-  
-  // Simulate updates button
-  const simulateBtn = document.getElementById('simulateUpdates');
-  if (simulateBtn) {
-    simulateBtn.addEventListener('click', async () => {
-      try {
-        const response = await fetch(`${API_ROOT}/api/iot/simulate-updates`, { method: 'POST' });
-        const result = await response.json();
-        if (result.success) {
-          showNotification('Sensor updates simulated', 'success');
-          loadIoTData();
-        }
-      } catch (error) {
-        console.error('Error simulating updates:', error);
-        showNotification('Failed to simulate updates', 'error');
-      }
-    });
-  }
-  
-  // Train anomaly model button
-  const trainBtn = document.getElementById('trainAnomaly');
-  if (trainBtn) {
-    trainBtn.addEventListener('click', async () => {
-      try {
-        const response = await fetch(`${API_ROOT}/api/iot/train-anomaly-model`, { method: 'POST' });
-        const result = await response.json();
-        if (result.success) {
-          showNotification('Anomaly model trained successfully', 'success');
-        }
-      } catch (error) {
-        console.error('Error training anomaly model:', error);
-        showNotification('Failed to train anomaly model', 'error');
-      }
-    });
-  }
-}
 
 // Enhanced Energy Optimization Functions
 async function loadEnergyDashboard() {
@@ -6627,6 +7154,7 @@ function updateWeatherMetrics() {
 }
 
 // Update current weather display
+// Update current weather display - Optimized Layout
 function updateCurrentWeatherDisplay() {
     const container = document.getElementById('currentWeatherDisplay');
     if (!container || !weatherData.current_weather) return;
@@ -6637,108 +7165,55 @@ function updateCurrentWeatherDisplay() {
     // Calculate additional metrics
     const feelsLike = current.temperature + (current.humidity > 80 ? 2 : 0);
     const uvIndex = current.uv_index || 0;
+    const pressure = current.pressure || 1013;
+    const rainfall = current.rainfall || 0;
     
-    container.innerHTML = `
-        <div class="weather-header">
-            <div class="weather-location">
-                <i class="fas fa-map-marker-alt"></i>
-                <span>${current.station_info?.name || 'Kochi Metro'}</span>
-            </div>
-            <div class="weather-timestamp">
-                <i class="fas fa-clock"></i>
-                <span>${new Date(current.timestamp).toLocaleTimeString()}</span>
-            </div>
-        </div>
-        
-        <div class="weather-main-content">
-            <div class="weather-left-section">
-                <div class="weather-temp-display">
-                    <div class="weather-temp">${current.temperature.toFixed(1)}°C</div>
-                    <div class="weather-feels-like">Feels like ${feelsLike.toFixed(1)}°C</div>
-                </div>
-                <div class="weather-condition-info">
-                    <div class="weather-icon-large">
-                        <i class="${icon}"></i>
-                    </div>
-                    <div class="weather-condition-text">
-                        <div class="weather-condition">${current.weather_description}</div>
-                        <div class="weather-data-source">${current.data_source}</div>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="weather-right-section">
-                <div class="weather-metrics-grid">
-                    <div class="weather-metric">
-                        <div class="metric-icon">
-                            <i class="fas fa-tint"></i>
-                        </div>
-                        <div class="metric-content">
-                            <div class="metric-label">Humidity</div>
-                            <div class="metric-value">${current.humidity.toFixed(1)}%</div>
-                        </div>
-                    </div>
-                    
-                    <div class="weather-metric">
-                        <div class="metric-icon">
-                            <i class="fas fa-compress-arrows-alt"></i>
-                        </div>
-                        <div class="metric-content">
-                            <div class="metric-label">Pressure</div>
-                            <div class="metric-value">${current.pressure.toFixed(1)} hPa</div>
-                        </div>
-                    </div>
-                    
-                    <div class="weather-metric">
-                        <div class="metric-icon">
-                            <i class="fas fa-wind"></i>
-                        </div>
-                        <div class="metric-content">
-                            <div class="metric-label">Wind Speed</div>
-                            <div class="metric-value">${current.wind_speed.toFixed(1)} m/s</div>
-                        </div>
-                    </div>
-                    
-                    <div class="weather-metric">
-                        <div class="metric-icon">
-                            <i class="fas fa-eye"></i>
-                        </div>
-                        <div class="metric-content">
-                            <div class="metric-label">Visibility</div>
-                            <div class="metric-value">${(current.visibility / 1000).toFixed(1)} km</div>
-                        </div>
-                    </div>
-                    
-                    <div class="weather-metric">
-                        <div class="metric-icon">
-                            <i class="fas fa-sun"></i>
-                        </div>
-                        <div class="metric-content">
-                            <div class="metric-label">UV Index</div>
-                            <div class="metric-value">${uvIndex}</div>
-                        </div>
-                    </div>
-                    
-                    <div class="weather-metric">
-                        <div class="metric-icon">
-                            <i class="fas fa-cloud-rain"></i>
-                        </div>
-                        <div class="metric-content">
-                            <div class="metric-label">Rainfall</div>
-                            <div class="metric-value">${(current.rainfall || 0).toFixed(1)} mm</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <div class="weather-footer">
-            <div class="wind-direction-info">
-                <i class="fas fa-location-arrow wind-arrow" style="transform: rotate(${current.wind_direction || 0}deg)"></i>
-                <span>Wind Direction: ${current.wind_direction || 0}°</span>
-            </div>
-        </div>
-    `;
+    // Update location and time
+    const locationEl = document.getElementById('weatherLocation');
+    const timeEl = document.getElementById('weatherTime');
+    if (locationEl) locationEl.textContent = current.station_info?.name || 'Kochi Metro';
+    if (timeEl) timeEl.textContent = new Date(current.timestamp).toLocaleTimeString();
+    
+    // Update main temperature
+    const tempEl = document.getElementById('weatherTempLarge');
+    const feelsLikeEl = document.getElementById('weatherFeelsLikeLarge');
+    if (tempEl) tempEl.textContent = `${current.temperature.toFixed(1)}°C`;
+    if (feelsLikeEl) feelsLikeEl.textContent = `Feels like ${feelsLike.toFixed(1)}°C`;
+    
+    // Update weather condition
+    const iconEl = document.getElementById('weatherIconLarge');
+    const descEl = document.getElementById('weatherDescMain');
+    if (iconEl) {
+        // Clear any existing classes and add the weather icon class
+        iconEl.className = 'weather-icon-large';
+        iconEl.innerHTML = `<i class="${icon}"></i>`;
+    }
+    if (descEl) descEl.textContent = current.weather_description || current.weather_condition;
+    
+    // Update detailed metrics
+    const humidityEl = document.getElementById('weatherHumidityDetailed');
+    const pressureEl = document.getElementById('weatherPressureDetailed');
+    const windEl = document.getElementById('weatherWindSpeedDetailed');
+    const visibilityEl = document.getElementById('weatherVisibilityDetailed');
+    const uvEl = document.getElementById('weatherUVDetailed');
+    const rainfallEl = document.getElementById('weatherRainfallDetailed');
+    
+    if (humidityEl) humidityEl.textContent = `${current.humidity.toFixed(1)}%`;
+    if (pressureEl) pressureEl.textContent = `${pressure.toFixed(1)} hPa`;
+    if (windEl) windEl.textContent = `${current.wind_speed.toFixed(1)} m/s`;
+    if (visibilityEl) visibilityEl.textContent = `${(current.visibility / 1000).toFixed(1)} km`;
+    if (uvEl) uvEl.textContent = uvIndex.toFixed(1);
+    if (rainfallEl) rainfallEl.textContent = `${rainfall.toFixed(1)} mm`;
+    
+    // Update wind direction
+    const windDirectionIcon = document.getElementById('windDirectionIcon');
+    const windDirectionDegrees = document.getElementById('windDirectionDegrees');
+    if (windDirectionIcon && current.wind_direction !== undefined) {
+        // Rotate arrow based on wind direction (0° = North, 90° = East, etc.)
+        const rotation = current.wind_direction;
+        windDirectionIcon.style.transform = `rotate(${rotation}deg)`;
+    }
+    if (windDirectionDegrees) windDirectionDegrees.textContent = `${current.wind_direction || 0}°`;
 }
 
 // Update weather impact metrics

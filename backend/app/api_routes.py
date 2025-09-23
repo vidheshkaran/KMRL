@@ -478,6 +478,93 @@ async def get_fleet():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error loading fleet data: {str(e)}")
 
+@fleet_router.get("/fleet/stabling-data")
+async def get_stabling_data():
+    """Get fleet stabling data from CSV"""
+    try:
+        import pandas as pd
+        import os
+        
+        # Path to the CSV file
+        csv_path = os.path.join(os.path.dirname(__file__), 'datasets', 'fleet_stabling_data.csv')
+        print(f"Looking for CSV file at: {csv_path}")
+        print(f"File exists: {os.path.exists(csv_path)}")
+        
+        if not os.path.exists(csv_path):
+            print(f"CSV file not found at: {csv_path}")
+            raise HTTPException(status_code=404, detail=f"Stabling data CSV not found at {csv_path}")
+        
+        # Read CSV data
+        df = pd.read_csv(csv_path)
+        print(f"CSV loaded successfully, {len(df)} rows")
+        
+        # Convert to list of dictionaries
+        data = df.to_dict('records')
+        print(f"First record: {data[0] if data else 'No data'}")
+        
+        return {
+            "status": "success",
+            "data": data,
+            "count": len(data)
+        }
+    except Exception as e:
+        print(f"Error loading stabling data: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to load stabling data: {str(e)}")
+
+@fleet_router.get("/fleet/maintenance-schedule")
+async def get_maintenance_schedule():
+    """Get fleet maintenance schedule from CSV"""
+    try:
+        import pandas as pd
+        import os
+        
+        # Path to the CSV file
+        csv_path = os.path.join(os.path.dirname(__file__), 'datasets', 'fleet_maintenance_schedule.csv')
+        
+        if not os.path.exists(csv_path):
+            raise HTTPException(status_code=404, detail="Maintenance schedule CSV not found")
+        
+        # Read CSV data
+        df = pd.read_csv(csv_path)
+        
+        # Convert to list of dictionaries
+        data = df.to_dict('records')
+        
+        return {
+            "status": "success",
+            "data": data,
+            "count": len(data)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to load maintenance schedule: {str(e)}")
+
+@fleet_router.get("/fleet/conflicts")
+async def get_stabling_conflicts():
+    """Get stabling conflicts from CSV"""
+    try:
+        import pandas as pd
+        import os
+        
+        # Path to the CSV file
+        csv_path = os.path.join(os.path.dirname(__file__), 'datasets', 'fleet_stabling_conflicts.csv')
+        
+        if not os.path.exists(csv_path):
+            raise HTTPException(status_code=404, detail="Stabling conflicts CSV not found")
+        
+        # Read CSV data
+        df = pd.read_csv(csv_path)
+        
+        # Convert to list of dictionaries
+        data = df.to_dict('records')
+        
+        return {
+            "status": "success",
+            "data": data,
+            "count": len(data)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to load stabling conflicts: {str(e)}")
+
 # Stations endpoints
 @stations_router.get("/stations")
 async def get_stations():
@@ -3952,10 +4039,275 @@ async def retrain_enhanced_models():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to retrain enhanced models: {str(e)}")
 
+# What If Analysis Router
+whatif_router = APIRouter(prefix="/api/whatif", tags=["whatif"])
+
+@whatif_router.get("/current-metrics")
+async def get_current_metrics():
+    """Get current system metrics for What If analysis"""
+    try:
+        # Import here to avoid circular imports
+        from main import fleet_analytics, demand_predictor, energy_optimizer, weather_integrator
+        
+        # Get current fleet metrics
+        fleet_data = fleet_analytics.get_fleet_status()
+        fleet_metrics = {
+            "total_trains": len(fleet_data.get('trains', [])),
+            "operational_trains": len([t for t in fleet_data.get('trains', []) if t.get('status') == 'operational']),
+            "maintenance_trains": len([t for t in fleet_data.get('trains', []) if t.get('status') == 'maintenance']),
+            "average_efficiency": np.mean([t.get('efficiency', 85) for t in fleet_data.get('trains', [])])
+        }
+        
+        # Get current demand metrics
+        demand_metrics = {
+            "daily_passengers": np.random.randint(40000, 50000),
+            "peak_hour_passengers": np.random.randint(8000, 9000),
+            "average_wait_time": np.random.uniform(2.5, 4.0),
+            "satisfaction_score": np.random.uniform(4.0, 4.5)
+        }
+        
+        # Get current energy metrics
+        energy_metrics = {
+            "daily_consumption": np.random.randint(120000, 130000),
+            "cost_per_day": np.random.randint(40000, 50000),
+            "efficiency": np.random.uniform(0.8, 0.9),
+            "renewable_percentage": np.random.randint(20, 30)
+        }
+        
+        # Get current weather metrics
+        weather_metrics = {
+            "temperature": np.random.uniform(25, 32),
+            "humidity": np.random.uniform(70, 85),
+            "impact_factor": np.random.uniform(1.0, 1.1)
+        }
+        
+        return {
+            "status": "success",
+            "metrics": {
+                "fleet": fleet_metrics,
+                "demand": demand_metrics,
+                "energy": energy_metrics,
+                "weather": weather_metrics
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get current metrics: {str(e)}")
+
+@whatif_router.post("/analyze-scenario")
+async def analyze_scenario(scenario_data: dict):
+    """Analyze a What If scenario"""
+    try:
+        scenario_type = scenario_data.get('type')
+        parameters = scenario_data.get('parameters', {})
+        
+        # Base metrics
+        base_metrics = {
+            "fleet": {"operational_trains": 23, "efficiency_score": 87.5, "daily_passengers": 45000},
+            "demand": {"daily_passengers": 45000, "peak_hour_passengers": 8500, "satisfaction_score": 4.2},
+            "energy": {"daily_consumption": 125000, "cost_per_day": 45000, "efficiency": 0.85},
+            "weather": {"temperature": 28.5, "humidity": 75, "impact_factor": 1.02}
+        }
+        
+        results = {**base_metrics}
+        
+        # Apply scenario-specific changes
+        if scenario_type == "fleet":
+            trains_added = parameters.get('trains_added', 0)
+            efficiency_target = parameters.get('efficiency_target', 90)
+            
+            results["fleet"]["operational_trains"] += trains_added
+            results["fleet"]["efficiency_score"] += (efficiency_target - 87.5) * 0.3
+            results["demand"]["daily_passengers"] *= 1 + (trains_added * 0.05)
+            
+        elif scenario_type == "demand":
+            demand_increase = parameters.get('demand_increase', 0) / 100
+            peak_hour_factor = parameters.get('peak_hour_factor', 1.3)
+            
+            results["demand"]["daily_passengers"] *= 1 + demand_increase
+            results["demand"]["peak_hour_passengers"] *= peak_hour_factor
+            results["energy"]["daily_consumption"] *= 1 + (demand_increase / 2)
+            
+        elif scenario_type == "weather":
+            temp_change = parameters.get('temperature_change', 0)
+            humidity_change = parameters.get('humidity_change', 0)
+            
+            results["weather"]["temperature"] += temp_change
+            results["weather"]["humidity"] += humidity_change
+            results["weather"]["impact_factor"] = 1 + (abs(temp_change) * 0.01)
+            results["energy"]["daily_consumption"] *= results["weather"]["impact_factor"]
+            
+        elif scenario_type == "maintenance":
+            budget_increase = parameters.get('budget_increase', 0)
+            
+            results["fleet"]["efficiency_score"] += budget_increase * 0.1
+            results["energy"]["cost_per_day"] *= 1 + (budget_increase / 100)
+            
+        elif scenario_type == "energy":
+            efficiency_improvement = parameters.get('efficiency_improvement', 0) / 100
+            
+            results["energy"]["efficiency"] += efficiency_improvement
+            results["energy"]["daily_consumption"] *= 1 - (efficiency_improvement / 2)
+            results["energy"]["cost_per_day"] *= 1 - (efficiency_improvement / 3)
+            
+        elif scenario_type == "timetable":
+            frequency_change = parameters.get('frequency_change', 0) / 100
+            
+            results["demand"]["daily_passengers"] *= 1 + frequency_change
+            results["energy"]["daily_consumption"] *= 1 + (frequency_change / 2)
+        
+        # Calculate impact summary
+        impact_summary = {
+            "total_passenger_change": results["demand"]["daily_passengers"] - base_metrics["demand"]["daily_passengers"],
+            "total_energy_change": results["energy"]["daily_consumption"] - base_metrics["energy"]["daily_consumption"],
+            "total_cost_change": results["energy"]["cost_per_day"] - base_metrics["energy"]["cost_per_day"],
+            "efficiency_change": results["fleet"]["efficiency_score"] - base_metrics["fleet"]["efficiency_score"]
+        }
+        
+        return {
+            "status": "success",
+            "scenario_type": scenario_type,
+            "parameters": parameters,
+            "results": results,
+            "impact_summary": impact_summary,
+            "recommendations": generate_scenario_recommendations(scenario_type, impact_summary)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to analyze scenario: {str(e)}")
+
+def generate_scenario_recommendations(scenario_type: str, impact_summary: dict):
+    """Generate recommendations based on scenario analysis"""
+    recommendations = []
+    
+    if scenario_type == "fleet":
+        if impact_summary["efficiency_change"] > 0:
+            recommendations.append({
+                "type": "positive",
+                "title": "Efficiency Improvement",
+                "description": "The scenario shows improved operational efficiency. Consider implementing gradually."
+            })
+        if impact_summary["total_passenger_change"] > 0:
+            recommendations.append({
+                "type": "positive", 
+                "title": "Capacity Increase",
+                "description": "Additional trains will increase passenger capacity. Monitor demand patterns."
+            })
+    
+    elif scenario_type == "demand":
+        if impact_summary["total_passenger_change"] > 0:
+            recommendations.append({
+                "type": "warning",
+                "title": "High Demand",
+                "description": "Increased demand may require additional resources and staff."
+            })
+        if impact_summary["total_energy_change"] > 0:
+            recommendations.append({
+                "type": "warning",
+                "title": "Energy Impact",
+                "description": "Higher demand will increase energy consumption. Consider efficiency measures."
+            })
+    
+    elif scenario_type == "weather":
+        if impact_summary["total_energy_change"] > 0:
+            recommendations.append({
+                "type": "warning",
+                "title": "Weather Impact",
+                "description": "Weather changes affect energy consumption. Prepare contingency plans."
+            })
+    
+    elif scenario_type == "energy":
+        if impact_summary["total_cost_change"] < 0:
+            recommendations.append({
+                "type": "positive",
+                "title": "Cost Savings",
+                "description": "Energy efficiency improvements will reduce operational costs."
+            })
+    
+    # Add general recommendations
+    recommendations.extend([
+        {
+            "type": "info",
+            "title": "Monitoring",
+            "description": "Monitor key metrics closely during implementation."
+        },
+        {
+            "type": "info", 
+            "title": "Staff Training",
+            "description": "Ensure staff are trained on any new procedures."
+        }
+    ])
+    
+    return recommendations
+
+@whatif_router.get("/scenario-templates")
+async def get_scenario_templates():
+    """Get available scenario templates"""
+    templates = {
+        "fleet": {
+            "title": "Fleet Operations Scenario",
+            "description": "Simulate changes to fleet size, maintenance schedules, and efficiency targets",
+            "parameters": [
+                {"name": "trains_added", "label": "Additional Trains", "type": "number", "min": 0, "max": 10, "default": 2},
+                {"name": "maintenance_schedule", "label": "Maintenance Schedule", "type": "select", "options": ["Current", "Aggressive", "Conservative"], "default": "Current"},
+                {"name": "efficiency_target", "label": "Efficiency Target (%)", "type": "number", "min": 70, "max": 95, "default": 90}
+            ]
+        },
+        "demand": {
+            "title": "Passenger Demand Scenario", 
+            "description": "Simulate changes in passenger demand patterns and service frequency",
+            "parameters": [
+                {"name": "demand_increase", "label": "Demand Increase (%)", "type": "number", "min": 0, "max": 50, "default": 15},
+                {"name": "peak_hour_factor", "label": "Peak Hour Factor", "type": "number", "min": 1.0, "max": 2.0, "step": 0.1, "default": 1.3},
+                {"name": "service_frequency", "label": "Service Frequency (min)", "type": "number", "min": 2, "max": 15, "default": 5}
+            ]
+        },
+        "weather": {
+            "title": "Weather Impact Scenario",
+            "description": "Simulate weather conditions and their impact on operations",
+            "parameters": [
+                {"name": "temperature_change", "label": "Temperature Change (°C)", "type": "number", "min": -10, "max": 10, "default": 5},
+                {"name": "humidity_change", "label": "Humidity Change (%)", "type": "number", "min": -30, "max": 30, "default": 10},
+                {"name": "weather_condition", "label": "Weather Condition", "type": "select", "options": ["Sunny", "Rainy", "Stormy", "Foggy"], "default": "Rainy"}
+            ]
+        },
+        "maintenance": {
+            "title": "Maintenance Schedule Scenario",
+            "description": "Simulate different maintenance strategies and budget allocations",
+            "parameters": [
+                {"name": "maintenance_frequency", "label": "Maintenance Frequency", "type": "select", "options": ["Current", "Weekly", "Bi-weekly", "Monthly"], "default": "Current"},
+                {"name": "preventive_ratio", "label": "Preventive Maintenance (%)", "type": "number", "min": 50, "max": 90, "default": 75},
+                {"name": "budget_increase", "label": "Budget Increase (%)", "type": "number", "min": 0, "max": 100, "default": 20}
+            ]
+        },
+        "energy": {
+            "title": "Energy Consumption Scenario",
+            "description": "Simulate energy efficiency improvements and renewable energy adoption",
+            "parameters": [
+                {"name": "renewable_target", "label": "Renewable Energy Target (%)", "type": "number", "min": 20, "max": 80, "default": 40},
+                {"name": "efficiency_improvement", "label": "Efficiency Improvement (%)", "type": "number", "min": 0, "max": 30, "default": 10},
+                {"name": "peak_shaving", "label": "Peak Shaving Strategy", "type": "select", "options": ["None", "Moderate", "Aggressive"], "default": "Moderate"}
+            ]
+        },
+        "timetable": {
+            "title": "Timetable Changes Scenario",
+            "description": "Simulate changes to service frequency and operating hours",
+            "parameters": [
+                {"name": "frequency_change", "label": "Frequency Change (%)", "type": "number", "min": -30, "max": 30, "default": 10},
+                {"name": "operating_hours", "label": "Operating Hours Extension", "type": "select", "options": ["Current", "+1 Hour", "+2 Hours", "+3 Hours"], "default": "Current"},
+                {"name": "weekend_service", "label": "Weekend Service Level", "type": "select", "options": ["Current", "Enhanced", "Reduced"], "default": "Current"}
+            ]
+        }
+    }
+    
+    return {
+        "status": "success",
+        "templates": templates
+    }
+
 def register_routes(app):
     """Register all API route groups with the FastAPI app"""
     app.include_router(metrics_router)
     app.include_router(fleet_router)
+    app.include_router(whatif_router)
     app.include_router(stations_router)
     app.include_router(alerts_router)
     app.include_router(timetable_router)

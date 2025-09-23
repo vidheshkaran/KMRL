@@ -1,0 +1,21 @@
+trainset_id,bay_number,status,depot,line,conflict_type,conflict_reason,resolution_status,priority
+TS001,A1,Service,Kakkanad Depot,Line 1,Bay Conflict,Multiple trainsets assigned to same bay,Unresolved,High
+TS051,A1,Standby,Kakkanad Depot,Line 1,Bay Conflict,Multiple trainsets assigned to same bay,Unresolved,High
+TS002,B2,Service,Petta Depot,Line 2,Bay Conflict,Overlapping assignments,Unresolved,Medium
+TS052,B2,IBL/Maintenance,Petta Depot,Line 2,Bay Conflict,Overlapping assignments,Unresolved,Medium
+TS003,C3,Standby,Aluva Depot,Line 3,Bay Conflict,Scheduling conflict,Unresolved,Low
+TS053,C3,Service,Aluva Depot,Line 3,Bay Conflict,Scheduling conflict,Unresolved,Low
+TS004,D4,Service,Muttom Yard,Line 1,Bay Conflict,Yard capacity exceeded,Unresolved,High
+TS054,D4,Standby,Muttom Yard,Line 1,Bay Conflict,Yard capacity exceeded,Unresolved,High
+TS005,E5,IBL/Maintenance,Kakkanad Depot,Line 1,Bay Conflict,Maintenance bay conflict,Unresolved,Medium
+TS055,E5,Service,Kakkanad Depot,Line 1,Bay Conflict,Maintenance bay conflict,Unresolved,Medium
+TS006,F1,Service,Petta Depot,Line 2,Status Conflict,Service and Maintenance in same bay,Unresolved,High
+TS056,F1,IBL/Maintenance,Petta Depot,Line 2,Status Conflict,Service and Maintenance in same bay,Unresolved,High
+TS007,G2,Standby,Aluva Depot,Line 3,Status Conflict,Standby and Service conflict,Unresolved,Medium
+TS057,G2,Service,Aluva Depot,Line 3,Status Conflict,Standby and Service conflict,Unresolved,Medium
+TS008,H3,Service,Muttom Yard,Line 2,Line Conflict,Cross-line assignment conflict,Unresolved,Low
+TS058,H3,Service,Muttom Yard,Line 3,Line Conflict,Cross-line assignment conflict,Unresolved,Low
+TS009,I4,Service,Kakkanad Depot,Line 1,Capacity Conflict,Bay capacity exceeded,Unresolved,High
+TS059,I4,Service,Kakkanad Depot,Line 1,Capacity Conflict,Bay capacity exceeded,Unresolved,High
+TS010,J5,IBL/Maintenance,Petta Depot,Line 2,Maintenance Conflict,Multiple maintenance units,Unresolved,Medium
+TS060,J5,IBL/Maintenance,Petta Depot,Line 2,Maintenance Conflict,Multiple maintenance units,Unresolved,Medium
