@@ -1143,6 +1143,19 @@ body {
   color: rgba(255, 255, 255, 0.8);
 }
 
+/* Light theme logo styling */
+.light-theme .logo-text h1 {
+  background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.light-theme .logo-text small {
+  color: rgba(26, 32, 44, 0.7);
+}
+
 /* Card Header */
 .fleet-card-header {
   padding: 20px 20px 16px;
@@ -2684,6 +2697,13 @@ canvas {
   border-right: 1px solid var(--border-color);
 }
 
+/* Light theme sidebar styling */
+.light-theme .sidebar {
+  background: rgba(255, 255, 255, 0.95);
+  border-right: 1px solid rgba(0, 0, 0, 0.1);
+  color: #1a202c;
+}
+
 .dark-theme .header {
   background: rgba(26, 29, 41, 0.95);
   color: var(--text-primary);
@@ -2786,6 +2806,26 @@ canvas {
 }
 
 .dark-theme .nav-item.active::before {
+  background: #3b82f6;
+}
+
+/* Light theme nav-item styling */
+.light-theme .nav-item {
+  color: rgba(26, 32, 44, 0.8);
+}
+
+.light-theme .nav-item:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: #1a202c;
+}
+
+.light-theme .nav-item.active {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(59, 130, 246, 0.05));
+  color: #3b82f6;
+  border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.light-theme .nav-item.active::before {
   background: #3b82f6;
 }
 
@@ -3809,6 +3849,205 @@ body:not(.dark-theme) .card div {
   gap: 12px;
   padding: 20px;
   justify-content: center;
+}
+
+/* Scheduled Maintenance Results Styles */
+.maintenance-results {
+  padding: 20px;
+  background: var(--card);
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+}
+
+.maintenance-header {
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.maintenance-header h4 {
+  margin: 0 0 12px 0;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.maintenance-info {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.section-badge, .duration-badge, .impact-badge {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.section-badge {
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+  border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.duration-badge {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.impact-badge {
+  border: 1px solid;
+}
+
+.impact-badge.low {
+  background: rgba(34, 197, 94, 0.1);
+  color: #22c55e;
+  border-color: rgba(34, 197, 94, 0.2);
+}
+
+.impact-badge.medium {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.2);
+}
+
+.impact-badge.high {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+.maintenance-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.maintenance-metric {
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.maintenance-metric .metric-label {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.maintenance-metric .metric-value {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.metric-comparison {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.metric-comparison .baseline {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.metric-comparison .adjusted {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.metric-comparison i {
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.cost-impact, .delay-impact {
+  color: #ef4444 !important;
+}
+
+.maintenance-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.detail-section {
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.detail-section h5 {
+  margin: 0 0 12px 0;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stations-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.station-badge {
+  padding: 4px 8px;
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.routes-list {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--text-secondary);
+}
+
+.routes-list li {
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+}
+
+.additional-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.additional-metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.additional-metric .label {
+  color: var(--text-secondary);
+}
+
+.additional-metric .value {
+  font-weight: 600;
+}
+
+.additional-metric .value.negative {
+  color: #ef4444;
+}
+
+.additional-metric .value.positive {
+  color: #22c55e;
 }
 
 /* Dark theme support for What If */

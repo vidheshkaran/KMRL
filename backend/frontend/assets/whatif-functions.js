@@ -142,6 +142,14 @@ function loadScenarioTemplate() {
         { name: 'weekend_service', label: 'Weekend Service Level', type: 'select', options: ['Current', 'Enhanced', 'Reduced'], default: 'Current' }
       ]
     },
+    scheduled_maintenance: {
+      title: 'Scheduled Track/Route Maintenance',
+      parameters: [
+        { name: 'section', label: 'Section/Route ID', type: 'text', default: 'Aluva–Edappally' },
+        { name: 'duration_hours', label: 'Duration (hours)', type: 'number', min: 1, max: 24, default: 8 },
+        { name: 'demand_impact', label: 'Demand Impact', type: 'select', options: ['Low', 'Medium', 'High'], default: 'Medium' }
+      ]
+    },
     custom: {
       title: 'Custom Scenario',
       parameters: [
@@ -299,6 +307,18 @@ async function analyzeScenarioMock(scenario) {
       results.demand.daily_passengers *= 1 + (scenario.parameters.frequency_change / 100);
       results.energy.daily_consumption *= 1 + (scenario.parameters.frequency_change / 200);
       break;
+      
+    case 'scheduled_maintenance':
+      // Simulate maintenance impact
+      const duration = scenario.parameters.duration_hours || 8;
+      const impact = scenario.parameters.demand_impact || 'medium';
+      const impactFactor = impact === 'high' ? 0.15 : impact === 'medium' ? 0.10 : 0.05;
+      
+      results.fleet.efficiency_score -= impactFactor * duration * 0.5;
+      results.demand.daily_passengers *= 1 - (impactFactor * duration * 0.02);
+      results.energy.daily_consumption *= 1 + (impactFactor * duration * 0.01);
+      results.energy.cost_per_day *= 1 + (impactFactor * duration * 0.005);
+      break;
   }
   
   return results;
@@ -307,6 +327,12 @@ async function analyzeScenarioMock(scenario) {
 function displayScenarioResults(results) {
   const container = document.getElementById('scenarioImpact');
   if (!container) return;
+  
+  // Check if this is a scheduled maintenance scenario
+  if (results.maintenance) {
+    displayScheduledMaintenanceResults(results);
+    return;
+  }
   
   const currentMetrics = {
     operational_trains: 23,
@@ -478,6 +504,94 @@ function setupWhatIfTabs() {
       document.getElementById(targetTab).classList.add('active');
     });
   });
+}
+
+function displayScheduledMaintenanceResults(results) {
+  const container = document.getElementById('scenarioImpact');
+  const maintenance = results.maintenance;
+  
+  container.innerHTML = `
+    <div class="maintenance-results">
+      <div class="maintenance-header">
+        <h4><i class="fas fa-tools"></i> Scheduled Maintenance Impact Analysis</h4>
+        <div class="maintenance-info">
+          <span class="section-badge">${maintenance.affected_section}</span>
+          <span class="duration-badge">${maintenance.duration_hours}h</span>
+          <span class="impact-badge ${maintenance.demand_impact_level.toLowerCase()}">${maintenance.demand_impact_level} Impact</span>
+        </div>
+      </div>
+      
+      <div class="maintenance-metrics-grid">
+        <div class="maintenance-metric">
+          <div class="metric-label">Service Coverage</div>
+          <div class="metric-comparison">
+            <span class="baseline">${maintenance.baseline_service_coverage}</span>
+            <i class="fas fa-arrow-right"></i>
+            <span class="adjusted">${maintenance.adjusted_service_coverage}</span>
+          </div>
+        </div>
+        
+        <div class="maintenance-metric">
+          <div class="metric-label">Headway</div>
+          <div class="metric-comparison">
+            <span class="baseline">${maintenance.baseline_headway}</span>
+            <i class="fas fa-arrow-right"></i>
+            <span class="adjusted">${maintenance.adjusted_headway}</span>
+          </div>
+        </div>
+        
+        <div class="maintenance-metric">
+          <div class="metric-label">Extra Rakes Deployed</div>
+          <div class="metric-value">${maintenance.extra_rakes_deployed}</div>
+        </div>
+        
+        <div class="maintenance-metric">
+          <div class="metric-label">Passenger Load Shift</div>
+          <div class="metric-value">${maintenance.passenger_load_shift}</div>
+        </div>
+        
+        <div class="maintenance-metric">
+          <div class="metric-label">Cost Impact</div>
+          <div class="metric-value cost-impact">${maintenance.cost_impact}</div>
+        </div>
+        
+        <div class="maintenance-metric">
+          <div class="metric-label">Estimated Delay Impact</div>
+          <div class="metric-value delay-impact">${maintenance.estimated_delay_impact}</div>
+        </div>
+      </div>
+      
+      <div class="maintenance-details">
+        <div class="detail-section">
+          <h5><i class="fas fa-map-marker-alt"></i> Affected Stations</h5>
+          <div class="stations-list">
+            ${maintenance.affected_stations.map(station => `<span class="station-badge">${station}</span>`).join('')}
+          </div>
+        </div>
+        
+        <div class="detail-section">
+          <h5><i class="fas fa-route"></i> Alternative Routes</h5>
+          <ul class="routes-list">
+            ${maintenance.alternative_routes.map(route => `<li>${route}</li>`).join('')}
+          </ul>
+        </div>
+        
+        <div class="detail-section">
+          <h5><i class="fas fa-chart-line"></i> Additional Impact</h5>
+          <div class="additional-metrics">
+            <div class="additional-metric">
+              <span class="label">Passenger Satisfaction:</span>
+              <span class="value negative">${maintenance.passenger_satisfaction_impact}</span>
+            </div>
+            <div class="additional-metric">
+              <span class="label">Daily Revenue:</span>
+              <span class="value negative">${maintenance.revenue_impact}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 function loadScenarioHistory() {

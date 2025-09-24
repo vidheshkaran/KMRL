@@ -4154,6 +4154,25 @@ async def analyze_scenario(scenario_data: dict):
             
             results["demand"]["daily_passengers"] *= 1 + frequency_change
             results["energy"]["daily_consumption"] *= 1 + (frequency_change / 2)
+            
+        elif scenario_type == "scheduled_maintenance":
+            # Use the dedicated scheduled maintenance simulation
+            section = parameters.get('section', 'Aluva–Edappally')
+            duration_hours = parameters.get('duration_hours', 8)
+            demand_impact = parameters.get('demand_impact', 'medium')
+            
+            # Get detailed maintenance simulation results
+            maintenance_results = await simulate_scheduled_maintenance(section, duration_hours, demand_impact)
+            
+            # Apply impact to base metrics
+            service_reduction = float(maintenance_results['adjusted_service_coverage'].replace('%', '')) - 100
+            results["fleet"]["efficiency_score"] += service_reduction * 0.5
+            results["demand"]["daily_passengers"] *= (100 + service_reduction) / 100
+            results["energy"]["daily_consumption"] *= 1.08  # 8% increase from extra operations
+            results["energy"]["cost_per_day"] *= 1.05  # 5% increase from overtime
+            
+            # Add maintenance-specific metrics
+            results["maintenance"] = maintenance_results
         
         # Calculate impact summary
         impact_summary = {
@@ -4238,6 +4257,114 @@ def generate_scenario_recommendations(scenario_type: str, impact_summary: dict):
     
     return recommendations
 
+@whatif_router.post("/scheduled_maintenance")
+async def analyze_scheduled_maintenance_scenario(request_data: dict):
+    """Analyze scheduled track/route maintenance scenario"""
+    try:
+        section = request_data.get("section", "")
+        duration_hours = request_data.get("duration_hours", 8)
+        demand_impact = request_data.get("demand_impact", "medium")
+        
+        # Validate inputs
+        if not section:
+            raise HTTPException(status_code=400, detail="Section/Route ID is required")
+        
+        if duration_hours < 1 or duration_hours > 24:
+            raise HTTPException(status_code=400, detail="Duration must be between 1 and 24 hours")
+        
+        # Simulate the maintenance scenario
+        results = await simulate_scheduled_maintenance(section, duration_hours, demand_impact)
+        
+        return {
+            "status": "success",
+            "scenario_type": "scheduled_maintenance",
+            "results": results,
+            "timestamp": datetime.now().isoformat()
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to analyze scheduled maintenance scenario: {str(e)}")
+
+async def simulate_scheduled_maintenance(section: str, duration_hours: int, demand_impact: str):
+    """Simulate scheduled maintenance scenario"""
+    
+    # Base metrics (these would come from real system data)
+    baseline_service_coverage = 100
+    baseline_headway = 5  # minutes
+    baseline_rakes_deployed = 20
+    baseline_passenger_load = 100
+    
+    # Calculate impact based on duration and demand impact
+    impact_multiplier = {
+        "low": 0.05,
+        "medium": 0.10,
+        "high": 0.15
+    }.get(demand_impact, 0.10)
+    
+    duration_factor = min(duration_hours / 8.0, 1.5)  # Max 1.5x impact for 12+ hours
+    
+    # Calculate adjusted metrics
+    service_reduction = min(15, impact_multiplier * duration_factor * 100)
+    adjusted_service_coverage = max(70, baseline_service_coverage - service_reduction)
+    
+    # Headway adjustments (more frequent service on unaffected routes)
+    headway_reduction = min(2, impact_multiplier * duration_factor * 3)
+    adjusted_headway = max(2, baseline_headway - headway_reduction)
+    
+    # Extra rakes needed for rerouting
+    extra_rakes = max(2, int(impact_multiplier * duration_factor * 6))
+    
+    # Passenger load redistribution
+    load_shift_percentage = min(40, impact_multiplier * duration_factor * 50)
+    
+    # Cost impact calculations
+    energy_increase = min(12, impact_multiplier * duration_factor * 20)
+    staff_overtime = min(8, impact_multiplier * duration_factor * 15)
+    
+    # Additional metrics
+    affected_stations = calculate_affected_stations(section)
+    alternative_routes = calculate_alternative_routes(section)
+    
+    return {
+        "baseline_service_coverage": f"{baseline_service_coverage}%",
+        "adjusted_service_coverage": f"{adjusted_service_coverage}%",
+        "baseline_headway": f"{baseline_headway} min",
+        "adjusted_headway": f"{adjusted_headway} min (alternate routes)",
+        "extra_rakes_deployed": extra_rakes,
+        "passenger_load_shift": f"{load_shift_percentage}% moved to unaffected corridor",
+        "cost_impact": f"+{energy_increase}% energy, +{staff_overtime}% staff overtime",
+        "affected_section": section,
+        "duration_hours": duration_hours,
+        "demand_impact_level": demand_impact,
+        "affected_stations": affected_stations,
+        "alternative_routes": alternative_routes,
+        "estimated_delay_impact": f"{min(15, impact_multiplier * duration_factor * 20)} min average delay",
+        "passenger_satisfaction_impact": f"-{min(20, impact_multiplier * duration_factor * 30)}%",
+        "revenue_impact": f"-{min(8, impact_multiplier * duration_factor * 12)}% daily revenue"
+    }
+
+def calculate_affected_stations(section: str) -> list:
+    """Calculate stations affected by maintenance"""
+    # Mock implementation - in real system, this would query station data
+    station_mapping = {
+        "Aluva–Edappally": ["Aluva", "Edappally"],
+        "Edappally–Kakkanad": ["Edappally", "Kakkanad"],
+        "Kakkanad–Petta": ["Kakkanad", "Petta"],
+        "Petta–Aluva": ["Petta", "Aluva"]
+    }
+    return station_mapping.get(section, ["Unknown Station"])
+
+def calculate_alternative_routes(section: str) -> list:
+    """Calculate alternative routes during maintenance"""
+    # Mock implementation - in real system, this would calculate actual alternatives
+    return [
+        "Bus shuttle service",
+        "Alternative metro routes",
+        "Increased frequency on parallel routes"
+    ]
+
 @whatif_router.get("/scenario-templates")
 async def get_scenario_templates():
     """Get available scenario templates"""
@@ -4294,6 +4421,15 @@ async def get_scenario_templates():
                 {"name": "frequency_change", "label": "Frequency Change (%)", "type": "number", "min": -30, "max": 30, "default": 10},
                 {"name": "operating_hours", "label": "Operating Hours Extension", "type": "select", "options": ["Current", "+1 Hour", "+2 Hours", "+3 Hours"], "default": "Current"},
                 {"name": "weekend_service", "label": "Weekend Service Level", "type": "select", "options": ["Current", "Enhanced", "Reduced"], "default": "Current"}
+            ]
+        },
+        "scheduled_maintenance": {
+            "title": "Scheduled Track/Route Maintenance",
+            "description": "Simulate scheduled engineering/route maintenance scenarios",
+            "parameters": [
+                {"name": "section", "label": "Section/Route ID", "type": "text", "default": "Aluva–Edappally"},
+                {"name": "duration_hours", "label": "Duration (hours)", "type": "number", "min": 1, "max": 24, "default": 8},
+                {"name": "demand_impact", "label": "Demand Impact", "type": "select", "options": ["Low", "Medium", "High"], "default": "Medium"}
             ]
         }
     }

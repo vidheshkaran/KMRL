@@ -68,11 +68,17 @@ function setupThemeToggle() {
   
   if (isDark) {
     document.body.classList.add('dark-theme');
+    document.body.classList.remove('light-theme');
     themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+  } else {
+    document.body.classList.add('light-theme');
+    document.body.classList.remove('dark-theme');
+    themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
   }
   
   themeToggle.addEventListener('click', () => {
     document.body.classList.toggle('dark-theme');
+    document.body.classList.toggle('light-theme');
     const isDarkNow = document.body.classList.contains('dark-theme');
     localStorage.setItem('theme', isDarkNow ? 'dark' : 'light');
     themeToggle.innerHTML = isDarkNow ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
