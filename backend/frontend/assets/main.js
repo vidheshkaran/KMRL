@@ -22,6 +22,377 @@ let charts = {};
 let realtimeData = {};
 let expandedCards = new Set();
 
+// Test function to debug translation
+function testTranslation() {
+  console.log('=== TRANSLATION TEST ===');
+  console.log('Current language:', currentLanguage);
+  console.log('Available languages:', Object.keys(translations));
+  console.log('English translations available:', Object.keys(translations.en).length);
+  console.log('Malayalam translations available:', Object.keys(translations.ml).length);
+  
+  // Test some translations
+  const testWords = ['Dashboard', 'Fleet Status', 'Maintenance', 'Alerts'];
+  testWords.forEach(word => {
+    console.log(`"${word}" -> "${translateText(word)}"`);
+  });
+  
+  // Test navigation elements
+  const navItems = document.querySelectorAll('.nav-item span');
+  console.log('Navigation items found:', navItems.length);
+  navItems.forEach((item, index) => {
+    console.log(`Nav item ${index}: "${item.textContent.trim()}"`);
+  });
+  
+  console.log('=== END TEST ===');
+}
+
+// Make test function available globally
+window.testTranslation = testTranslation;
+
+// Manual language toggle function for testing
+function manualToggleLanguage() {
+  console.log('Manual toggle called. Current language:', currentLanguage);
+  currentLanguage = currentLanguage === 'en' ? 'ml' : 'en';
+  console.log('New language:', currentLanguage);
+  
+  // Update indicator
+  const languageIndicator = document.getElementById('languageIndicator');
+  if (languageIndicator) {
+    languageIndicator.textContent = currentLanguage === 'en' ? 'EN' : 'ML';
+    console.log('Updated indicator to:', languageIndicator.textContent);
+  }
+  
+  // Update page language
+  updatePageLanguage();
+  
+  // Show notification
+  const languageName = currentLanguage === 'en' ? 'English' : 'Malayalam';
+  showNotification(`Language changed to ${languageName}`, 'success');
+}
+
+// Make manual toggle available globally
+window.manualToggleLanguage = manualToggleLanguage;
+
+// Translation system - Simple toggle between English and Malayalam
+let currentLanguage = 'en';
+const translations = {
+  en: {
+    // Navigation
+    'Dashboard': 'Dashboard',
+    'Fleet Status': 'Fleet Status',
+    'Weather Integration': 'Weather Integration',
+    'Maintenance': 'Maintenance',
+    'Branding': 'Branding',
+    'What If Analysis': 'What If Analysis',
+    'Alerts': 'Alerts',
+    'Analytics': 'Analytics',
+    'Maps': 'Maps',
+    'Timetable': 'Timetable',
+    'Passenger Demand': 'Passenger Demand',
+    'Train Tracking': 'Train Tracking',
+    'IBM Maximo': 'IBM Maximo',
+    'Energy Optimization': 'Energy Optimization',
+    'Reports': 'Reports',
+    
+    // Common terms
+    'Loading...': 'Loading...',
+    'Notifications': 'Notifications',
+    'Clear All': 'Clear All',
+    'View All Alerts': 'View All Alerts',
+    'Refresh Data': 'Refresh Data',
+    'Active Work Orders': 'Active Work Orders',
+    'Asset Health Status': 'Asset Health Status',
+    'Maintenance Schedule': 'Maintenance Schedule',
+    'AI-Powered Recommendations': 'AI-Powered Recommendations',
+    'Open': 'Open',
+    'In Progress': 'In Progress',
+    'Completed': 'Completed',
+    'Cancelled': 'Cancelled',
+    'Excellent': 'Excellent',
+    'Good': 'Good',
+    'Fair': 'Fair',
+    'Poor': 'Poor',
+    'Implement': 'Implement',
+    'Details': 'Details',
+    'Predictive Maintenance': 'Predictive Maintenance',
+    'Energy Optimization': 'Energy Optimization',
+    'Schedule Optimization': 'Schedule Optimization',
+    'Asset Utilization': 'Asset Utilization',
+    'High': 'High',
+    'Medium': 'Medium',
+    'Low': 'Low',
+    
+    // Additional content
+    'Total Energy Consumption': 'Total Energy Consumption',
+    'Cost Efficiency': 'Cost Efficiency',
+    'Renewable Energy': 'Renewable Energy',
+    'Monthly Savings': 'Monthly Savings',
+    'Energy Consumption Analysis': 'Energy Consumption Analysis',
+    'Cost Optimization': 'Cost Optimization',
+    'Energy Optimization Tools': 'Energy Optimization Tools',
+    'Distance (km)': 'Distance (km)',
+    'Passengers': 'Passengers',
+    'Month (1-12)': 'Month (1-12)',
+    'Predict Energy': 'Predict Energy',
+    'Available Reports': 'Available Reports',
+    'System Health Report': 'System Health Report',
+    'Report Generation': 'Report Generation',
+    'Generate Report': 'Generate Report',
+    'Export to CSV': 'Export to CSV',
+    'Daily Operations': 'Daily Operations',
+    'Maintenance Plan': 'Maintenance Plan',
+    'Executive Summary': 'Executive Summary'
+  },
+  ml: {
+    // Navigation
+    'Dashboard': 'ഡാഷ്ബോർഡ്',
+    'Fleet Status': 'ഫ്ലീറ്റ് സ്റ്റാറ്റസ്',
+    'Weather Integration': 'കാലാവസ്ഥാ സംയോജനം',
+    'Maintenance': 'പരിപാലനം',
+    'Branding': 'ബ്രാൻഡിംഗ്',
+    'What If Analysis': 'എന്താണെങ്കിൽ വിശകലനം',
+    'Alerts': 'അലേർട്ടുകൾ',
+    'Analytics': 'വിശകലനം',
+    'Maps': 'മാപ്പുകൾ',
+    'Timetable': 'ടൈംടേബിൾ',
+    'Passenger Demand': 'യാത്രക്കാരുടെ ആവശ്യം',
+    'Train Tracking': 'ട്രെയിൻ ട്രാക്കിംഗ്',
+    'IBM Maximo': 'IBM മാക്സിമോ',
+    'Energy Optimization': 'ഊർജ്ജ ഒപ്റ്റിമൈസേഷൻ',
+    'Reports': 'റിപ്പോർട്ടുകൾ',
+    
+    // Common terms
+    'Loading...': 'ലോഡിംഗ്...',
+    'Notifications': 'അറിയിപ്പുകൾ',
+    'Clear All': 'എല്ലാം മായ്ക്കുക',
+    'View All Alerts': 'എല്ലാ അലേർട്ടുകളും കാണുക',
+    'Refresh Data': 'ഡാറ്റ റിഫ്രഷ് ചെയ്യുക',
+    'Active Work Orders': 'സജീവ ജോലി ഓർഡറുകൾ',
+    'Asset Health Status': 'ആസ്തി ആരോഗ്യ സ്റ്റാറ്റസ്',
+    'Maintenance Schedule': 'പരിപാലന ഷെഡ്യൂൾ',
+    'AI-Powered Recommendations': 'AI-പവർഡ് ശുപാർശകൾ',
+    'Open': 'തുറന്ന',
+    'In Progress': 'പുരോഗതിയിൽ',
+    'Completed': 'പൂർത്തിയാക്കി',
+    'Cancelled': 'റദ്ദാക്കി',
+    'Excellent': 'മികച്ച',
+    'Good': 'നല്ല',
+    'Fair': 'ശരാശരി',
+    'Poor': 'മോശം',
+    'Implement': 'നടപ്പിലാക്കുക',
+    'Details': 'വിശദാംശങ്ങൾ',
+    'Predictive Maintenance': 'പ്രവചനാത്മക പരിപാലനം',
+    'Energy Optimization': 'ഊർജ്ജ ഒപ്റ്റിമൈസേഷൻ',
+    'Schedule Optimization': 'ഷെഡ്യൂൾ ഒപ്റ്റിമൈസേഷൻ',
+    'Asset Utilization': 'ആസ്തി ഉപയോഗം',
+    'High': 'ഉയർന്ന',
+    'Medium': 'ഇടത്തരം',
+    'Low': 'താഴ്ന്ന',
+    
+    // Additional content
+    'Total Energy Consumption': 'മൊത്തം ഊർജ്ജ ഉപഭോഗം',
+    'Cost Efficiency': 'ചെലവ് കാര്യക്ഷമത',
+    'Renewable Energy': 'പുനരുപയോഗ ഊർജ്ജം',
+    'Monthly Savings': 'മാസിക ലാഭം',
+    'Energy Consumption Analysis': 'ഊർജ്ജ ഉപഭോഗ വിശകലനം',
+    'Cost Optimization': 'ചെലവ് ഒപ്റ്റിമൈസേഷൻ',
+    'Energy Optimization Tools': 'ഊർജ്ജ ഒപ്റ്റിമൈസേഷൻ ഉപകരണങ്ങൾ',
+    'Distance (km)': 'ദൂരം (കി.മീ)',
+    'Passengers': 'യാത്രക്കാർ',
+    'Month (1-12)': 'മാസം (1-12)',
+    'Predict Energy': 'ഊർജ്ജം പ്രവചിക്കുക',
+    'Available Reports': 'ലഭ്യമായ റിപ്പോർട്ടുകൾ',
+    'System Health Report': 'സിസ്റ്റം ആരോഗ്യ റിപ്പോർട്ട്',
+    'Report Generation': 'റിപ്പോർട്ട് ജനറേഷൻ',
+    'Generate Report': 'റിപ്പോർട്ട് സൃഷ്ടിക്കുക',
+    'Export to CSV': 'CSV-യിലേക്ക് എക്സ്പോർട്ട് ചെയ്യുക',
+    'Daily Operations': 'ദൈനംദിന പ്രവർത്തനങ്ങൾ',
+    'Maintenance Plan': 'പരിപാലന പദ്ധതി',
+    'Executive Summary': 'എക്സിക്യൂട്ടീവ് സംഗ്രഹം'
+  }
+};
+
+function translateText(text) {
+  const translated = translations[currentLanguage][text] || text;
+  console.log(`Translating "${text}" (${currentLanguage}) -> "${translated}"`);
+  return translated;
+}
+
+function updatePageLanguage() {
+  console.log('Updating page language to:', currentLanguage);
+  
+  // Update navigation items
+  document.querySelectorAll('.nav-item span').forEach(span => {
+    const originalText = span.textContent.trim();
+    const translatedText = translateText(originalText);
+    if (translatedText !== originalText) {
+      console.log(`Nav item: "${originalText}" -> "${translatedText}"`);
+      span.textContent = translatedText;
+    }
+  });
+  
+  // Update page title
+  const pageTitle = document.getElementById('pageTitle');
+  if (pageTitle) {
+    const originalText = pageTitle.textContent.trim();
+    const translatedText = translateText(originalText);
+    if (translatedText !== originalText) {
+      console.log(`Page title: "${originalText}" -> "${translatedText}"`);
+      pageTitle.textContent = translatedText;
+    }
+  }
+  
+  // Update all card titles
+  document.querySelectorAll('.card h3').forEach(h3 => {
+    const originalText = h3.textContent.trim();
+    const translatedText = translateText(originalText);
+    if (translatedText !== originalText) {
+      console.log(`Card title: "${originalText}" -> "${translatedText}"`);
+      h3.textContent = translatedText;
+    }
+  });
+  
+  // Update section headers
+  document.querySelectorAll('.section-header h2').forEach(h2 => {
+    const originalText = h2.textContent.trim();
+    const translatedText = translateText(originalText);
+    if (translatedText !== originalText) {
+      console.log(`Section header: "${originalText}" -> "${translatedText}"`);
+      h2.textContent = translatedText;
+    }
+  });
+  
+  // Update button text
+  document.querySelectorAll('button').forEach(button => {
+    const originalText = button.textContent.trim();
+    const translatedText = translateText(originalText);
+    if (translatedText !== originalText && originalText.length > 0) {
+      console.log(`Button: "${originalText}" -> "${translatedText}"`);
+      button.textContent = translatedText;
+    }
+  });
+  
+  // Update input placeholders
+  document.querySelectorAll('input[placeholder]').forEach(input => {
+    const originalPlaceholder = input.getAttribute('placeholder');
+    const translatedPlaceholder = translateText(originalPlaceholder);
+    if (translatedPlaceholder !== originalPlaceholder) {
+      console.log(`Input placeholder: "${originalPlaceholder}" -> "${translatedPlaceholder}"`);
+      input.setAttribute('placeholder', translatedPlaceholder);
+    }
+  });
+  
+  // Update select options
+  document.querySelectorAll('select option').forEach(option => {
+    const originalText = option.textContent.trim();
+    const translatedText = translateText(originalText);
+    if (translatedText !== originalText) {
+      console.log(`Select option: "${originalText}" -> "${translatedText}"`);
+      option.textContent = translatedText;
+    }
+  });
+  
+  // Update common elements
+  document.querySelectorAll('[data-translate]').forEach(element => {
+    const key = element.getAttribute('data-translate');
+    const translatedText = translateText(key);
+    console.log(`Data-translate element: "${key}" -> "${translatedText}"`);
+    element.textContent = translatedText;
+  });
+  
+  // Update notification elements
+  const notificationElements = document.querySelectorAll('#notificationDropdown h3, #clearAllNotifications, #viewAllNotifications');
+  notificationElements.forEach(element => {
+    const originalText = element.textContent.trim();
+    const translatedText = translateText(originalText);
+    if (translatedText !== originalText) {
+      console.log(`Notification element: "${originalText}" -> "${translatedText}"`);
+      element.textContent = translatedText;
+    }
+  });
+  
+  // Update dynamic content that might have been created
+  updateDynamicContent();
+}
+
+function updateDynamicContent() {
+  console.log('Updating dynamic content for language:', currentLanguage);
+  
+  // Update work orders list if it exists
+  const workOrdersList = document.getElementById('workOrdersList');
+  if (workOrdersList && workOrdersList.children.length > 0) {
+    console.log('Updating work orders list');
+    const workOrdersData = {
+      'Open': 8,
+      'In Progress': 12,
+      'Completed': 6,
+      'Cancelled': 2
+    };
+    
+    workOrdersList.innerHTML = Object.entries(workOrdersData).map(([status, count]) => `
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
+        <span style="color: var(--text-primary);">${translateText(status)}</span>
+        <span style="background: var(--gradient-primary); color: white; padding: 4px 8px; border-radius: 12px; font-weight: bold;">${count}</span>
+      </div>
+    `).join('');
+  }
+  
+  // Update chart labels if charts exist
+  if (charts.assetHealth) {
+    console.log('Updating asset health chart labels');
+    charts.assetHealth.data.labels = [translateText('Excellent'), translateText('Good'), translateText('Fair'), translateText('Poor')];
+    charts.assetHealth.update();
+  }
+  
+  if (charts.maintenanceSchedule) {
+    console.log('Updating maintenance schedule chart labels');
+    charts.maintenanceSchedule.data.datasets[0].label = translateText('Scheduled Maintenance');
+    charts.maintenanceSchedule.update();
+  }
+  
+  // Update AI recommendations if they exist
+  const maximoRecs = document.getElementById('maximoRecs');
+  if (maximoRecs && maximoRecs.children.length > 0) {
+    console.log('Updating AI recommendations');
+    const recommendations = [
+      {type:'Predictive Maintenance', message:'Train KMRL-012 shows signs of brake wear. Schedule maintenance within 48 hours.', priority:'High', confidence:'94%'},
+      {type:'Energy Optimization', message:'Implement regenerative braking on routes with frequent stops to reduce energy consumption by 15%.', priority:'Medium', confidence:'87%'},
+      {type:'Schedule Optimization', message:'Adjust peak hour frequency to 5-minute intervals based on passenger demand patterns.', priority:'Medium', confidence:'91%'},
+      {type:'Asset Utilization', message:'Redistribute maintenance resources to focus on high-traffic stations during off-peak hours.', priority:'Low', confidence:'82%'}
+    ];
+    
+    maximoRecs.innerHTML = '';
+    recommendations.forEach(rec => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.style.marginBottom = '12px';
+      
+      const priorityClass = `priority-${rec.priority.toLowerCase()}`;
+      const priorityColor = rec.priority === 'High' ? 'var(--danger)' : rec.priority === 'Medium' ? 'var(--warning)' : 'var(--info)';
+      
+      el.innerHTML = `
+        <div class="${priorityClass}" style="padding-left: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <strong style="font-size: 1rem;">${translateText(rec.type)}</strong>
+            <div style="display: flex; gap: 8px;">
+              <span style="background: ${priorityColor}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">${translateText(rec.priority)}</span>
+              <span style="background: var(--gradient-primary); color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">${rec.confidence}</span>
+            </div>
+          </div>
+          <div style="font-size: 0.95rem; line-height: 1.4; margin-bottom: 12px;">
+            ${rec.message}
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-success);" onclick="implementRecommendation('${rec.type}')">${translateText('Implement')}</button>
+            <button class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-primary);" onclick="viewRecommendationDetails('${rec.type}')">${translateText('Details')}</button>
+          </div>
+        </div>
+      `;
+      maximoRecs.appendChild(el);
+    });
+  }
+}
+
 // Enhanced features state
 let maximoData = {};
 let weatherDataEnhanced = {};
@@ -37,6 +408,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupMobileMenu();
   setupAIOptimization();
   setupNotificationCenter();
+  setupLanguageToggle();
   
   // Force stabling dashboard to load CSV data on page load
   setTimeout(() => {
@@ -142,6 +514,57 @@ function setupNotificationCenter() {
       loadSection('alerts');
       dropdown.classList.remove('show');
     });
+  }
+}
+
+function setupLanguageToggle() {
+  const languageToggle = document.getElementById('languageToggle');
+  const languageIndicator = document.getElementById('languageIndicator');
+
+  // Toggle language on click
+  languageToggle.addEventListener('click', () => {
+    console.log('Language toggle clicked. Current language:', currentLanguage);
+    
+    // Toggle between English and Malayalam
+    currentLanguage = currentLanguage === 'en' ? 'ml' : 'en';
+    console.log('New language:', currentLanguage);
+    
+    // Update indicator
+    languageIndicator.textContent = currentLanguage === 'en' ? 'EN' : 'ML';
+    console.log('Updated indicator to:', languageIndicator.textContent);
+    
+    // Update page language
+    updatePageLanguage();
+    
+    // Reload current section to update charts and dynamic content
+    const activeSection = document.querySelector('.nav-item.active');
+    if (activeSection) {
+      const sectionName = activeSection.getAttribute('data-section');
+      console.log('Reloading section:', sectionName);
+      loadSection(sectionName);
+    }
+    
+    // Store language preference
+    localStorage.setItem('selectedLanguage', currentLanguage);
+    
+    // Show notification
+    const languageName = currentLanguage === 'en' ? 'English' : 'Malayalam';
+    showNotification(`Language changed to ${languageName}`, 'success');
+  });
+
+  // Load saved language preference
+  const savedLanguage = localStorage.getItem('selectedLanguage');
+  console.log('Saved language from localStorage:', savedLanguage);
+  if (savedLanguage && ['en', 'ml'].includes(savedLanguage)) {
+    currentLanguage = savedLanguage;
+    languageIndicator.textContent = currentLanguage === 'en' ? 'EN' : 'ML';
+    console.log('Loaded saved language:', currentLanguage);
+    updatePageLanguage();
+  } else {
+    // Set default to English
+    currentLanguage = 'en';
+    languageIndicator.textContent = 'EN';
+    console.log('Set default language to English');
   }
 }
 
@@ -330,6 +753,13 @@ function showLoading(elementId) {
   const element = document.getElementById(elementId);
   if (element) {
     element.innerHTML = '<div class="loading">Loading...</div>';
+  }
+}
+
+function hideLoading(elementId) {
+  const element = document.getElementById(elementId);
+  if (element) {
+    element.innerHTML = '';
   }
 }
 
@@ -3495,82 +3925,188 @@ async function loadTrainTracking(){
 
 /* Maximo */
 async function loadMaximo(){
-  showLoading('maximoSummary');
+  console.log('Loading Maximo data...');
+  showLoading('maximoMetrics');
   
   try {
     const res = await fetch(`${API_ROOT}/api/maximo`).then(r=>r.json()).catch(()=>null);
+    console.log('Maximo API response:', res);
     
-    // Enhanced Maximo Summary
-    const maximoSummary = document.getElementById('maximoSummary');
-    maximoSummary.innerHTML = `
-      <div class="card" style="margin-bottom: 16px;">
-        <h3 style="margin: 0 0 16px 0;">IBM Maximo Integration Status</h3>
-        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">
-          <div>
-            <h4 style="margin: 0 0 8px 0; color: var(--muted); font-size: 0.9rem;">SYSTEM METRICS</h4>
-            <div style="font-size: 0.95rem; line-height: 1.6;">
-              <div><strong>Work Orders:</strong> ${res?.workOrders ?? 24}</div>
-              <div><strong>Assets Managed:</strong> ${res?.assets ?? 156}</div>
-              <div><strong>Preventive Tasks:</strong> ${res?.preventiveTasks ?? 18}</div>
-              <div><strong>Last Sync:</strong> ${res?.lastSync ?? '2 minutes ago'}</div>
-            </div>
-          </div>
-          <div>
-            <h4 style="margin: 0 0 8px 0; color: var(--muted); font-size: 0.9rem;">PERFORMANCE</h4>
-            <div style="font-size: 0.95rem; line-height: 1.6;">
-              <div><strong>Sync Success Rate:</strong> ${res?.syncRate ?? '99.2%'}</div>
-              <div><strong>Data Accuracy:</strong> ${res?.accuracy ?? '98.7%'}</div>
-              <div><strong>Response Time:</strong> ${res?.responseTime ?? '1.2s'}</div>
-              <div><strong>Uptime:</strong> ${res?.uptime ?? '99.9%'}</div>
-            </div>
-          </div>
+    // Populate Work Orders List
+    const workOrdersList = document.getElementById('workOrdersList');
+    if (workOrdersList) {
+      console.log('Populating work orders list...');
+      const workOrdersData = res?.workOrdersByStatus ?? {
+        'Open': 8,
+        'In Progress': 12,
+        'Completed': 6,
+        'Cancelled': 2
+      };
+      
+      workOrdersList.innerHTML = Object.entries(workOrdersData).map(([status, count]) => `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
+          <span style="color: var(--text-primary);">${translateText(status)}</span>
+          <span style="background: var(--gradient-primary); color: white; padding: 4px 8px; border-radius: 12px; font-weight: bold;">${count}</span>
         </div>
-      </div>
-    `;
+      `).join('');
+    }
+    
+    // Create Asset Health Chart
+    const assetHealthCtx = document.getElementById('assetHealthChart');
+    if (assetHealthCtx) {
+      console.log('Creating asset health chart...');
+      const ctx = assetHealthCtx.getContext('2d');
+      if (charts.assetHealth) charts.assetHealth.destroy();
+      
+      charts.assetHealth = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: [translateText('Excellent'), translateText('Good'), translateText('Fair'), translateText('Poor')],
+          datasets: [{
+            data: res?.assetHealth ?? [45, 35, 15, 5],
+            backgroundColor: [
+              '#10B981', // Green for Excellent
+              '#3B82F6', // Blue for Good
+              '#F59E0B', // Yellow for Fair
+              '#EF4444'  // Red for Poor
+            ],
+            borderWidth: 2,
+            borderColor: 'var(--bg-primary)'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: 'var(--text-primary)',
+                padding: 20
+              }
+            }
+          }
+        }
+      });
+    } else {
+      console.log('Asset health chart canvas not found');
+    }
+    
+    // Create Maintenance Schedule Chart
+    const maintenanceScheduleCtx = document.getElementById('maintenanceScheduleChart');
+    if (maintenanceScheduleCtx) {
+      console.log('Creating maintenance schedule chart...');
+      const ctx = maintenanceScheduleCtx.getContext('2d');
+      if (charts.maintenanceSchedule) charts.maintenanceSchedule.destroy();
+      
+      charts.maintenanceSchedule = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: res?.scheduleLabels ?? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+          datasets: [{
+            label: 'Scheduled Maintenance',
+            data: res?.scheduleData ?? [12, 19, 8, 15, 22, 18],
+            backgroundColor: [
+              '#8B5CF6', // Purple
+              '#06B6D4', // Cyan
+              '#10B981', // Green
+              '#F59E0B', // Yellow
+              '#EF4444', // Red
+              '#3B82F6'  // Blue
+            ],
+            borderColor: '#1F2937',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color: 'var(--text-primary)'
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                color: 'var(--text-secondary)'
+              },
+              grid: {
+                color: 'var(--border-color)'
+              }
+            },
+            x: {
+              ticks: {
+                color: 'var(--text-secondary)'
+              },
+              grid: {
+                color: 'var(--border-color)'
+              }
+            }
+          }
+        }
+      });
+    } else {
+      console.log('Maintenance schedule chart canvas not found');
+    }
     
     // Enhanced AI Recommendations
     const maximoRecs = document.getElementById('maximoRecs');
-    maximoRecs.innerHTML = '';
-    
-    const recommendations = res?.recs ?? [
-      {type:'Predictive Maintenance', message:'Train KMRL-012 shows signs of brake wear. Schedule maintenance within 48 hours.', priority:'High', confidence:'94%'},
-      {type:'Energy Optimization', message:'Implement regenerative braking on routes with frequent stops to reduce energy consumption by 15%.', priority:'Medium', confidence:'87%'},
-      {type:'Schedule Optimization', message:'Adjust peak hour frequency to 5-minute intervals based on passenger demand patterns.', priority:'Medium', confidence:'91%'},
-      {type:'Asset Utilization', message:'Redistribute maintenance resources to focus on high-traffic stations during off-peak hours.', priority:'Low', confidence:'82%'}
-    ];
-    
-    recommendations.forEach(rec => {
-      const el = document.createElement('div');
-      el.className = 'card';
-      el.style.marginBottom = '12px';
+    if (maximoRecs) {
+      console.log('Populating AI recommendations...');
+      maximoRecs.innerHTML = '';
       
-      const priorityClass = `priority-${rec.priority.toLowerCase()}`;
-      const priorityColor = rec.priority === 'High' ? 'var(--danger)' : rec.priority === 'Medium' ? 'var(--warning)' : 'var(--info)';
+      const recommendations = res?.recs ?? [
+        {type:'Predictive Maintenance', message:'Train KMRL-012 shows signs of brake wear. Schedule maintenance within 48 hours.', priority:'High', confidence:'94%'},
+        {type:'Energy Optimization', message:'Implement regenerative braking on routes with frequent stops to reduce energy consumption by 15%.', priority:'Medium', confidence:'87%'},
+        {type:'Schedule Optimization', message:'Adjust peak hour frequency to 5-minute intervals based on passenger demand patterns.', priority:'Medium', confidence:'91%'},
+        {type:'Asset Utilization', message:'Redistribute maintenance resources to focus on high-traffic stations during off-peak hours.', priority:'Low', confidence:'82%'}
+      ];
       
-      el.innerHTML = `
-        <div class="${priorityClass}" style="padding-left: 12px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <strong style="font-size: 1rem;">${rec.type}</strong>
+      recommendations.forEach(rec => {
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.style.marginBottom = '12px';
+        
+        const priorityClass = `priority-${rec.priority.toLowerCase()}`;
+        const priorityColor = rec.priority === 'High' ? 'var(--danger)' : rec.priority === 'Medium' ? 'var(--warning)' : 'var(--info)';
+        
+        el.innerHTML = `
+          <div class="${priorityClass}" style="padding-left: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <strong style="font-size: 1rem;">${translateText(rec.type)}</strong>
+              <div style="display: flex; gap: 8px;">
+                <span style="background: ${priorityColor}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">${translateText(rec.priority)}</span>
+                <span style="background: var(--gradient-primary); color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">${rec.confidence}</span>
+              </div>
+            </div>
+            <div style="font-size: 0.95rem; line-height: 1.4; margin-bottom: 12px;">
+              ${rec.message}
+            </div>
             <div style="display: flex; gap: 8px;">
-              <span style="background: ${priorityColor}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">${rec.priority}</span>
-              <span style="background: var(--gradient-primary); color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">${rec.confidence}</span>
+              <button class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-success);" onclick="implementRecommendation('${rec.type}')">${translateText('Implement')}</button>
+              <button class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-primary);" onclick="viewRecommendationDetails('${rec.type}')">${translateText('Details')}</button>
             </div>
           </div>
-          <div style="font-size: 0.95rem; line-height: 1.4; margin-bottom: 12px;">
-            ${rec.message}
-          </div>
-          <div style="display: flex; gap: 8px;">
-            <button class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-success);" onclick="implementRecommendation('${rec.type}')">Implement</button>
-            <button class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-primary);" onclick="viewRecommendationDetails('${rec.type}')">Details</button>
-          </div>
-        </div>
-      `;
-      maximoRecs.appendChild(el);
-    });
+        `;
+        maximoRecs.appendChild(el);
+      });
+    } else {
+      console.log('Maximo recommendations container not found');
+    }
+    
+    console.log('Maximo loading completed successfully');
+    
+    // Hide loading indicator
+    hideLoading('maximoMetrics');
     
   } catch (error) {
     console.error('Maximo loading error:', error);
-    showError('maximoSummary', 'Failed to load Maximo data');
+    showError('maximoMetrics', 'Failed to load Maximo data');
+    hideLoading('maximoMetrics');
   }
 }
 
@@ -3626,6 +4162,119 @@ async function loadEnergy(){
         <div class="metric-value">₹45,200</div>
       </div>
     `;
+    
+    // Create Energy Consumption Chart
+    const energyCtx = document.getElementById('energyChart');
+    if (energyCtx) {
+      const ctx = energyCtx.getContext('2d');
+      if (charts.energy) charts.energy.destroy();
+      
+      charts.energy = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+          datasets: [{
+            label: 'Energy Consumption (kWh)',
+            data: [2200, 2350, 2100, 2450, 2300, 2500],
+            borderColor: '#8B5CF6', // Vibrant Purple
+            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#8B5CF6',
+            pointBorderColor: '#FFFFFF',
+            pointBorderWidth: 2,
+            pointRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color: 'var(--text-primary)'
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                color: 'var(--text-secondary)'
+              },
+              grid: {
+                color: 'var(--border-color)'
+              }
+            },
+            x: {
+              ticks: {
+                color: 'var(--text-secondary)'
+              },
+              grid: {
+                color: 'var(--border-color)'
+              }
+            }
+          }
+        }
+      });
+    }
+    
+    // Create Cost Optimization Chart
+    const costCtx = document.getElementById('costChart');
+    if (costCtx) {
+      const ctx = costCtx.getContext('2d');
+      if (charts.cost) charts.cost.destroy();
+      
+      charts.cost = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Traditional', 'Optimized', 'Renewable', 'Hybrid'],
+          datasets: [{
+            label: 'Cost per kWh (₹)',
+            data: [8.5, 6.2, 4.8, 5.5],
+            backgroundColor: [
+              '#EF4444', // Vibrant Red for Traditional
+              '#10B981', // Vibrant Green for Optimized
+              '#06B6D4', // Vibrant Cyan for Renewable
+              '#F59E0B'  // Vibrant Yellow for Hybrid
+            ],
+            borderColor: '#1F2937',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color: 'var(--text-primary)'
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                color: 'var(--text-secondary)'
+              },
+              grid: {
+                color: 'var(--border-color)'
+              }
+            },
+            x: {
+              ticks: {
+                color: 'var(--text-secondary)'
+              },
+              grid: {
+                color: 'var(--border-color)'
+              }
+            }
+          }
+        }
+      });
+    }
     
     // Setup energy prediction
     document.getElementById('predictEnergy')?.addEventListener('click', async () => {

@@ -732,6 +732,26 @@ body {
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
 }
 
+/* Language Toggle Button Styles */
+#languageToggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#languageIndicator {
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--text-primary);
+  background: var(--accent);
+  color: white;
+  padding: 2px 6px;
+  border-radius: 4px;
+  min-width: 20px;
+  text-align: center;
+}
+
 .dark-theme .notification-header {
   background: rgba(255, 255, 255, 0.02);
   border-bottom-color: var(--border-color);
@@ -5261,10 +5281,7 @@ body:not(.dark-theme) .card div {
 }
 
 .timetable-header h2 {
-  background: var(--gradient-primary);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--text-primary);
   font-size: 2.5rem;
   margin: 0;
 }
