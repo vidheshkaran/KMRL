@@ -11805,6 +11805,12 @@ body {
   color: white;
 }
 
+.light-theme .metro-btn-secondary {
+  background: rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  color: #2c3e50;
+}
+
 /* Responsive design */
 @media (max-width: 768px) {
   .metro-controls-row {
