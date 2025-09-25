@@ -1044,13 +1044,13 @@ async function loadFleet(){
   // Always use fallback data if API fails or returns null
   if (!res || !res.trains || res.trains.length === 0) {
     console.log('⚠️ Using fallback fleet data');
-    res = {
-      totalTrains: 25,
-      avgPerformance: '83.2',
-      highPerformers: 5,
-      anomalies: 6,
-      avgPunctuality: '99.70%',
-      trains: generateFallbackFleetData(),
+        res = {
+          totalTrains: 40,
+          avgPerformance: '83.2',
+          highPerformers: 8,
+          anomalies: 6,
+          avgPunctuality: '99.70%',
+          trains: generateFallbackFleetData(),
       depotData: {
         labels: ['Kakkanad Depot', 'Petta Depot', 'Aluva Depot', 'Muttom Yard'],
         scores: [85, 82, 88, 80]
@@ -1080,8 +1080,8 @@ async function loadFleet(){
       metricsRow.innerHTML = '';
     
     // Enhanced metrics with real data from CSV
-    const metrics = [
-      {label:'Total Trainsets', value:res?.totalTrains ?? 25, icon:'fas fa-train', color:'var(--gradient-primary)'},
+              const metrics = [
+                {label:'Total Trainsets', value:40, icon:'fas fa-train', color:'var(--gradient-primary)'},
       {label:'Avg Performance', value:res?.avgPerformance ?? '83.2', icon:'fas fa-chart-line', color:'var(--gradient-success)'},
       {label:'High Performers', value:res?.highPerformers ?? 5, icon:'fas fa-star', color:'var(--gradient-warning)'},
       {label:'Anomalies Detected', value:res?.anomalies ?? 6, icon:'fas fa-exclamation-triangle', color:'var(--gradient-danger)'},
@@ -1205,11 +1205,11 @@ function testFleetManagement() {
   // Test 1: Check if fallback data generation works
   try {
     const fallbackData = generateFallbackFleetData();
-    tests.push({
-      name: 'Fallback Data Generation',
-      status: fallbackData && fallbackData.length === 25 ? 'PASS' : 'FAIL',
-      details: `Generated ${fallbackData ? fallbackData.length : 0} trainsets`
-    });
+            tests.push({
+              name: 'Fallback Data Generation',
+              status: fallbackData && fallbackData.length === 40 ? 'PASS' : 'FAIL',
+              details: `Generated ${fallbackData ? fallbackData.length : 0} trainsets`
+            });
   } catch (e) {
     tests.push({
       name: 'Fallback Data Generation',
@@ -1282,7 +1282,7 @@ function generateFallbackFleetData() {
   const statuses = ['Available', 'Standby', 'Maintenance', 'IBL'];
   const trains = [];
   
-  for (let i = 1; i <= 25; i++) {
+  for (let i = 1; i <= 40; i++) {
     trains.push({
       id: `KMRL-${i.toString().padStart(3, '0')}`,
       depot: depots[i % depots.length],
@@ -2398,24 +2398,11 @@ async function loadAnalytics(){
       demand: demandRes || {}
     };
     
-    // Ensure we have analytics data, use fallback if needed
+    // Ensure we have analytics data, show error if CSV data is not available
     if (!analyticsData.analytics || Object.keys(analyticsData.analytics).length === 0) {
-      console.warn('No analytics data received, using fallback');
-      analyticsData.analytics = {
-        total_trains: 10,
-        service_ready: 5,
-        standby: 4,
-        maintenance: 1,
-        availability_rate: 50.0,
-        avg_ai_score: 0.0,
-        avg_reliability: 0.0,
-        data_points: 2400000,
-        performance_trends: {
-          uptime: [95,96,94,97,95,96,98],
-          efficiency: [88,89,87,90,88,89,91],
-          punctuality: [92,93,91,94,92,93,95]
-        }
-      };
+      console.error('No analytics data received from CSV files');
+      showError('analyticsMetrics', 'Analytics data not available - CSV files missing or empty');
+      return;
     }
     
     // Always load the main analytics metrics (permanent display)
@@ -3647,6 +3634,13 @@ function displaySummaryMetrics(summary) {
     { label: 'Avg Health Score', value: `${summary.averageHealthScore.toFixed(1)}%`, icon: 'fas fa-heartbeat', color: 'var(--gradient-success)' },
     { label: 'Peak Hour Slots', value: summary.peakHourSlots, icon: 'fas fa-chart-line', color: 'var(--gradient-warning)' }
   ];
+  
+  // Add total fleet size if available
+  if (summary.total_fleet_size) {
+    metrics.push(
+      { label: 'Total Fleet Size', value: summary.total_fleet_size, icon: 'fas fa-subway', color: 'var(--gradient-primary)' }
+    );
+  }
   
   metrics.forEach(metric => {
     const el = document.createElement('div');

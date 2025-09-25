@@ -642,6 +642,158 @@ async def get_alerts():
         raise HTTPException(status_code=500, detail=f"Error generating alerts: {str(e)}")
 
 # Timetable endpoints
+@timetable_router.post("/timetable")
+async def generate_timetable_with_config(config: dict):
+    """Generate timetable with custom configuration parameters"""
+    try:
+        # Import here to avoid circular imports
+        from main import datasets_dir
+        import pandas as pd
+        
+        # Load train performance data
+        train_performance_path = os.path.join(datasets_dir, 'train_performance.csv')
+        if not os.path.exists(train_performance_path):
+            return {"timetable": []}
+        
+        trainsets_df = pd.read_csv(train_performance_path)
+        
+        # Extract configuration parameters with defaults
+        max_trains_per_slot = config.get('maxTrains', 12)
+        min_trains_per_slot = config.get('minTrains', 4)
+        peak_multiplier = config.get('peakMultiplier', 1.8)
+        maintenance_buffer = config.get('maintenanceBuffer', 0.15)
+        
+        print(f"📊 Timetable Configuration: max={max_trains_per_slot}, min={min_trains_per_slot}, peak={peak_multiplier}, buffer={maintenance_buffer}")
+        
+        # Create basic time slots for a full day
+        time_slots = [
+            "05:30-06:00", "06:00-06:30", "06:30-07:00", "07:00-07:30", "07:30-08:00",
+            "08:00-08:30", "08:30-09:00", "09:00-09:30", "09:30-10:00", "10:00-10:30",
+            "10:30-11:00", "11:00-11:30", "11:30-12:00", "12:00-12:30", "12:30-13:00",
+            "13:00-13:30", "13:30-14:00", "14:00-14:30", "14:30-15:00", "15:00-15:30",
+            "15:30-16:00", "16:00-16:30", "16:30-17:00", "17:00-17:30", "17:30-18:00",
+            "18:00-18:30", "18:30-19:00", "19:00-19:30", "19:30-20:00", "20:00-20:30",
+            "20:30-21:00", "21:00-21:30", "21:30-22:00", "22:00-22:30", "22:30-23:00"
+        ]
+        
+        timetable_list = []
+        
+        # Generate timetable for each time slot
+        for i, time_slot in enumerate(time_slots):
+            # Determine if this is a peak hour (morning and evening rush)
+            is_peak_hour = time_slot in ["07:00-07:30", "07:30-08:00", "08:00-08:30", 
+                                        "17:00-17:30", "17:30-18:00", "18:00-18:30"]
+            
+            # Calculate trains per slot based on configuration
+            base_trains_per_slot = max(min_trains_per_slot, min(max_trains_per_slot, 40 // len(time_slots)))  # Use 40 trains total
+            
+            if is_peak_hour:
+                # Apply peak multiplier to train count
+                trains_per_slot = min(max_trains_per_slot, int(base_trains_per_slot * peak_multiplier))
+            else:
+                trains_per_slot = base_trains_per_slot
+            
+            # Apply maintenance buffer (reduce available trains)
+            available_trains = int(40 * (1 - maintenance_buffer))  # Use 40 trains total
+            trains_per_slot = min(trains_per_slot, available_trains)
+            
+            # Select trains for this time slot
+            trains = []
+            for j in range(trains_per_slot):
+                train_idx = (i * trains_per_slot + j) % 40  # Use 40 trains total
+                if train_idx < len(trainsets_df):
+                    train_row = trainsets_df.iloc[train_idx]
+                else:
+                    # Generate additional train data if we need more than available in CSV
+                    train_row = {
+                        'train_id': f'KMRL-{train_idx+1:03d}',
+                        'depot': 'Aluva' if train_idx % 2 == 0 else 'Kakkanad',
+                        'ai_score': 80 + (train_idx % 20),
+                        'punctuality_score': 95 + (train_idx % 5),
+                        'breakdown_count': train_idx % 3
+                    }
+                
+                # Determine route based on depot
+                depot = train_row.get('depot', 'Aluva')
+                route = 'Aluva-Kakkanad' if 'Aluva' in depot else 'Thrippunithura-Vytilla'
+                
+                # Calculate health score based on AI score and other factors
+                ai_score = train_row.get('ai_score', 80)
+                punctuality = train_row.get('punctuality_score', 95)
+                breakdown_count = train_row.get('breakdown_count', 0)
+                
+                # Calculate comprehensive health score
+                health_score = (
+                    (ai_score / 100) * 0.4 +  # AI score weight
+                    (punctuality / 100) * 0.3 +  # Punctuality weight
+                    max(0, (10 - breakdown_count) / 10) * 0.3  # Reliability weight (fewer breakdowns = better)
+                ) * 100
+                
+                health_score = max(0, min(100, health_score))  # Clamp between 0-100
+                
+                # Apply peak multiplier to capacity
+                base_capacity = 975  # Real KMRL 3-coach train capacity
+                optimized_capacity = int(base_capacity * (peak_multiplier if is_peak_hour else 1.0))
+                
+                trains.append({
+                    "trainset_id": train_row.get('train_id', f'KMRL-{train_idx+1:03d}'),
+                    "route": route,
+                    "depot": depot,
+                    "capacity": base_capacity,
+                    "healthScore": round(health_score, 1),
+                    "optimizedCapacity": optimized_capacity
+                })
+            
+            # Calculate realistic predicted demand based on configuration
+            base_demand = 5500  # Base demand for regular hours
+            
+            if is_peak_hour:
+                # Peak hours: apply peak multiplier to demand
+                predicted_demand = int(base_demand * peak_multiplier * 2.3)  # ~12,500 for peak
+            elif time_slot in ["06:00-06:30", "06:30-07:00", "18:30-19:00", "19:00-19:30"]:
+                # Moderate hours
+                predicted_demand = int(base_demand * 1.45)  # ~8,000
+            elif time_slot in ["05:30-06:00", "22:00-22:30", "22:30-23:00"]:
+                # Early morning/late evening
+                predicted_demand = int(base_demand * 0.55)  # ~3,000
+            else:
+                # Regular off-peak hours
+                predicted_demand = base_demand
+            
+            timetable_list.append({
+                "time_slot": time_slot,
+                "trains": trains,
+                "is_peak_hour": is_peak_hour,
+                "predicted_demand": predicted_demand,
+                "total_capacity": len(trains) * optimized_capacity if trains else 0,
+                "configuration_applied": {
+                    "max_trains": max_trains_per_slot,
+                    "min_trains": min_trains_per_slot,
+                    "peak_multiplier": peak_multiplier,
+                    "maintenance_buffer": maintenance_buffer,
+                    "trains_deployed": len(trains)
+                }
+            })
+        
+        return {
+            "timetable": timetable_list,
+            "configuration": config,
+            "summary": {
+                "total_time_slots": len(timetable_list),
+                "total_trains_deployed": sum(len(slot["trains"]) for slot in timetable_list),
+                "peak_hour_slots": sum(1 for slot in timetable_list if slot["is_peak_hour"]),
+                "average_trains_per_slot": sum(len(slot["trains"]) for slot in timetable_list) / len(timetable_list),
+                "total_fleet_size": 40
+            }
+        }
+                
+    except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"Error generating timetable with config: {e}")
+        logging.error(f"Traceback: {traceback.format_exc()}")
+        raise HTTPException(status_code=500, detail=f"Error generating timetable: {str(e)}")
+
 @timetable_router.get("/timetable")
 async def get_timetable():
     try:
@@ -678,15 +830,25 @@ async def get_timetable():
             # Select trains for this time slot (distribute across time slots)
             trains = []
             
-            # Calculate how many trains to assign to this slot
-            trains_per_slot = max(4, min(12, len(trainsets_df) // len(time_slots)))
+            # Calculate how many trains to assign to this slot (using 40 trains total)
+            trains_per_slot = max(4, min(12, 40 // len(time_slots)))
             if is_peak_hour:
                 trains_per_slot = min(15, trains_per_slot + 3)  # More trains during peak hours
             
             # Select trains for this time slot
             for j in range(trains_per_slot):
-                train_idx = (i * trains_per_slot + j) % len(trainsets_df)
-                train_row = trainsets_df.iloc[train_idx]
+                train_idx = (i * trains_per_slot + j) % 40  # Use 40 trains total
+                if train_idx < len(trainsets_df):
+                    train_row = trainsets_df.iloc[train_idx]
+                else:
+                    # Generate additional train data if we need more than available in CSV
+                    train_row = {
+                        'train_id': f'KMRL-{train_idx+1:03d}',
+                        'depot': 'Aluva' if train_idx % 2 == 0 else 'Kakkanad',
+                        'ai_score': 80 + (train_idx % 20),
+                        'punctuality_score': 95 + (train_idx % 5),
+                        'breakdown_count': train_idx % 3
+                    }
                 
                 # Determine route based on depot
                 depot = train_row.get('depot', 'Aluva')
@@ -1023,56 +1185,11 @@ async def get_analytics(period: str = "month"):
             print(f"DEBUG: Sample data - availability_rate: {analytics_data.get('availability_rate', 'N/A')}")
         
         if not analytics_data:
-            # Fallback to enhanced data if historical data is not available
-            total_trains = len(trains)
-            service_ready = sum(1 for t in trains if t.get('recommendation') == 'Service')
-            standby = sum(1 for t in trains if t.get('recommendation') == 'Standby')
-            maintenance = sum(1 for t in trains if t.get('recommendation') == 'IBL')
-            
-            # Get IoT sensor data
-            iot_data = iot_sensor_manager.get_sensor_dashboard_data()
-            
-            # Get fleet analytics
-            fleet_data = fleet_analytics.get_fleet_performance_summary(trains)
-            
-            analytics_data = {
-                "total_trains": total_trains,
-                "service_ready": service_ready,
-                "standby": standby,
-                "maintenance": maintenance,
-                "availability_rate": round(service_ready / total_trains * 100, 1) if total_trains > 0 else 0,
-                "avg_ai_score": round(sum(t.get('ai_score', 0) for t in trains) / total_trains, 1) if total_trains > 0 else 0,
-                "avg_reliability": round(sum(t.get('reliability', 0) for t in trains) / total_trains, 1) if total_trains > 0 else 0,
-                "iot_sensors": iot_data.get('insights', {}).get('total_sensors', 156),
-                "data_points": iot_data.get('insights', {}).get('total_data_points', 2400000),
-                "performance_trends": {
-                    "uptime": [95, 96, 94, 97, 95, 96, 98],
-                    "efficiency": [88, 89, 87, 90, 88, 89, 91],
-                    "punctuality": [92, 93, 91, 94, 92, 93, 95]
-                },
-                "operational_efficiency": {
-                    "energy_efficiency": round(sum(t.get('energy_efficiency', 85) for t in trains) / total_trains, 1) if total_trains > 0 else 85,
-                    "maintenance_efficiency": round(sum(t.get('maintenance_efficiency', 90) for t in trains) / total_trains, 1) if total_trains > 0 else 90,
-                    "passenger_satisfaction": round(sum(t.get('passenger_satisfaction', 4.2) for t in trains) / total_trains, 1) if total_trains > 0 else 4.2,
-                    "cost_efficiency": round(sum(t.get('cost_efficiency', 75) for t in trains) / total_trains, 1) if total_trains > 0 else 75
-                },
-                "period_info": {
-                    "selected": period,
-                    "data_points": 1,
-                    "date_range": {
-                        "start": datetime.now().strftime('%Y-%m-%d'),
-                        "end": datetime.now().strftime('%Y-%m-%d')
-                    }
-                },
-                "advanced_metrics": {
-                    "avg_energy_consumption": round(sum(t.get('energy_consumption', 1250) for t in trains) / total_trains, 1) if total_trains > 0 else 1250,
-                    "avg_passenger_satisfaction": round(sum(t.get('passenger_satisfaction', 4.2) for t in trains) / total_trains, 1) if total_trains > 0 else 4.2,
-                    "total_revenue": round(sum(t.get('revenue_generated', 15000) for t in trains), 2),
-                    "total_maintenance_cost": round(sum(t.get('maintenance_cost', 2500) for t in trains), 2),
-                    "avg_alerts_per_day": round(sum(t.get('alerts_count', 8) for t in trains) / total_trains, 1) if total_trains > 0 else 8,
-                    "critical_alerts_count": sum(t.get('critical_alerts', 2) for t in trains),
-                    "resolved_alerts_count": sum(t.get('resolved_alerts', 6) for t in trains)
-                }
+            # Return error if no CSV data is available - no mock data fallback
+            return {
+                "error": "No analytics data available",
+                "message": "Analytics CSV file not found or empty",
+                "analytics": {}
             }
         else:
             # Enhance existing analytics data with IoT and operational efficiency data

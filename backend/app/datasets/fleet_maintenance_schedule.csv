@@ -1,51 +1,6 @@
-trainset_id,current_bay,status,depot,line,last_maintenance_date,next_maintenance_date,maintenance_type,maintenance_duration_hours,maintenance_cost,maintenance_priority,operational_hours,energy_efficiency,passenger_capacity,maintenance_notes,assigned_technician
-TS001,A1,Service,Kakkanad Depot,Line 1,2024-01-15,2024-04-15,Preventive,8,15000,Medium,1250,0.92,1200,Regular inspection completed,John Kumar
-TS002,A2,Service,Kakkanad Depot,Line 1,2024-01-20,2024-04-20,Preventive,6,12000,Low,1180,0.89,1200,Minor adjustments made,John Kumar
-TS003,A3,Standby,Kakkanad Depot,Line 1,2024-01-10,2024-04-10,Preventive,4,8000,Low,980,0.85,1200,Standby unit ready,John Kumar
-TS004,A4,Service,Kakkanad Depot,Line 1,2024-01-25,2024-04-25,Preventive,10,18000,High,1320,0.94,1200,High performance unit,John Kumar
-TS005,A5,IBL/Maintenance,Kakkanad Depot,Line 1,2024-01-05,2024-02-05,Corrective,24,45000,High,0,0.00,1200,Scheduled major overhaul,John Kumar
-TS006,B1,Service,Petta Depot,Line 2,2024-01-18,2024-04-18,Preventive,7,14000,Medium,1100,0.87,1200,Line 2 service ready,Smith Patel
-TS007,B2,Standby,Petta Depot,Line 2,2024-01-12,2024-04-12,Preventive,5,10000,Low,890,0.83,1200,Standby configuration,Smith Patel
-TS008,B3,Service,Petta Depot,Line 2,2024-01-22,2024-04-22,Preventive,9,16000,High,1280,0.91,1200,Peak hour ready,Smith Patel
-TS009,B4,Service,Petta Depot,Line 2,2024-01-28,2024-04-28,Preventive,11,20000,High,1350,0.95,1200,High performance unit,Smith Patel
-TS010,B5,IBL/Maintenance,Petta Depot,Line 2,2024-01-08,2024-02-08,Corrective,20,38000,High,0,0.00,1200,Preventive maintenance,Smith Patel
-TS011,C1,Service,Aluva Depot,Line 3,2024-01-16,2024-04-16,Preventive,8,15000,Medium,1200,0.88,1200,Line 3 operational,David Raj
-TS012,C2,Standby,Aluva Depot,Line 3,2024-01-14,2024-04-14,Preventive,6,12000,Low,950,0.84,1200,Standby for Line 3,David Raj
-TS013,C3,Service,Aluva Depot,Line 3,2024-01-30,2024-04-30,Preventive,12,22000,High,1400,0.96,1200,Newest unit in fleet,David Raj
-TS014,C4,Service,Aluva Depot,Line 3,2024-01-24,2024-04-24,Preventive,9,17000,Medium,1260,0.90,1200,Standard service,David Raj
-TS015,C5,IBL/Maintenance,Aluva Depot,Line 3,2024-01-06,2024-02-06,Corrective,28,52000,High,0,0.00,1200,Annual overhaul,David Raj
-TS016,D1,Service,Muttom Yard,Line 1,2024-01-19,2024-04-19,Preventive,7,13000,Medium,1150,0.86,1200,Yard operations,Michael Thomas
-TS017,D2,Standby,Muttom Yard,Line 1,2024-01-11,2024-04-11,Preventive,5,9000,Low,920,0.82,1200,Yard standby,Michael Thomas
-TS018,D3,Service,Muttom Yard,Line 2,2024-01-26,2024-04-26,Preventive,10,19000,High,1300,0.93,1200,Cross-line service,Michael Thomas
-TS019,D4,Service,Muttom Yard,Line 3,2024-01-29,2024-04-29,Preventive,11,21000,High,1380,0.94,1200,Multi-line ready,Michael Thomas
-TS020,D5,IBL/Maintenance,Muttom Yard,Line 2,2024-01-07,2024-02-07,Corrective,22,41000,High,0,0.00,1200,Component replacement,Michael Thomas
-TS021,E1,Service,Kakkanad Depot,Line 1,2024-01-17,2024-04-17,Preventive,8,15000,Medium,1220,0.91,1200,Extended service,John Kumar
-TS022,E2,Standby,Kakkanad Depot,Line 1,2024-01-13,2024-04-13,Preventive,6,11000,Low,960,0.85,1200,Peak hour standby,John Kumar
-TS023,E3,Service,Kakkanad Depot,Line 1,2024-01-27,2024-04-27,Preventive,10,18000,High,1340,0.95,1200,High efficiency,John Kumar
-TS024,E4,Service,Kakkanad Depot,Line 1,2024-01-31,2024-04-30,Preventive,12,23000,High,1420,0.97,1200,Premium service unit,John Kumar
-TS025,E5,IBL/Maintenance,Kakkanad Depot,Line 1,2024-01-09,2024-02-09,Corrective,16,30000,Medium,0,0.00,1200,Software update,John Kumar
-TS026,F1,Service,Petta Depot,Line 2,2024-01-21,2024-04-21,Preventive,9,17000,High,1290,0.92,1200,Line 2 service,Smith Patel
-TS027,F2,Standby,Petta Depot,Line 2,2024-01-23,2024-04-23,Preventive,7,13000,Medium,1000,0.87,1200,Standby ready,Smith Patel
-TS028,F3,Service,Petta Depot,Line 2,2024-01-32,2024-04-30,Preventive,11,20000,High,1360,0.96,1200,Extended operations,Smith Patel
-TS029,F4,Service,Petta Depot,Line 2,2024-01-33,2024-04-30,Preventive,13,25000,High,1440,0.98,1200,Peak performance,Smith Patel
-TS030,F5,IBL/Maintenance,Petta Depot,Line 2,2024-01-34,2024-02-10,Corrective,26,48000,High,0,0.00,1200,Engine overhaul,Smith Patel
-TS031,G1,Service,Aluva Depot,Line 3,2024-01-35,2024-04-30,Preventive,8,15000,Medium,1180,0.89,1200,Line 3 service,David Raj
-TS032,G2,Standby,Aluva Depot,Line 3,2024-01-36,2024-04-30,Preventive,6,12000,Low,940,0.84,1200,Standby unit,David Raj
-TS033,G3,Service,Aluva Depot,Line 3,2024-01-37,2024-04-30,Preventive,10,18000,High,1320,0.94,1200,High capacity,David Raj
-TS034,G4,Service,Aluva Depot,Line 3,2024-01-38,2024-04-30,Preventive,12,22000,High,1400,0.97,1200,Premium unit,David Raj
-TS035,G5,IBL/Maintenance,Aluva Depot,Line 3,2024-01-39,2024-02-11,Corrective,24,44000,High,0,0.00,1200,Brake system,David Raj
-TS036,H1,Service,Muttom Yard,Line 1,2024-01-40,2024-04-30,Preventive,8,15000,Medium,1240,0.90,1200,Yard service,Michael Thomas
-TS037,H2,Standby,Muttom Yard,Line 1,2024-01-41,2024-04-30,Preventive,6,11000,Low,980,0.85,1200,Yard standby,Michael Thomas
-TS038,H3,Service,Muttom Yard,Line 2,2024-01-42,2024-04-30,Preventive,10,19000,High,1280,0.93,1200,Cross-line,Michael Thomas
-TS039,H4,Service,Muttom Yard,Line 3,2024-01-43,2024-04-30,Preventive,11,21000,High,1360,0.95,1200,Multi-line,Michael Thomas
-TS040,H5,IBL/Maintenance,Muttom Yard,Line 2,2024-01-44,2024-02-12,Corrective,20,37000,High,0,0.00,1200,AC system,Michael Thomas
-TS041,I1,Service,Kakkanad Depot,Line 1,2024-01-45,2024-04-30,Preventive,7,13000,Medium,1200,0.88,1200,Standard service,John Kumar
-TS042,I2,Standby,Kakkanad Depot,Line 1,2024-01-46,2024-04-30,Preventive,5,10000,Low,960,0.84,1200,Standby ready,John Kumar
-TS043,I3,Service,Kakkanad Depot,Line 1,2024-01-47,2024-04-30,Preventive,9,17000,High,1300,0.92,1200,Peak hour,John Kumar
-TS044,I4,Service,Kakkanad Depot,Line 1,2024-01-48,2024-04-30,Preventive,11,20000,High,1380,0.96,1200,High efficiency,John Kumar
-TS045,I5,IBL/Maintenance,Kakkanad Depot,Line 1,2024-01-49,2024-02-13,Corrective,18,34000,Medium,0,0.00,1200,Electrical,John Kumar
-TS046,J1,Service,Petta Depot,Line 2,2024-01-50,2024-04-30,Preventive,8,15000,Medium,1260,0.91,1200,Line 2 ready,Smith Patel
-TS047,J2,Standby,Petta Depot,Line 2,2024-01-51,2024-04-30,Preventive,6,12000,Low,1000,0.86,1200,Standby unit,Smith Patel
-TS048,J3,Service,Petta Depot,Line 2,2024-01-52,2024-04-30,Preventive,10,18000,High,1340,0.94,1200,Extended service,Smith Patel
-TS049,J4,Service,Petta Depot,Line 2,2024-01-53,2024-04-30,Preventive,12,22000,High,1420,0.97,1200,Premium service,Smith Patel
-TS050,J5,IBL/Maintenance,Petta Depot,Line 2,2024-01-54,2024-02-14,Corrective,22,42000,High,0,0.00,1200,Transmission,Smith Patel
+trainset_id,maintenance_type,scheduled_start,scheduled_end,status,assigned_technician,estimated_cost,priority,description,parts_required,notes
+KMRL-001,Routine,2024-10-01 08:00:00,2024-10-01 12:00:00,Scheduled,Tech-01,15000,Medium,Routine maintenance for KMRL-001,Yes,Routine service
+KMRL-002,Preventive,2024-10-02 09:00:00,2024-10-02 15:00:00,Scheduled,Tech-02,25000,High,Preventive maintenance for KMRL-002,Yes,Preventive service
+KMRL-003,Corrective,2024-09-26 10:00:00,2024-09-26 14:00:00,In Progress,Tech-03,35000,Critical,Corrective maintenance for KMRL-003,Yes,Urgent repair
+KMRL-004,Routine,2024-10-03 08:00:00,2024-10-03 12:00:00,Scheduled,Tech-04,15000,Medium,Routine maintenance for KMRL-004,No,Routine service
+KMRL-005,Emergency,2024-09-25 16:00:00,2024-09-25 20:00:00,Completed,Tech-05,45000,Critical,Emergency maintenance for KMRL-005,Yes,Emergency repair

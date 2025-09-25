@@ -116,7 +116,7 @@ def load_historical_analytics(datasets_dir: str, period: str = 'month') -> Dict[
         
         # Get actual train count from trainsets_ml_ready.csv
         trainsets_path = os.path.join(datasets_dir, 'trainsets_ml_ready.csv')
-        actual_train_count = 10  # Default fallback
+        actual_train_count = 40  # Default fallback for 40-train fleet
         if os.path.exists(trainsets_path):
             trainsets_df = pd.read_csv(trainsets_path)
             actual_train_count = len(trainsets_df)

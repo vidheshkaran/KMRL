@@ -4,11 +4,11 @@ KMRL-002,Kakkanad Depot,True,True,True,2024-09-18,1,5,High,Preventive,Jio,130785
 KMRL-003,Muttom Yard,True,True,True,2024-11-16,60,1,Low,Corrective,Airtel,182141,5,36,45353,4150,34,30,38,Requires Cleaning,Clean,3,Standby,95,44,87.28,Service,2024-09-17
 KMRL-004,Kakkanad Depot,True,True,True,2024-10-11,24,0,Low,Corrective,Jio,199187,10,4,40916,3803,33,28,37,Clean,Clean,7,Available,96,12,93.55,Service,2024-09-17
 KMRL-005,Petta Depot,True,True,True,2024-10-02,15,5,High,Corrective,Samsung,90186,1,13,187772,6155,80,78,81,Clean,Clean,7,Available,78,71,41.73,Standby,2024-09-17
-KMRL-006,Muttom Yard,True,True,True,2024-10-11,24,0,Low,Preventive,Flipkart,149372,1,48,56603,1771,38,34,41,Requires Cleaning,Clean,2,Standby,94,71,90.60,Service,2024-09-17
+KMRL-006,Muttom Yard,True,True,True,2024-10-11,24,0,Low,Preventive,Flipkart,149372,1,48,56603,1771,38,34,41,Requires Cleaning,Clean,2,Standby,94,71,90.6,Service,2024-09-17
 KMRL-007,Kakkanad Depot,True,True,True,2024-10-23,36,4,High,Routine,Airtel,50029,10,34,130666,5371,61,59,64,Requires Cleaning,Clean,4,Available,85,8,57.16,Standby,2024-09-17
 KMRL-008,Petta Depot,True,True,True,2024-11-10,54,0,Medium,Preventive,Amazon,118019,12,10,138940,9837,64,62,66,Requires Cleaning,Requires Cleaning,0,Available,84,33,75.66,Service,2024-09-17
 KMRL-009,Muttom Yard,True,True,True,2024-09-21,4,0,Low,Routine,Pepsi,147399,1,48,148085,9727,67,65,69,Requires Cleaning,Clean,7,Maintenance,83,14,74.11,Standby,2024-09-17
-KMRL-010,Kakkanad Depot,True,True,True,2024-11-01,45,1,Low,Corrective,Samsung,196078,10,23,63287,8177,40,36,43,Requires Cleaning,Clean,3,Available,93,67,84.20,Service,2024-09-17
+KMRL-010,Kakkanad Depot,True,True,True,2024-11-01,45,1,Low,Corrective,Samsung,196078,10,23,63287,8177,40,36,43,Requires Cleaning,Clean,3,Available,93,67,84.2,Service,2024-09-17
 KMRL-011,Petta Depot,True,False,True,2024-09-21,4,0,Low,Routine,Apple,38574,8,15,108627,5562,54,51,57,Clean,Clean,2,Standby,87,75,80.48,Service,2024-09-17
 KMRL-012,Petta Depot,True,True,True,2024-09-24,7,4,Medium,Corrective,Samsung,127767,7,46,169695,1887,74,72,75,Clean,Requires Cleaning,1,Available,80,60,49.82,Standby,2024-09-17
 KMRL-013,Petta Depot,True,True,True,2024-09-29,12,2,Low,Preventive,Pepsi,136164,12,35,210896,2604,87,86,88,Clean,Requires Cleaning,0,IBL,75,13,52.35,IBL,2024-09-17
@@ -24,3 +24,18 @@ KMRL-022,Kakkanad Depot,True,True,True,2024-11-09,53,5,Critical,Corrective,Micro
 KMRL-023,Kakkanad Depot,True,True,True,2024-09-19,2,1,Low,Corrective,Amazon,172198,4,2,93170,2776,49,46,52,Clean,Clean,5,Available,89,82,78.41,Service,2024-09-17
 KMRL-024,Petta Depot,True,True,False,2024-11-16,60,0,High,Preventive,Apple,133062,1,42,154066,6409,69,67,71,Clean,Requires Cleaning,1,Standby,82,49,72.76,Standby,2024-09-17
 KMRL-025,Kakkanad Depot,True,True,True,2024-09-30,13,2,Medium,Emergency,Airtel,65620,9,36,98727,5930,51,48,54,Clean,Requires Cleaning,4,Available,89,85,73.08,Standby,2024-09-17
+KMRL-026,Kakkanad Depot,True,True,True,2025-09-26,0,7,High,Emergency,Airtel,163351,6,1,203694,3928,27,72,50,Clean,Clean,8,Available,67,58,86.6578174342036,Standby,2025-09-25
+KMRL-027,Petta Depot,True,True,True,2025-10-24,29,7,High,Emergency,Vodafone,156631,2,42,202719,3917,47,58,49,Clean,Clean,4,Standby,81,52,70.63598204423042,Available,2025-09-25
+KMRL-028,Aluva Depot,True,True,True,2025-10-30,35,6,Medium,Routine,Airtel,145824,4,49,200173,2464,27,90,52,Clean,Clean,3,IBL,71,57,65.29195470288477,IBL,2025-09-25
+KMRL-029,Muttom Yard,False,True,True,2025-12-08,73,2,High,Emergency,Airtel,124484,13,17,244429,1654,37,30,89,Requires Cleaning,Clean,6,Available,78,2,41.18781493285764,IBL,2025-09-25
+KMRL-030,Kakkanad Depot,True,True,True,2025-11-07,43,1,Medium,Preventive,Airtel,123533,14,6,168389,2518,52,31,44,Requires Cleaning,Requires Cleaning,4,Available,62,13,88.53461343904857,Maintenance,2025-09-25
+KMRL-031,Petta Depot,True,True,True,2025-12-09,75,5,Low,Emergency,Vodafone,196402,10,12,202401,3056,27,46,87,Clean,Clean,2,Standby,82,42,68.43641869349551,IBL,2025-09-25
+KMRL-032,Aluva Depot,True,True,False,2025-10-13,18,7,Low,Emergency,Reliance,162809,4,22,56126,4825,87,95,42,Requires Cleaning,Clean,0,IBL,86,21,39.61178676033612,Standby,2025-09-25
+KMRL-033,Muttom Yard,True,True,True,2025-12-01,67,0,Medium,Routine,BSNL,189341,12,16,93729,4859,56,27,41,Requires Cleaning,Clean,2,Standby,72,46,72.30518449297492,IBL,2025-09-25
+KMRL-034,Kakkanad Depot,True,True,False,2025-12-11,77,0,Low,Routine,Airtel,114402,5,10,53234,2313,24,92,28,Requires Cleaning,Clean,0,IBL,92,44,61.006716902895974,Available,2025-09-25
+KMRL-035,Petta Depot,True,True,True,2025-12-15,81,2,Medium,Corrective,Vodafone,184944,10,29,206800,3245,27,44,99,Requires Cleaning,Clean,7,Maintenance,82,51,77.85391072314789,Available,2025-09-25
+KMRL-036,Aluva Depot,False,True,False,2025-11-14,50,1,High,Routine,BSNL,164016,6,11,148085,2508,77,39,70,Requires Cleaning,Requires Cleaning,3,Available,84,35,72.45835716923466,Standby,2025-09-25
+KMRL-037,Muttom Yard,True,True,True,2025-10-02,7,7,Medium,Routine,Airtel,160657,4,36,71801,2037,51,68,23,Requires Cleaning,Clean,7,IBL,95,67,99.86146705527379,Maintenance,2025-09-25
+KMRL-038,Kakkanad Depot,True,True,True,2025-10-26,31,2,Low,Routine,Reliance,168500,9,17,114886,1038,52,27,75,Requires Cleaning,Clean,2,IBL,91,21,66.78646030296369,IBL,2025-09-25
+KMRL-039,Petta Depot,False,True,False,2025-10-07,12,2,High,Preventive,BSNL,180827,12,33,174727,2063,44,48,34,Clean,Clean,9,Available,90,4,31.102293070698565,Available,2025-09-25
+KMRL-040,Aluva Depot,True,True,True,2025-10-07,12,0,High,Emergency,Vodafone,182189,0,0,208376,2655,31,22,44,Requires Cleaning,Requires Cleaning,8,Standby,71,48,66.01303067116405,Maintenance,2025-09-25
