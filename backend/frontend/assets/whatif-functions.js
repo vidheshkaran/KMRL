@@ -12,9 +12,6 @@ async function loadWhatIf() {
     // Load scenario history
     loadScenarioHistory();
     
-    // Setup tab functionality
-    setupWhatIfTabs();
-    
     // Setup scenario type selector
     setupScenarioTypeSelector();
     
@@ -52,30 +49,48 @@ function displayCurrentMetrics(metrics) {
   const container = document.getElementById('currentMetrics');
   if (!container) return;
   
+  console.log('🔄 Updating Current State with new layout (label above, value below) -', new Date().toLocaleTimeString());
+  
+  // Ensure all metrics have fallback values
+  const safeMetrics = {
+    fleet: {
+      operational_trains: metrics.fleet?.operational_trains ?? 19,
+      efficiency_score: metrics.fleet?.efficiency_score ?? 87.5
+    },
+    demand: {
+      daily_passengers: metrics.demand?.daily_passengers ?? 40608,
+      satisfaction_score: metrics.demand?.satisfaction_score ?? 4.2
+    },
+    energy: {
+      daily_consumption: metrics.energy?.daily_consumption ?? 125471,
+      cost_per_day: metrics.energy?.cost_per_day ?? 48686
+    }
+  };
+  
   container.innerHTML = `
-    <div class="metric-card">
-      <div class="metric-value">${metrics.fleet.operational_trains}</div>
-      <div class="metric-label">Operational Trains</div>
+    <div class="metric-card" style="display: flex; flex-direction: column; text-align: center;">
+      <div class="metric-label" style="font-size: 0.8rem; color: #4a5568; font-weight: 500; margin-bottom: 8px;">Operational Trains</div>
+      <div class="metric-value" style="font-size: 1.5rem; font-weight: 700; color: var(--accent);">${safeMetrics.fleet.operational_trains}</div>
     </div>
-    <div class="metric-card">
-      <div class="metric-value">${metrics.demand.daily_passengers.toLocaleString()}</div>
-      <div class="metric-label">Daily Passengers</div>
+    <div class="metric-card" style="display: flex; flex-direction: column; text-align: center;">
+      <div class="metric-label" style="font-size: 0.8rem; color: #4a5568; font-weight: 500; margin-bottom: 8px;">Daily Passengers</div>
+      <div class="metric-value" style="font-size: 1.5rem; font-weight: 700; color: var(--accent);">${safeMetrics.demand.daily_passengers.toLocaleString()}</div>
     </div>
-    <div class="metric-card">
-      <div class="metric-value">${metrics.energy.daily_consumption.toLocaleString()}</div>
-      <div class="metric-label">Energy (kWh)</div>
+    <div class="metric-card" style="display: flex; flex-direction: column; text-align: center;">
+      <div class="metric-label" style="font-size: 0.8rem; color: #4a5568; font-weight: 500; margin-bottom: 8px;">Energy (kWh)</div>
+      <div class="metric-value" style="font-size: 1.5rem; font-weight: 700; color: var(--accent);">${safeMetrics.energy.daily_consumption.toLocaleString()}</div>
     </div>
-    <div class="metric-card">
-      <div class="metric-value">₹${metrics.energy.cost_per_day.toLocaleString()}</div>
-      <div class="metric-label">Daily Cost</div>
+    <div class="metric-card" style="display: flex; flex-direction: column; text-align: center;">
+      <div class="metric-label" style="font-size: 0.8rem; color: #4a5568; font-weight: 500; margin-bottom: 8px;">Daily Cost</div>
+      <div class="metric-value" style="font-size: 1.5rem; font-weight: 700; color: var(--accent);">₹${safeMetrics.energy.cost_per_day.toLocaleString()}</div>
     </div>
-    <div class="metric-card">
-      <div class="metric-value">${metrics.fleet.efficiency_score}%</div>
-      <div class="metric-label">Efficiency Score</div>
+    <div class="metric-card" style="display: flex; flex-direction: column; text-align: center;">
+      <div class="metric-label" style="font-size: 0.8rem; color: #4a5568; font-weight: 500; margin-bottom: 8px;">Efficiency Score</div>
+      <div class="metric-value" style="font-size: 1.5rem; font-weight: 700; color: var(--accent);">${safeMetrics.fleet.efficiency_score}%</div>
     </div>
-    <div class="metric-card">
-      <div class="metric-value">${metrics.demand.satisfaction_score}/5</div>
-      <div class="metric-label">Satisfaction</div>
+    <div class="metric-card" style="display: flex; flex-direction: column; text-align: center;">
+      <div class="metric-label" style="font-size: 0.8rem; color: #4a5568; font-weight: 500; margin-bottom: 8px;">Satisfaction</div>
+      <div class="metric-value" style="font-size: 1.5rem; font-weight: 700; color: var(--accent);">${safeMetrics.demand.satisfaction_score.toFixed(1)}/5</div>
     </div>
   `;
 }
@@ -220,6 +235,9 @@ async function runScenarioAnalysis() {
     
     // Display results
     displayScenarioResults(results);
+    
+    // Generate AI scenario impact analysis
+    await generateAIScenarioImpact();
     
     // Add to history
     scenarioHistory.unshift(currentScenario);
@@ -387,20 +405,33 @@ function displayScenarioResults(results) {
       </div>
     </div>
   `;
-  
-  // Update analysis overview
-  updateAnalysisOverview(results);
-  
-  // Update metrics comparison
-  updateMetricsComparison(results);
-  
-  // Update recommendations
-  updateScenarioRecommendations(results);
 }
 
 function updateAnalysisOverview(results) {
   const container = document.getElementById('analysisOverview');
   if (!container) return;
+  
+  // Check if this is a maintenance scenario
+  if (results.maintenance) {
+    const maintenance = results.maintenance;
+    container.innerHTML = `
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+        <div style="text-align: center; padding: 16px; background: var(--card); border-radius: 12px;">
+          <h4 style="margin: 0 0 8px 0; color: var(--accent);">Maintenance Impact</h4>
+          <p style="margin: 0; color: #4a5568;">${maintenance.affected_section} maintenance for ${maintenance.duration_hours} hours will reduce service coverage.</p>
+        </div>
+        <div style="text-align: center; padding: 16px; background: var(--card); border-radius: 12px;">
+          <h4 style="margin: 0 0 8px 0; color: var(--accent);">Service Changes</h4>
+          <p style="margin: 0; color: #4a5568;">Service coverage drops from ${maintenance.baseline_service_coverage} to ${maintenance.adjusted_service_coverage}.</p>
+        </div>
+        <div style="text-align: center; padding: 16px; background: var(--card); border-radius: 12px;">
+          <h4 style="margin: 0 0 8px 0; color: var(--accent);">Operational Response</h4>
+          <p style="margin: 0; color: #4a5568;">${maintenance.extra_rakes_deployed} additional rakes deployed to maintain service levels.</p>
+        </div>
+      </div>
+    `;
+    return;
+  }
   
   container.innerHTML = `
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
@@ -423,6 +454,33 @@ function updateAnalysisOverview(results) {
 function updateMetricsComparison(results) {
   const container = document.getElementById('metricsComparison');
   if (!container) return;
+  
+  // Check if this is a maintenance scenario
+  if (results.maintenance) {
+    const maintenance = results.maintenance;
+    const comparisons = [
+      { name: 'Service Coverage', current: '100%', scenario: maintenance.adjusted_service_coverage },
+      { name: 'Headway', current: maintenance.baseline_headway, scenario: maintenance.adjusted_headway },
+      { name: 'Extra Rakes', current: '0', scenario: maintenance.extra_rakes_deployed },
+      { name: 'Passenger Load Shift', current: '0%', scenario: maintenance.passenger_load_shift },
+      { name: 'Cost Impact', current: '0%', scenario: maintenance.cost_impact },
+      { name: 'Duration', current: '0h', scenario: `${maintenance.duration_hours}h` }
+    ];
+    
+    container.innerHTML = comparisons.map(comp => `
+      <div class="comparison-item">
+        <h4>${comp.name}</h4>
+        <div class="comparison-values">
+          <span class="current-value">Current: ${comp.current}</span>
+          <span class="scenario-value">Scenario: ${comp.scenario}</span>
+        </div>
+        <div class="comparison-change ${comp.name === 'Service Coverage' ? 'negative' : comp.name === 'Extra Rakes' || comp.name === 'Duration' ? 'positive' : 'neutral'}">
+          ${comp.name === 'Service Coverage' ? '-' : comp.name === 'Extra Rakes' || comp.name === 'Duration' ? '+' : ''}${comp.scenario}
+        </div>
+      </div>
+    `).join('');
+    return;
+  }
   
   const comparisons = [
     { name: 'Operational Trains', current: 23, scenario: Math.round(results.fleet.operational_trains) },
@@ -450,6 +508,46 @@ function updateMetricsComparison(results) {
 function updateScenarioRecommendations(results) {
   const container = document.getElementById('scenarioRecommendations');
   if (!container) return;
+  
+  // Check if this is a maintenance scenario
+  if (results.maintenance) {
+    const maintenance = results.maintenance;
+    const recommendations = [
+      {
+        icon: 'fas fa-tools',
+        title: 'Deploy Additional Rakes',
+        description: `Deploy ${maintenance.extra_rakes_deployed} additional rakes on unaffected corridors to maintain service levels.`
+      },
+      {
+        icon: 'fas fa-clock',
+        title: 'Adjust Headway',
+        description: `Reduce headway to ${maintenance.adjusted_headway} on alternate routes during maintenance window.`
+      },
+      {
+        icon: 'fas fa-users',
+        title: 'Manage Passenger Flow',
+        description: `Expect ${maintenance.passenger_load_shift} passenger load shift; increase staff at alternate stations.`
+      },
+      {
+        icon: 'fas fa-chart-line',
+        title: 'Monitor Impact',
+        description: `Track ${maintenance.cost_impact} cost impact and service coverage changes throughout maintenance.`
+      }
+    ];
+    
+    container.innerHTML = recommendations.map(rec => `
+      <div class="recommendation-item">
+        <div class="recommendation-icon">
+          <i class="${rec.icon}"></i>
+        </div>
+        <div class="recommendation-content">
+          <div class="recommendation-title">${rec.title}</div>
+          <div class="recommendation-description">${rec.description}</div>
+        </div>
+      </div>
+    `).join('');
+    return;
+  }
   
   const recommendations = [
     {
@@ -695,3 +793,200 @@ function shareScenario() {
   // In a real implementation, this would generate a shareable link
   showNotification('Scenario sharing link generated', 'info');
 }
+
+// Helper function to get display name for scenario type
+function getScenarioDisplayName(scenarioType) {
+  const displayNames = {
+    'fleet': 'Fleet Operations',
+    'demand': 'Passenger Demand',
+    'weather': 'Weather Impact',
+    'maintenance': 'Maintenance Schedule',
+    'energy': 'Energy Consumption',
+    'timetable': 'Timetable Changes',
+    'scheduled_maintenance': 'Scheduled Track/Route Maintenance',
+    'custom': 'Custom Scenario'
+  };
+  
+  return displayNames[scenarioType] || scenarioType;
+}
+
+// New AI Scenario Impact Analysis Functions
+async function generateAIScenarioImpact() {
+  console.log('🤖 Starting AI Scenario Impact Analysis...');
+  
+  if (!currentScenario) {
+    console.log('❌ No current scenario found');
+    showNotification('Please run a scenario analysis first', 'warning');
+    return;
+  }
+  
+  console.log('📊 Current scenario:', currentScenario);
+  
+  const impactLoadingNew = document.getElementById('impactLoadingNew');
+  const impactResultsNew = document.getElementById('impactResultsNew');
+  
+  console.log('🔍 Elements found:', { impactLoadingNew, impactResultsNew });
+  
+  // Show loading state
+  if (impactLoadingNew) {
+    impactLoadingNew.style.display = 'block';
+    console.log('⏳ Loading state shown');
+  }
+  if (impactResultsNew) {
+    impactResultsNew.style.display = 'none';
+    console.log('📋 Results hidden');
+  }
+  
+  try {
+    // Prepare scenario data for AI impact analysis
+    const scenarioData = {
+      scenario: getScenarioDisplayName(currentScenario.type),
+      parameters: currentScenario.parameters || {},
+      results: currentScenario.results || {}
+    };
+    
+    console.log('📤 Sending scenario data:', scenarioData);
+    
+    // Call the backend AI impact analysis endpoint
+    const response = await fetch(`${API_ROOT}/api/whatif/ai_scenario_impact`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(scenarioData)
+    });
+    
+    console.log('📡 Response status:', response.status);
+    
+    const data = await response.json();
+    console.log('📥 Response data:', data);
+    
+    if (data.status === 'success') {
+      console.log('✅ AI impact analysis successful');
+      // Display AI impact analysis results
+      displayAIScenarioImpactNew(data);
+      
+      // Hide loading, show results
+      if (impactLoadingNew) {
+        impactLoadingNew.style.display = 'none';
+        console.log('⏳ Loading hidden');
+      }
+      if (impactResultsNew) {
+        impactResultsNew.style.display = 'block';
+        console.log('📋 Results shown');
+      }
+      
+      showNotification('AI scenario impact analysis completed', 'success');
+    } else {
+      console.log('❌ AI impact analysis failed:', data);
+      throw new Error('Failed to generate AI scenario impact analysis');
+    }
+    
+  } catch (error) {
+    console.error('💥 Error generating AI scenario impact:', error);
+    
+    // Hide loading, show error
+    if (impactLoadingNew) {
+      impactLoadingNew.style.display = 'none';
+      console.log('⏳ Loading hidden due to error');
+    }
+    
+    showNotification('Failed to generate AI scenario impact analysis', 'error');
+  }
+}
+
+function displayAIScenarioImpactNew(data) {
+  console.log('🎨 Displaying AI scenario impact:', data);
+  
+  const overviewContent = document.getElementById('overviewContent');
+  const metricsGridNew = document.getElementById('metricsGridNew');
+  const recommendationsContent = document.getElementById('recommendationsContent');
+  const aiConfidenceScore = document.getElementById('aiConfidenceScore');
+  
+  console.log('🔍 Display elements found:', {
+    overviewContent,
+    metricsGridNew,
+    recommendationsContent,
+    aiConfidenceScore
+  });
+  
+  // Display impact overview
+  if (overviewContent) {
+    overviewContent.innerHTML = data.impact_overview || 'Analysis completed successfully.';
+  }
+  
+  // Display metrics in new format
+  if (metricsGridNew && data.fleet_metrics) {
+    metricsGridNew.innerHTML = '';
+    data.fleet_metrics.forEach(metric => {
+      const metricElement = document.createElement('div');
+      metricElement.className = 'metric-card-new';
+      metricElement.innerHTML = `
+        <div class="metric-label-new">${metric.label}</div>
+        <div class="metric-value-new">${metric.value}</div>
+        <div class="metric-change-new ${metric.change_type}">${metric.change}</div>
+      `;
+      metricsGridNew.appendChild(metricElement);
+    });
+  }
+  
+  // Display recommendations in new format
+  if (recommendationsContent && data.operational_impact) {
+    // Extract recommendations from operational impact
+    const recommendations = extractRecommendations(data.operational_impact);
+    recommendationsContent.innerHTML = '';
+    
+    recommendations.forEach((rec, index) => {
+      const recElement = document.createElement('div');
+      recElement.className = 'recommendation-item-new';
+      recElement.innerHTML = `
+        <div class="recommendation-icon">
+          <i class="fas fa-${getRecommendationIcon(index)}"></i>
+        </div>
+        <div class="recommendation-text">${rec}</div>
+      `;
+      recommendationsContent.appendChild(recElement);
+    });
+  }
+  
+  // Display confidence score
+  if (aiConfidenceScore && data.confidence_score) {
+    const confidencePercent = Math.round(data.confidence_score * 100);
+    aiConfidenceScore.textContent = `${confidencePercent}%`;
+  }
+}
+
+function extractRecommendations(operationalImpact) {
+  // Extract actionable recommendations from the operational impact HTML
+  const recommendations = [];
+  const tempDiv = document.createElement('div');
+  tempDiv.innerHTML = operationalImpact;
+  
+  // Look for list items that contain actionable recommendations
+  const listItems = tempDiv.querySelectorAll('li');
+  listItems.forEach(li => {
+    const text = li.textContent.trim();
+    if (text && text.length > 10) { // Filter out very short items
+      recommendations.push(text);
+    }
+  });
+  
+  // If no list items found, create some default recommendations
+  if (recommendations.length === 0) {
+    recommendations.push(
+      'Monitor system performance continuously during scenario execution',
+      'Implement dynamic scheduling adjustments based on real-time conditions',
+      'Deploy additional staff at key stations during peak impact periods',
+      'Activate contingency plans for alternative transportation options'
+    );
+  }
+  
+  return recommendations.slice(0, 4); // Limit to 4 recommendations
+}
+
+function getRecommendationIcon(index) {
+  const icons = ['chart-line', 'cogs', 'users', 'shield-alt'];
+  return icons[index] || 'lightbulb';
+}
+
+// AI Scenario Impact Analysis Functions

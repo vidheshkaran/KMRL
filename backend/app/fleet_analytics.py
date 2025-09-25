@@ -393,4 +393,62 @@ class FleetPerformanceAnalytics:
         df = pd.DataFrame(export_data)
         return df, insights
 
+    def get_fleet_status(self):
+        """Get current fleet status for What-If analysis"""
+        if not self.is_trained or not self.fleet_data:
+            # Return mock data if not trained
+            return {
+                'trains': [
+                    {
+                        'id': f'TS{i:03d}',
+                        'status': 'operational' if i % 4 != 0 else 'maintenance',
+                        'efficiency': 85 + (i % 15),
+                        'depot': 'Kakkanad Depot' if i % 2 == 0 else 'Aluva Depot',
+                        'line': 'Line 1',
+                        'last_maintenance': '2024-01-15',
+                        'next_maintenance': '2024-04-15',
+                        'operational_hours': 1200 + (i * 50),
+                        'energy_efficiency': 0.85 + (i % 10) * 0.01,
+                        'passenger_capacity': 1200,
+                        'conflict_status': 'No',
+                        'notes': 'Ready for service'
+                    }
+                    for i in range(1, 26)  # 25 trains
+                ],
+                'total_trains': 25,
+                'operational_trains': 23,
+                'maintenance_trains': 2,
+                'average_efficiency': 87.5
+            }
+        
+        # Return real data if trained
+        trains = []
+        for item in self.fleet_data:
+            trains.append({
+                'id': item['trainset_id'],
+                'status': 'operational' if item['performance_score'] > 70 else 'maintenance',
+                'efficiency': item['performance_score'],
+                'depot': item['depot'],
+                'line': item.get('line', 'Line 1'),
+                'last_maintenance': item.get('last_maintenance', '2024-01-15'),
+                'next_maintenance': item.get('next_maintenance', '2024-04-15'),
+                'operational_hours': item.get('operational_hours', 1200),
+                'energy_efficiency': item.get('energy_efficiency', 0.85),
+                'passenger_capacity': item.get('passenger_capacity', 1200),
+                'conflict_status': 'No',
+                'notes': 'Analytics processed'
+            })
+        
+        operational_count = len([t for t in trains if t['status'] == 'operational'])
+        maintenance_count = len([t for t in trains if t['status'] == 'maintenance'])
+        avg_efficiency = np.mean([t['efficiency'] for t in trains]) if trains else 85.0
+        
+        return {
+            'trains': trains,
+            'total_trains': len(trains),
+            'operational_trains': operational_count,
+            'maintenance_trains': maintenance_count,
+            'average_efficiency': avg_efficiency
+        }
+
 

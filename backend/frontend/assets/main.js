@@ -1,5 +1,5 @@
 
-const API_ROOT = ''  // when served from the same origin, empty is fine.
+const API_ROOT = 'http://127.0.0.1:8000'  // Backend server running on port 8000
 
 // Get recommendation class for styling
 function getRecommendationClass(recommendation) {
@@ -829,22 +829,52 @@ async function loadDashboard(){
     metricsRow.innerHTML = '';
     
     const metrics = res?.metrics ?? [
-      {label:'Total Trains', value:30, icon:'fas fa-train', color:'var(--gradient-primary)'},
-      {label:'Service Ready', value:18, icon:'fas fa-check-circle', color:'var(--gradient-success)'},
-      {label:'Standby', value:7, icon:'fas fa-pause-circle', color:'var(--gradient-warning)'},
-      {label:'Fitness Valid', value:25, icon:'fas fa-shield-alt', color:'var(--gradient-info)'},
-      {label:'Avg AI Score', value:'87.3%', icon:'fas fa-brain', color:'var(--gradient-primary)'}
+      {label:'Total Trains', value:30, previous:28, icon:'fas fa-train', color:'var(--gradient-primary)'},
+      {label:'Service Ready', value:18, previous:16, icon:'fas fa-check-circle', color:'var(--gradient-success)'},
+      {label:'Standby', value:7, previous:8, icon:'fas fa-pause-circle', color:'var(--gradient-warning)'},
+      {label:'Fitness Valid', value:25, previous:24, icon:'fas fa-shield-alt', color:'var(--gradient-info)'},
+      {label:'Avg AI Score', value:'87.3%', previous:'85.1%', icon:'fas fa-brain', color:'var(--gradient-primary)'}
     ];
     
     metrics.forEach(m=>{
       const el = document.createElement('div');
       el.className = 'card';
+      
+      // Calculate change
+      let change = '0';
+      let changeClass = 'neutral';
+      let changeIcon = 'fas fa-minus';
+      
+      if (m.previous !== undefined) {
+        const currentValue = typeof m.value === 'string' ? parseFloat(m.value.replace('%', '')) : m.value;
+        const previousValue = typeof m.previous === 'string' ? parseFloat(m.previous.replace('%', '')) : m.previous;
+        const changeValue = currentValue - previousValue;
+        
+        if (changeValue > 0) {
+          change = `+${changeValue.toFixed(1)}${typeof m.value === 'string' && m.value.includes('%') ? '%' : ''}`;
+          changeClass = 'positive';
+          changeIcon = 'fas fa-arrow-up';
+        } else if (changeValue < 0) {
+          change = `${changeValue.toFixed(1)}${typeof m.value === 'string' && m.value.includes('%') ? '%' : ''}`;
+          changeClass = 'negative';
+          changeIcon = 'fas fa-arrow-down';
+        } else {
+          change = '0';
+          changeClass = 'neutral';
+          changeIcon = 'fas fa-minus';
+        }
+      }
+      
       el.innerHTML = `
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
           <i class="${m.icon}" style="color: ${m.color}; font-size: 1.2rem;"></i>
           <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">${m.label}</span>
         </div>
         <div class="value" style="background: ${m.color}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${m.value}</div>
+        <div style="display: flex; align-items: center; gap: 4px; margin-top: 8px;">
+          <i class="${changeIcon}" style="color: ${changeClass === 'positive' ? '#10b981' : changeClass === 'negative' ? '#ef4444' : '#6b7280'}; font-size: 0.8rem;"></i>
+          <span style="font-size: 0.8rem; color: ${changeClass === 'positive' ? '#10b981' : changeClass === 'negative' ? '#ef4444' : '#6b7280'}; font-weight: 600;">${change}</span>
+        </div>
       `;
       metricsRow.appendChild(el);
     });
@@ -2863,617 +2893,152 @@ function refreshAnalytics() {
 }
 
 /* Maps */
-// ---------------- Enhanced Stations Data with Accurate Coordinates ----------------
-const STATIONS = [
-  {name:"Aluva",lat:10.110439413440965,lng:76.34942370161305,zone:"North",interchange:false},
-  {name:"Pulinchodu",lat:10.095448805438208,lng:76.34670044417511,zone:"North",interchange:false},
-  {name:"Companypady",lat:10.087781174458641,lng:76.34294168650506,zone:"North",interchange:false},
-  {name:"Ambattukavu",lat:10.07944961199903,lng:76.33891085745864,zone:"North",interchange:false},
-  {name:"Muttom",lat:10.072891242372583,lng:76.33373927116497,zone:"North",interchange:true},
-  {name:"Kalamassery",lat:10.058919514529066,lng:76.32202081534008,zone:"North",interchange:false},
-  {name:"Cochin University",lat:10.046942979239041,lng:76.31818927116497,zone:"Central",interchange:false},
-  {name:"Pathadipalam",lat:10.036397828508669,lng:76.31433965582491,zone:"Central",interchange:false},
-  {name:"Edapally",lat:10.02545317027257,lng:76.30836409999998,zone:"Central",interchange:true},
-  {name:"Changampuzha Park",lat:10.015425972189604,lng:76.30236574232994,zone:"Central",interchange:false},
-  {name:"Palarivattom",lat:10.00648521885068,lng:76.30485632883499,zone:"Central",interchange:false},
-  {name:"JLN Stadium",lat:10.000500755327954,lng:76.29918515661083,zone:"Central",interchange:false},
-  {name:"Kaloor",lat:9.994789586286766,lng:76.29146611336849,zone:"Central",interchange:true},
-  {name:"Town Hall",lat:9.991405765144714,lng:76.28798837719343,zone:"Central",interchange:false},
-  {name:"M.G Road",lat:9.983661287086843,lng:76.28235490221064,zone:"Central",interchange:true},
-  {name:"Maharaja's College",lat:9.973457600831253,lng:76.28515913068019,zone:"Central",interchange:false},
-  {name:"Ernakulam South",lat:9.96878530518666,lng:76.28934291514221,zone:"South",interchange:true},
-  {name:"Kadavanthra",lat:9.966432038676835,lng:76.29774751349493,zone:"South",interchange:false},
-  {name:"Elamkulam",lat:9.96744497182983,lng:76.30862855767005,zone:"South",interchange:false},
-  {name:"Vyttila",lat:9.96751126966966,lng:76.32038931349493,zone:"South",interchange:true},
-  {name:"Thaikoodam",lat:9.960268244083204,lng:76.32403135753016,zone:"South",interchange:false},
-  {name:"Petta",lat:9.952831551761369,lng:76.33003487104477,zone:"South",interchange:false},
-  {name:"Vadakkekotta",lat:9.952926143185783,lng:76.33989015934219,zone:"South",interchange:false},
-  {name:"SN Junction",lat:9.954791775019478,lng:76.34584289803674,zone:"South",interchange:false},
-  {name:"Tripunithura",lat:9.950688648873271,lng:76.35178161338301,zone:"South",interchange:false}
-];
-
-const STATION_DETAILS = {
-  "Aluva": {"Tourist Attractions":"Near Periyar River, Aluva Market","Connectivity":"12.3 km → Kochi Airport; Feeder shuttle ₹50 every 40 mins (5 am – 11 pm)","Facilities":"Beside NH 544, Aluva Bypass; KSRTC Bus Station 1.5 km","Zone":"North","Interchange":false},
-  "Pulinchodu": {"Tourist Attractions":"Northern suburbs of Kochi","Connectivity":"Connected to Aluva and Companypady","Facilities":"Residential area with local shops","Zone":"North","Interchange":false},
-  "Companypady": {"Tourist Attractions":"Near Thaikkattukara","Connectivity":"Key stop in northern suburbs","Facilities":"Residential with local amenities","Zone":"North","Interchange":false},
-  "Ambattukavu": {"Tourist Attractions":"Between Companypady and Muttom","Connectivity":"Part of first metro stretch","Facilities":"Residential with local shops","Zone":"North","Interchange":false},
-  "Muttom": {"Tourist Attractions":"Near Metro Operations Centre","Connectivity":"Metro junction station","Facilities":"Commercial area with office spaces","Zone":"North","Interchange":true},
-  "Kalamassery": {"Tourist Attractions":"Municipality of Kalamassery","Connectivity":"Between Muttom and Cochin University","Facilities":"Educational institutes, industries","Zone":"North","Interchange":false},
-  "Cochin University": {"Tourist Attractions":"CUSAT campus","Connectivity":"Between Kalamassery and Pathadipalam","Facilities":"Educational hub","Zone":"Central","Interchange":false},
-  "Pathadipalam": {"Tourist Attractions":"Residential hub","Connectivity":"Between CUSAT and Edapally","Facilities":"Shops and residential","Zone":"Central","Interchange":false},
-  "Edapally": {"Tourist Attractions":"Lulu Mall, St. George Church","Connectivity":"Major junction","Facilities":"Shopping malls, highway access","Zone":"Central","Interchange":true},
-  "Changampuzha Park": {"Tourist Attractions":"Cultural park","Connectivity":"Between Edapally and Palarivattom","Facilities":"Residential","Zone":"Central","Interchange":false},
-  "Palarivattom": {"Tourist Attractions":"Busy junction","Connectivity":"Link to MG Road","Facilities":"Commercial & residential","Zone":"Central","Interchange":false},
-  "JLN Stadium": {"Tourist Attractions":"Jawaharlal Nehru Stadium","Connectivity":"Sports hub","Facilities":"Shops and food joints","Zone":"Central","Interchange":false},
-  "Kaloor": {"Tourist Attractions":"Kaloor Stadium, commercial hub","Connectivity":"Bus junction","Facilities":"Shops & restaurants","Zone":"Central","Interchange":true},
-  "Town Hall": {"Tourist Attractions":"Cultural center","Connectivity":"Near Kaloor and MG Road","Facilities":"Markets & halls","Zone":"Central","Interchange":false},
-  "M.G Road": {"Tourist Attractions":"Shopping hub","Connectivity":"Major metro-commercial street","Facilities":"Malls & shops","Zone":"Central","Interchange":true},
-  "Maharaja's College": {"Tourist Attractions":"Near Maharaja's College","Connectivity":"Educational & cultural hub","Facilities":"Shops, students area","Zone":"Central","Interchange":false},
-  "Ernakulam South": {"Tourist Attractions":"Railway Station","Connectivity":"Metro-rail link","Facilities":"Commercial area","Zone":"South","Interchange":true},
-  "Kadavanthra": {"Tourist Attractions":"Residential hub","Connectivity":"Near Elamkulam","Facilities":"Shops & services","Zone":"South","Interchange":false},
-  "Elamkulam": {"Tourist Attractions":"Residential area","Connectivity":"Between Kadavanthra & Vyttila","Facilities":"Shops & residential","Zone":"South","Interchange":false},
-  "Vyttila": {"Tourist Attractions":"Vyttila Mobility Hub","Connectivity":"Transport hub","Facilities":"Shops, bus terminal","Zone":"South","Interchange":true},
-  "Thaikoodam": {"Tourist Attractions":"Residential","Connectivity":"Between Vyttila & Petta","Facilities":"Shops","Zone":"South","Interchange":false},
-  "Petta": {"Tourist Attractions":"Local commercial zone","Connectivity":"Between Thaikoodam & Vadakkekotta","Facilities":"Shops","Zone":"South","Interchange":false},
-  "Vadakkekotta": {"Tourist Attractions":"Residential area","Connectivity":"Between Petta & SN Junction","Facilities":"Shops","Zone":"South","Interchange":false},
-  "SN Junction": {"Tourist Attractions":"Residential/commercial","Connectivity":"Between Vadakkekotta & Tripunithura","Facilities":"Shops","Zone":"South","Interchange":false},
-  "Tripunithura": {"Tourist Attractions":"Cultural hub, palace","Connectivity":"Terminal station","Facilities":"Shops, cultural centers","Zone":"South","Interchange":false}
-};
-
-// ---------------- Global Variables ----------------
-let map, markers = {}, activeMarker = null, routePolyline = null;
-let selectedRoute = { start: null, end: null };
-let currentTheme = 'dark';
+let map, markers = [];
 async function loadMaps(){
-  // Initialize the interactive map
-  initializeMap();
+  // Create a fallback station network view without Google Maps
+  const res = await fetch(`${API_ROOT}/api/stations`).then(r=>r.json()).catch(()=>null);
+  const stations = res?.stations ?? [
+    {name:'Aluva', coordinates:{lat:10.1076,lng:76.3518}, dailyPassengers:45000, platforms:2, amenities:['Parking','Food Court','ATM','Restrooms'], accessibility:['Wheelchair Access','Elevator','Audio Announcements']},
+    {name:'Pulinchodu', coordinates:{lat:10.09503,lng:76.34658}, dailyPassengers:22102, platforms:2, amenities:['Elevator','Parking','Shop'], accessibility:['Wheelchair Access','Elevator']},
+    {name:'Companypady', coordinates:{lat:10.087293,lng:76.34284}, dailyPassengers:12757, platforms:2, amenities:['Elevator','ATM'], accessibility:['Wheelchair Access']},
+    {name:'Kaloor', coordinates:{lat:9.9968,lng:76.3018}, dailyPassengers:32000, platforms:2, amenities:['Parking','Food Court','ATM'], accessibility:['Wheelchair Access']},
+    {name:'MG Road', coordinates:{lat:9.9768,lng:76.2818}, dailyPassengers:55000, platforms:2, amenities:['Shopping','Food Court','ATM','Restrooms'], accessibility:['Wheelchair Access','Elevator','Audio Announcements']},
+    {name:'Maharaja College', coordinates:{lat:9.9568,lng:76.2618}, dailyPassengers:28000, platforms:2, amenities:['Parking','ATM','Restrooms'], accessibility:['Wheelchair Access']},
+    {name:'Ernakulam South', coordinates:{lat:9.9368,lng:76.2418}, dailyPassengers:42000, platforms:2, amenities:['Parking','Shopping','Food Court','ATM','Restrooms'], accessibility:['Wheelchair Access','Elevator','Audio Announcements']}
+  ];
   
-  // Build metro line
-  buildEnhancedTrack();
-  drawAnimatedPath();
-  
-  // Populate station dropdowns
-  const startSelect = document.getElementById('startStation');
-  const endSelect = document.getElementById('endStation');
-  
-  STATIONS.forEach(station => {
-    const option1 = new Option(station.name, station.name);
-    const option2 = new Option(station.name, station.name);
-    startSelect.add(option1);
-    endSelect.add(option2);
-  });
-  
-  // Add event listeners
-  document.getElementById('planRoute').addEventListener('click', planRoute);
-  document.getElementById('clearRoute').addEventListener('click', clearRoute);
-  document.getElementById('viewMode').addEventListener('change', (e) => changeViewMode(e.target.value));
-  document.getElementById('searchStation').addEventListener('input', (e) => searchStations(e.target.value));
-  
-  // Handle window resize
-  window.addEventListener('resize', () => {
-    buildEnhancedTrack();
-    drawAnimatedPath();
-  });
-}
-
-// ---------------- Enhanced Map Initialization ----------------
-function initializeMap() {
-  map = L.map('map').setView([10.025, 76.315], 12);
-  
-  // Add different tile layers
-  const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, 
-    attribution: '© OpenStreetMap contributors'
-  });
-  
-  const darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '© CARTO'
-  });
-  
-  osmLayer.addTo(map);
-  
-  // Store layers for theme switching
-  map.layers = { osm: osmLayer, dark: darkLayer };
-  
-  // Create metro line coordinates
-  const lineCoords = STATIONS.map(st => [st.lat, st.lng]);
-  
-  // Add metro line
-  L.polyline(lineCoords, {
-    color: '#00bfa5',
-    weight: 8,
-    opacity: 1,
-    className: 'metro-line'
-  }).addTo(map);
-
-  // Add stations with enhanced markers
-  STATIONS.forEach(station => {
-    const isInterchange = station.interchange;
-    const icon = L.divIcon({
-      className: 'custom-marker',
-      html: `<div class="marker-inner ${isInterchange ? 'interchange' : ''}">
-               <i class="fas fa-subway"></i>
-             </div>`,
-      iconSize: [30, 30],
-      iconAnchor: [15, 15]
-    });
-    
-    const marker = L.marker([station.lat, station.lng], { icon })
-      .addTo(map)
-      .bindPopup(`
-        <div class="popup-content">
-          <h3>${station.name}</h3>
-          <p><strong>Zone:</strong> ${station.zone}</p>
-          ${isInterchange ? '<p><strong>Interchange Station</strong></p>' : ''}
-          <button onclick="openStationInfo('${station.name}')" class="popup-btn">
-            <i class="fas fa-info-circle"></i> More Info
-          </button>
+  // Create a custom station network visualization
+  const mapContainer = document.getElementById('map');
+  mapContainer.innerHTML = `
+    <div style="padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 16px; color: white; min-height: 400px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="margin: 0; color: white;">🚇 KMRL Station Network</h3>
+        <div style="display: flex; gap: 8px;">
+          <button onclick="showStationList()" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">Station List</button>
+          <button onclick="showRouteMap()" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">Route Map</button>
         </div>
-      `);
-    
-    markers[station.name] = marker;
-    marker.on('click', () => openStationInfo(station.name));
-  });
-}
-
-// ---------------- Enhanced Metro Line Functions ----------------
-const TRACK_PADDING = 120, SPACING = 240, TOP_Y = 80;
-const track = document.getElementById('track');
-const svg = document.getElementById('connector');
-const info = document.getElementById('info');
-const titleEl = document.getElementById('info-title');
-const textEl = document.getElementById('info-text');
-const tooltip = document.getElementById('tooltip');
-
-function buildEnhancedTrack() {
-  track.querySelectorAll('.station').forEach(n => n.remove());
-  const totalWidth = TRACK_PADDING * 2 + (STATIONS.length - 1) * SPACING;
-  track.style.width = totalWidth + 'px';
-
-  STATIONS.forEach((station, i) => {
-    const sx = TRACK_PADDING + i * SPACING;
-    const isTop = true; // All stations now on the same horizontal line
-    const sy = TOP_Y; // All stations at the same Y position
-
-    const stationEl = document.createElement('div');
-    stationEl.className = 'station';
-    stationEl.style.left = sx + 'px';
-    stationEl.setAttribute('data-station', station.name);
-    stationEl.setAttribute('tabindex', '0');
-    stationEl.setAttribute('role', 'button');
-    stationEl.setAttribute('aria-label', `Station: ${station.name}`);
-
-    const marker = document.createElement('div');
-    marker.className = 'station-marker';
-    if (station.interchange) marker.classList.add('interchange');
-    marker.style.top = (sy - 18) + 'px';
-
-    const label = document.createElement('div');
-    label.className = 'station-label';
-    label.innerText = station.name;
-    label.style.top = (sy + 24) + 'px'; // All labels below the stations
-
-    // Enhanced hover effects
-    marker.addEventListener('mouseenter', () => {
-      marker.classList.add('hover');
-      label.classList.add('hover');
-      showTooltip(station.name, marker);
-    });
-    
-    marker.addEventListener('mouseleave', () => {
-      marker.classList.remove('hover');
-      label.classList.remove('hover');
-      hideTooltip();
-    });
-
-    // Click handler
-    stationEl.addEventListener('click', () => {
-      openStationInfo(station.name, marker);
-      centerMapOnStation(station);
-      scrollToStation(sx);
-    });
-
-    // Keyboard accessibility
-    stationEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        stationEl.click();
-      }
-    });
-
-    stationEl.appendChild(marker);
-    stationEl.appendChild(label);
-    track.appendChild(stationEl);
-  });
-}
-
-function drawAnimatedPath() {
-  while (svg.firstChild) svg.removeChild(svg.firstChild);
-  svg.setAttribute('width', track.clientWidth);
-  svg.setAttribute('height', track.clientHeight);
-
-  const CENTER_Y = TOP_Y; // All stations are now on the same line
-  const points = STATIONS.map((_, i) => ({
-    x: TRACK_PADDING + i * SPACING,
-    y: CENTER_Y // All stations at the same Y position
-  }));
-
-  // Draw the main horizontal metro line that connects all stations
-  const mainLineStart = TRACK_PADDING; // Start from first station
-  const mainLineEnd = TRACK_PADDING + (STATIONS.length - 1) * SPACING; // End at last station
-  
-  // Create a single continuous horizontal line
-  const mainLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-  mainLine.setAttribute('x1', mainLineStart);
-  mainLine.setAttribute('y1', CENTER_Y);
-  mainLine.setAttribute('x2', mainLineEnd);
-  mainLine.setAttribute('y2', CENTER_Y);
-  mainLine.setAttribute('class', 'main-metro-line');
-  mainLine.setAttribute('stroke-width', '20');
-  mainLine.setAttribute('stroke', 'url(#metroGradient)');
-  mainLine.setAttribute('stroke-linecap', 'round');
-  svg.appendChild(mainLine);
-
-  // Draw station markers on the main line first (so connection line appears on top)
-  points.forEach((point, idx) => {
-    const stationMarker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    stationMarker.setAttribute('cx', point.x);
-    stationMarker.setAttribute('cy', CENTER_Y);
-    stationMarker.setAttribute('r', '8');
-    stationMarker.setAttribute('class', 'main-line-station');
-    svg.appendChild(stationMarker);
-  });
-
-  // Draw a connection line through all station markers (drawn after markers so it appears on top)
-  const connectionLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-  connectionLine.setAttribute('x1', points[0].x);
-  connectionLine.setAttribute('y1', CENTER_Y);
-  connectionLine.setAttribute('x2', points[points.length - 1].x);
-  connectionLine.setAttribute('y2', CENTER_Y);
-  connectionLine.setAttribute('class', 'station-connection-line');
-  connectionLine.setAttribute('stroke-width', '8');
-  connectionLine.setAttribute('stroke', '#00bfa5');
-  connectionLine.setAttribute('stroke-linecap', 'round');
-  connectionLine.setAttribute('opacity', '1');
-  connectionLine.setAttribute('filter', 'drop-shadow(0 2px 8px rgba(0, 191, 165, 0.6))');
-  svg.appendChild(connectionLine);
-
-  // Animate main line drawing
-  const mainLineLength = mainLineEnd - mainLineStart;
-  mainLine.style.strokeDasharray = mainLineLength + ' ' + mainLineLength;
-  mainLine.style.strokeDashoffset = mainLineLength;
-  
-  requestAnimationFrame(() => {
-    mainLine.style.transition = 'stroke-dashoffset 3s cubic-bezier(0.4, 0, 0.2, 1)';
-    mainLine.style.strokeDashoffset = '0';
-  });
-
-  // Animate connection line drawing (slightly delayed)
-  const connectionLineLength = points[points.length - 1].x - points[0].x;
-  connectionLine.style.strokeDasharray = connectionLineLength + ' ' + connectionLineLength;
-  connectionLine.style.strokeDashoffset = connectionLineLength;
-  
-  setTimeout(() => {
-    requestAnimationFrame(() => {
-      connectionLine.style.transition = 'stroke-dashoffset 2.5s cubic-bezier(0.4, 0, 0.2, 1)';
-      connectionLine.style.strokeDashoffset = '0';
-    });
-  }, 1500); // Start after main line animation
-
-  // Animate station markers on main line
-  setTimeout(() => {
-    document.querySelectorAll('.main-line-station').forEach((marker, idx) => {
-      marker.style.opacity = '0';
-      marker.style.transform = 'scale(0)';
-      marker.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+      </div>
       
-      setTimeout(() => {
-        marker.style.opacity = '1';
-        marker.style.transform = 'scale(1)';
-      }, 2000 + idx * 100); // Start after main line animation
-    });
-  }, 2000);
-}
-
-// ---------------- Enhanced Station Information ----------------
-function openStationInfo(name, markerDiv) {
-  titleEl.innerHTML = `<i class="fas fa-subway"></i> ${name}`;
-  const details = STATION_DETAILS[name];
-  const station = STATIONS.find(s => s.name === name);
-  
-  textEl.innerHTML = `
-    <div class="station-details">
-      <div class="detail-section">
-        <h4><i class="fas fa-map-marker-alt"></i> Zone Information</h4>
-        <p><strong>Zone:</strong> ${station.zone}</p>
-        <p><strong>Interchange:</strong> ${station.interchange ? 'Yes' : 'No'}</p>
+      <div id="stationNetwork" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
+        ${stations.map((station, index) => `
+          <div class="station-card" onclick="showStationInfo('${station.name}')" style="background: rgba(255,255,255,0.1); padding: 16px; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; backdrop-filter: blur(10px);" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <h4 style="margin: 0; color: white;">${station.name}</h4>
+              <span style="background: rgba(255,255,255,0.3); padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">Station ${index + 1}</span>
+            </div>
+            <div style="font-size: 0.9rem; line-height: 1.4;">
+              <div style="margin-bottom: 8px;"><strong>📍 Coordinates:</strong> ${station.coordinates.lat.toFixed(4)}, ${station.coordinates.lng.toFixed(4)}</div>
+              <div style="margin-bottom: 8px;"><strong>👥 Daily Passengers:</strong> ${station.dailyPassengers.toLocaleString()}</div>
+              <div style="margin-bottom: 8px;"><strong>🚉 Platforms:</strong> ${station.platforms}</div>
+              <div style="margin-bottom: 8px;"><strong>🏪 Amenities:</strong> ${station.amenities.join(', ')}</div>
+              <div><strong>♿ Accessibility:</strong> ${station.accessibility.join(', ')}</div>
+            </div>
+          </div>
+        `).join('')}
       </div>
-      <div class="detail-section">
-        <h4><i class="fas fa-mountain"></i> Tourist Attractions</h4>
-        <p>${details["Tourist Attractions"]}</p>
-      </div>
-      <div class="detail-section">
-        <h4><i class="fas fa-bus"></i> Connectivity</h4>
-        <p>${details["Connectivity"]}</p>
-      </div>
-      <div class="detail-section">
-        <h4><i class="fas fa-building"></i> Facilities</h4>
-        <p>${details["Facilities"]}</p>
+      
+      <div style="margin-top: 20px; padding: 16px; background: rgba(255,255,255,0.1); border-radius: 12px;">
+        <h4 style="margin: 0 0 12px 0; color: white;">📊 Network Statistics</h4>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; font-size: 0.9rem;">
+          <div><strong>Total Stations:</strong> ${stations.length}</div>
+          <div><strong>Total Daily Passengers:</strong> ${stations.reduce((sum, s) => sum + s.dailyPassengers, 0).toLocaleString()}</div>
+          <div><strong>Total Platforms:</strong> ${stations.reduce((sum, s) => sum + s.platforms, 0)}</div>
+          <div><strong>Accessibility Coverage:</strong> ${Math.round((stations.filter(s => s.accessibility.length > 0).length / stations.length) * 100)}%</div>
+        </div>
       </div>
     </div>
   `;
   
-  info.classList.add('active');
-  
-  if (activeMarker) activeMarker.classList.remove('active');
-  if (markerDiv) {
-    markerDiv.classList.add('active');
-    activeMarker = markerDiv;
-  }
+  // Store stations globally for info display
+  window.stationsData = stations;
 }
 
-// ---------------- Route Planning Functions ----------------
-function planRoute() {
-  const startStation = document.getElementById('startStation').value;
-  const endStation = document.getElementById('endStation').value;
+function showStationInfo(stationName){
+  const station = window.stationsData?.find(s => s.name === stationName);
+  if (!station) return;
   
-  if (!startStation || !endStation) {
-    alert('Please select both start and end stations');
-    return;
-  }
-  
-  if (startStation === endStation) {
-    alert('Start and end stations cannot be the same');
-    return;
-  }
-  
-  const startIndex = STATIONS.findIndex(s => s.name === startStation);
-  const endIndex = STATIONS.findIndex(s => s.name === endStation);
-  
-  if (startIndex === -1 || endIndex === -1) return;
-  
-  // Clear existing route
-  clearRoute();
-  
-  // Calculate route stations
-  const routeStations = [];
-  const minIndex = Math.min(startIndex, endIndex);
-  const maxIndex = Math.max(startIndex, endIndex);
-  
-  for (let i = minIndex; i <= maxIndex; i++) {
-    routeStations.push(STATIONS[i]);
-  }
-  
-  // Highlight route on map
-  highlightRouteOnMap(routeStations);
-  
-  // Highlight route on metro line
-  highlightRouteOnMetroLine(routeStations);
-  
-  // Show route information
-  showRouteInfo(routeStations);
-  
-  selectedRoute = { start: startStation, end: endStation };
-}
-
-function highlightRouteOnMap(stations) {
-  const routeCoords = stations.map(s => [s.lat, s.lng]);
-  
-  routePolyline = L.polyline(routeCoords, {
-    color: '#0000FF',
-    weight: 10,
-    opacity: 1,
-    className: 'route-path'
-  }).addTo(map);
-  
-  // Fit map to route
-  const group = new L.featureGroup([routePolyline]);
-  map.fitBounds(group.getBounds().pad(0.1));
-}
-
-function highlightRouteOnMetroLine(stations) {
-  // Add visual indicators for route stations
-  stations.forEach(station => {
-    const stationEl = document.querySelector(`[data-station="${station.name}"]`);
-    if (stationEl) {
-      stationEl.classList.add('route-station');
-    }
-  });
-
-  // Highlight station markers on main line for route stations
-  stations.forEach((station, idx) => {
-    const stationIndex = STATIONS.findIndex(s => s.name === station.name);
-    const mainLineMarker = document.querySelectorAll('.main-line-station')[stationIndex];
-    if (mainLineMarker) {
-      mainLineMarker.classList.add('route-main-station');
-    }
-  });
-
-  // Highlight main line segments for the route
-  const startIndex = STATIONS.findIndex(s => s.name === stations[0].name);
-  const endIndex = STATIONS.findIndex(s => s.name === stations[stations.length - 1].name);
-  const minIndex = Math.min(startIndex, endIndex);
-  const maxIndex = Math.max(startIndex, endIndex);
-
-  // Create a route overlay on the main line
-  const CENTER_Y = TOP_Y; // All stations are now on the same line
-  const routeStartX = TRACK_PADDING + minIndex * SPACING;
-  const routeEndX = TRACK_PADDING + maxIndex * SPACING;
-  
-  const routeOverlay = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-  routeOverlay.setAttribute('x1', routeStartX);
-  routeOverlay.setAttribute('y1', CENTER_Y);
-  routeOverlay.setAttribute('x2', routeEndX);
-  routeOverlay.setAttribute('y2', CENTER_Y);
-  routeOverlay.setAttribute('class', 'route-main-line');
-  svg.appendChild(routeOverlay);
-
-  // Highlight the connection line for the route
-  const routeConnectionOverlay = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-  routeConnectionOverlay.setAttribute('x1', routeStartX);
-  routeConnectionOverlay.setAttribute('y1', CENTER_Y);
-  routeConnectionOverlay.setAttribute('x2', routeEndX);
-  routeConnectionOverlay.setAttribute('y2', CENTER_Y);
-  routeConnectionOverlay.setAttribute('class', 'route-connection-line');
-  routeConnectionOverlay.setAttribute('stroke-width', '8');
-  routeConnectionOverlay.setAttribute('stroke', '#0000FF');
-  routeConnectionOverlay.setAttribute('stroke-linecap', 'round');
-  routeConnectionOverlay.setAttribute('opacity', '0.9');
-  routeConnectionOverlay.setAttribute('filter', 'drop-shadow(0 2px 8px rgba(0, 0, 255, 0.5))');
-  svg.appendChild(routeConnectionOverlay);
-}
-
-function showRouteInfo(stations) {
-  const startStation = stations[0];
-  const endStation = stations[stations.length - 1];
-  const totalStations = stations.length;
-  const estimatedTime = totalStations * 2; // 2 minutes per station
-  
-  textEl.innerHTML = `
-    <div class="route-info">
-      <h3><i class="fas fa-route"></i> Route Information</h3>
-      <div class="route-summary">
-        <p><strong>From:</strong> ${startStation.name}</p>
-        <p><strong>To:</strong> ${endStation.name}</p>
-        <p><strong>Stations:</strong> ${totalStations}</p>
-        <p><strong>Estimated Time:</strong> ${estimatedTime} minutes</p>
+  const panel = document.getElementById('stationInfo');
+  panel.style.display='block';
+  panel.innerHTML = `
+    <div class="card">
+      <h3 style="margin: 0 0 16px 0; color: #2c3e50;">${station.name} Station</h3>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">
+        <div>
+          <h4 style="margin: 0 0 8px 0; color: var(--muted); font-size: 0.9rem;">STATION DETAILS</h4>
+          <div style="font-size: 0.95rem; line-height: 1.6;">
+            <div><strong>Daily Passengers:</strong> ${station.dailyPassengers.toLocaleString()}</div>
+            <div><strong>Platforms:</strong> ${station.platforms}</div>
+            <div><strong>Coordinates:</strong> ${station.coordinates.lat.toFixed(4)}, ${station.coordinates.lng.toFixed(4)}</div>
+          </div>
+        </div>
+        <div>
+          <h4 style="margin: 0 0 8px 0; color: var(--muted); font-size: 0.9rem;">AMENITIES</h4>
+          <div style="font-size: 0.95rem; line-height: 1.6;">
+            ${station.amenities.map(amenity => `<div>• ${amenity}</div>`).join('')}
+          </div>
+        </div>
       </div>
-      <div class="route-stations">
-        <h4>Route Stations:</h4>
-        <div class="station-list">
-          ${stations.map((s, i) => `
-            <div class="route-station-item ${i === 0 ? 'start' : i === stations.length - 1 ? 'end' : ''}">
-              <span class="station-number">${i + 1}</span>
-              <span class="station-name">${s.name}</span>
-              ${s.interchange ? '<span class="interchange-badge">Interchange</span>' : ''}
-            </div>
+      <div style="margin-top: 16px;">
+        <h4 style="margin: 0 0 8px 0; color: var(--muted); font-size: 0.9rem;">ACCESSIBILITY FEATURES</h4>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          ${station.accessibility.map(feature => `
+            <span style="background: var(--gradient-success); color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+              ${feature}
+            </span>
           `).join('')}
         </div>
       </div>
     </div>
   `;
-  
-  info.classList.add('active');
 }
 
-function clearRoute() {
-  if (routePolyline) {
-    map.removeLayer(routePolyline);
-    routePolyline = null;
-  }
-  
-  // Remove route highlighting
-  document.querySelectorAll('.route-station').forEach(el => {
-    el.classList.remove('route-station');
-  });
-
-  // Remove route main station highlighting
-  document.querySelectorAll('.route-main-station').forEach(el => {
-    el.classList.remove('route-main-station');
-  });
-
-  // Remove route main line overlay
-  document.querySelectorAll('.route-main-line').forEach(el => {
-    el.remove();
-  });
-
-  // Remove route connection line overlay
-  document.querySelectorAll('.route-connection-line').forEach(el => {
-    el.remove();
-  });
-  
-  selectedRoute = { start: null, end: null };
-  document.getElementById('startStation').value = '';
-  document.getElementById('endStation').value = '';
+function showStationList() {
+  const container = document.getElementById('stationNetwork');
+  container.style.display = 'grid';
+  container.style.gridTemplateColumns = 'repeat(auto-fit, minmax(300px, 1fr))';
 }
 
-// ---------------- Utility Functions ----------------
-function centerMapOnStation(station) {
-  map.setView([station.lat, station.lng], 15);
-  markers[station.name].openPopup();
+function showRouteMap() {
+  const container = document.getElementById('stationNetwork');
+  container.style.display = 'flex';
+  container.style.flexDirection = 'column';
+  container.style.gap = '8px';
+  
+  // Create a simple route visualization
+  const stations = window.stationsData || [];
+  container.innerHTML = `
+    <div style="background: rgba(255,255,255,0.1); padding: 16px; border-radius: 12px; margin-bottom: 16px;">
+      <h4 style="margin: 0 0 12px 0; color: white;">🚇 KMRL Route Map</h4>
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        ${stations.map((station, index) => `
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="background: #3498db; color: white; padding: 8px 12px; border-radius: 20px; font-size: 0.9rem; font-weight: bold;">
+              ${station.name}
+            </div>
+            ${index < stations.length - 1 ? '<div style="color: white; font-size: 1.2rem;">→</div>' : ''}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    ${stations.map((station, index) => `
+      <div class="station-card" onclick="showStationInfo('${station.name}')" style="background: rgba(255,255,255,0.1); padding: 16px; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; backdrop-filter: blur(10px);" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h4 style="margin: 0; color: white;">${station.name}</h4>
+          <span style="background: rgba(255,255,255,0.3); padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">Station ${index + 1}</span>
+        </div>
+        <div style="font-size: 0.9rem; line-height: 1.4;">
+          <div style="margin-bottom: 8px;"><strong>📍 Coordinates:</strong> ${station.coordinates.lat.toFixed(4)}, ${station.coordinates.lng.toFixed(4)}</div>
+          <div style="margin-bottom: 8px;"><strong>👥 Daily Passengers:</strong> ${station.dailyPassengers.toLocaleString()}</div>
+          <div style="margin-bottom: 8px;"><strong>🚉 Platforms:</strong> ${station.platforms}</div>
+          <div style="margin-bottom: 8px;"><strong>🏪 Amenities:</strong> ${station.amenities.join(', ')}</div>
+          <div><strong>♿ Accessibility:</strong> ${station.accessibility.join(', ')}</div>
+        </div>
+      </div>
+    `).join('')}
+  `;
 }
 
-function scrollToStation(x) {
-  const container = document.getElementById('metroContainer');
-  const containerCenter = container.clientWidth / 2;
-  const desiredScrollLeft = x - containerCenter;
-  smoothScrollTo(container, desiredScrollLeft, 500);
-}
-
-function smoothScrollTo(element, target, duration) {
-  const start = element.scrollLeft;
-  const change = target - start;
-  const startTime = performance.now();
-  
-  const easeInOut = t => t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-  
-  function animate(now) {
-    const elapsed = now - startTime;
-    const t = Math.min(1, elapsed / duration);
-    element.scrollLeft = start + change * easeInOut(t);
-    if (t < 1) requestAnimationFrame(animate);
-  }
-  
-  requestAnimationFrame(animate);
-}
-
-function showTooltip(name, marker) {
-  const details = STATION_DETAILS[name];
-  tooltip.innerHTML = `<i class="fas fa-subway"></i> ${name}<br><small>${details["Tourist Attractions"]}</small>`;
-  
-  const rect = marker.getBoundingClientRect();
-  const container = document.getElementById('metroContainer');
-  tooltip.style.left = (rect.left + rect.width / 2 + container.scrollLeft) + 'px';
-  tooltip.style.top = (rect.top - 40) + 'px';
-  tooltip.style.display = 'block';
-  tooltip.style.opacity = '1';
-}
-
-function hideTooltip() {
-  tooltip.style.opacity = '0';
-  setTimeout(() => {
-    tooltip.style.display = 'none';
-  }, 200);
-}
-
-// ---------------- Theme and View Controls ----------------
-function changeViewMode(mode) {
-  const mapContainer = document.getElementById('mapContainer');
-  const metroContainer = document.getElementById('metroContainer');
-  
-  switch (mode) {
-    case 'map':
-      mapContainer.style.display = 'block';
-      metroContainer.style.display = 'none';
-      break;
-    case 'metro':
-      mapContainer.style.display = 'none';
-      metroContainer.style.display = 'block';
-      break;
-    default:
-      mapContainer.style.display = 'block';
-      metroContainer.style.display = 'block';
-  }
-}
-
-// ---------------- Search Functionality ----------------
-function searchStations(query) {
-  const filteredStations = STATIONS.filter(station => 
-    station.name.toLowerCase().includes(query.toLowerCase())
-  );
-  
-  // Highlight matching stations
-  document.querySelectorAll('.station').forEach(el => {
-    const stationName = el.getAttribute('data-station');
-    const matches = filteredStations.some(s => s.name === stationName);
-    el.style.opacity = matches ? '1' : '0.3';
-  });
-  
-  if (filteredStations.length > 0 && query.length > 0) {
-    const firstMatch = filteredStations[0];
-    centerMapOnStation(firstMatch);
-  }
-}
+// Legacy functions removed - using custom station network view instead
 
 /* Timetable */
 // AI-Powered Timetable Management System
