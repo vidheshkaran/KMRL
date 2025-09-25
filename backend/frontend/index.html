@@ -60,6 +60,10 @@
               </div>
             </div>
           </div>
+          <button id="languageToggle" class="icon-btn" title="Toggle Language">
+            <i class="fas fa-globe"></i>
+            <span id="languageIndicator">EN</span>
+          </button>
           <button id="themeToggle" class="icon-btn"><i class="fas fa-moon"></i></button>
         </div>
       </header>
@@ -67,27 +71,6 @@
         <section id="dashboard" class="section active">
           <div class="metrics-row" id="dashboardMetrics"></div>
           
-          <!-- Enhanced ML Performance Section -->
-          <div class="card" style="margin-bottom: 24px;">
-            <h3><i class="fas fa-brain"></i> 🧠 Enhanced ML Model Performance</h3>
-            <div id="mlPerformanceGrid" class="metrics-row" style="margin-bottom: 16px;">
-              <!-- Enhanced ML performance cards will be populated here -->
-            </div>
-            <div id="mlTrendsContainer" style="margin-top: 16px;">
-              <!-- ML trends and monitoring will be populated here -->
-            </div>
-            <div style="margin-top: 16px; display: flex; gap: 12px;">
-              <button id="retrainModelsBtn" class="btn btn-primary" onclick="retrainEnhancedModels()">
-                <i class="fas fa-brain"></i> Retrain Enhanced Models
-              </button>
-              <button class="btn btn-secondary" onclick="displayEnhancedMLPerformance()">
-                <i class="fas fa-sync-alt"></i> Refresh Performance
-              </button>
-            </div>
-            <div id="retrainingResults" style="margin-top: 16px;">
-              <!-- Retraining results will be populated here -->
-            </div>
-          </div>
           
           <div class="cards-row">
             <div class="card">

@@ -1,0 +1,31 @@
+work_order_id,trainset_id,description,status,priority,assigned_to,created_date,due_date,estimated_hours,actual_hours,maintenance_type,location,cost
+WO-001,KMRL-001,Brake system inspection,Completed,High,Tech-001,2024-01-15,2024-01-20,4,3.5,Preventive,Depot-A,2500
+WO-002,KMRL-002,Engine maintenance,In Progress,Medium,Tech-002,2024-01-16,2024-01-25,8,5,Corrective,Depot-B,4500
+WO-003,KMRL-003,Air conditioning repair,Open,Low,Tech-003,2024-01-17,2024-01-30,6,0,Corrective,Depot-A,3200
+WO-004,KMRL-004,Signal system check,Completed,High,Tech-004,2024-01-18,2024-01-22,3,2.8,Preventive,Station-01,1800
+WO-005,KMRL-005,Door mechanism repair,In Progress,Medium,Tech-005,2024-01-19,2024-01-28,5,2,Corrective,Depot-C,2800
+WO-006,KMRL-006,Wheel alignment,Open,Low,Tech-006,2024-01-20,2024-02-05,4,0,Preventive,Depot-B,2200
+WO-007,KMRL-007,Electrical system check,Completed,High,Tech-007,2024-01-21,2024-01-25,6,5.5,Preventive,Depot-A,3500
+WO-008,KMRL-008,Interior cleaning,In Progress,Low,Tech-008,2024-01-22,2024-01-30,2,1,Preventive,Depot-C,800
+WO-009,KMRL-009,Track inspection,Open,Medium,Tech-009,2024-01-23,2024-02-01,8,0,Preventive,Track-Section-1,5000
+WO-010,KMRL-010,Communication system,Completed,High,Tech-010,2024-01-24,2024-01-28,4,3.8,Corrective,Station-02,3000
+WO-011,KMRL-011,Power system maintenance,In Progress,High,Tech-011,2024-01-25,2024-02-02,12,8,Preventive,Power-Station-A,8000
+WO-012,KMRL-012,Brake pad replacement,Open,Medium,Tech-012,2024-01-26,2024-02-05,3,0,Corrective,Depot-B,1500
+WO-013,KMRL-013,Seat repair,Completed,Low,Tech-013,2024-01-27,2024-02-01,2,1.5,Corrective,Depot-A,900
+WO-014,KMRL-014,Lighting system check,In Progress,Low,Tech-014,2024-01-28,2024-02-03,3,1,Preventive,Depot-C,1200
+WO-015,KMRL-015,Emergency system test,Open,High,Tech-015,2024-01-29,2024-02-05,4,0,Preventive,Station-03,2000
+WO-016,KMRL-016,Window repair,Completed,Low,Tech-016,2024-01-30,2024-02-02,2,1.8,Corrective,Depot-B,1100
+WO-017,KMRL-017,Climate control,In Progress,Medium,Tech-017,2024-01-31,2024-02-08,6,3,Corrective,Depot-A,2800
+WO-018,KMRL-018,Safety equipment check,Open,High,Tech-018,2024-02-01,2024-02-10,5,0,Preventive,Depot-C,2500
+WO-019,KMRL-019,Flooring repair,Completed,Low,Tech-019,2024-02-02,2024-02-05,3,2.5,Corrective,Depot-B,1800
+WO-020,KMRL-020,Display system update,In Progress,Medium,Tech-020,2024-02-03,2024-02-12,4,2,Preventive,Station-01,2200
+WO-021,KMRL-021,Track maintenance,Open,High,Tech-021,2024-02-04,2024-02-15,10,0,Preventive,Track-Section-2,6000
+WO-022,KMRL-022,Signal upgrade,Completed,High,Tech-022,2024-02-05,2024-02-08,8,7.5,Upgrade,Station-02,4500
+WO-023,KMRL-023,Interior refurbishment,In Progress,Medium,Tech-023,2024-02-06,2024-02-20,15,8,Upgrade,Depot-A,12000
+WO-024,KMRL-024,Emergency brake test,Open,High,Tech-024,2024-02-07,2024-02-12,3,0,Preventive,Depot-C,1500
+WO-025,KMRL-025,Communication upgrade,Completed,Medium,Tech-025,2024-02-08,2024-02-12,6,5.8,Upgrade,Station-03,3500
+WO-026,KMRL-026,Power distribution check,In Progress,High,Tech-026,2024-02-09,2024-02-16,8,5,Preventive,Power-Station-B,5000
+WO-027,KMRL-027,Seat replacement,Open,Low,Tech-027,2024-02-10,2024-02-18,4,0,Corrective,Depot-B,2000
+WO-028,KMRL-028,Lighting upgrade,Completed,Medium,Tech-028,2024-02-11,2024-02-15,5,4.5,Upgrade,Depot-A,2800
+WO-029,KMRL-029,Track inspection,In Progress,High,Tech-029,2024-02-12,2024-02-20,12,6,Preventive,Track-Section-3,7000
+WO-030,KMRL-030,System integration test,Open,Medium,Tech-030,2024-02-13,2024-02-22,6,0,Preventive,Depot-C,3000
