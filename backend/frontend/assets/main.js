@@ -1,5 +1,5 @@
 
-const API_ROOT = ''  // when served from the same origin, empty is fine.
+const API_ROOT = 'http://127.0.0.1:8000'  // Backend server running on port 8000
 
 // Get recommendation class for styling
 function getRecommendationClass(recommendation) {
@@ -829,22 +829,52 @@ async function loadDashboard(){
     metricsRow.innerHTML = '';
     
     const metrics = res?.metrics ?? [
-      {label:'Total Trains', value:30, icon:'fas fa-train', color:'var(--gradient-primary)'},
-      {label:'Service Ready', value:18, icon:'fas fa-check-circle', color:'var(--gradient-success)'},
-      {label:'Standby', value:7, icon:'fas fa-pause-circle', color:'var(--gradient-warning)'},
-      {label:'Fitness Valid', value:25, icon:'fas fa-shield-alt', color:'var(--gradient-info)'},
-      {label:'Avg AI Score', value:'87.3%', icon:'fas fa-brain', color:'var(--gradient-primary)'}
+      {label:'Total Trains', value:30, previous:28, icon:'fas fa-train', color:'var(--gradient-primary)'},
+      {label:'Service Ready', value:18, previous:16, icon:'fas fa-check-circle', color:'var(--gradient-success)'},
+      {label:'Standby', value:7, previous:8, icon:'fas fa-pause-circle', color:'var(--gradient-warning)'},
+      {label:'Fitness Valid', value:25, previous:24, icon:'fas fa-shield-alt', color:'var(--gradient-info)'},
+      {label:'Avg AI Score', value:'87.3%', previous:'85.1%', icon:'fas fa-brain', color:'var(--gradient-primary)'}
     ];
     
     metrics.forEach(m=>{
       const el = document.createElement('div');
       el.className = 'card';
+      
+      // Calculate change
+      let change = '0';
+      let changeClass = 'neutral';
+      let changeIcon = 'fas fa-minus';
+      
+      if (m.previous !== undefined) {
+        const currentValue = typeof m.value === 'string' ? parseFloat(m.value.replace('%', '')) : m.value;
+        const previousValue = typeof m.previous === 'string' ? parseFloat(m.previous.replace('%', '')) : m.previous;
+        const changeValue = currentValue - previousValue;
+        
+        if (changeValue > 0) {
+          change = `+${changeValue.toFixed(1)}${typeof m.value === 'string' && m.value.includes('%') ? '%' : ''}`;
+          changeClass = 'positive';
+          changeIcon = 'fas fa-arrow-up';
+        } else if (changeValue < 0) {
+          change = `${changeValue.toFixed(1)}${typeof m.value === 'string' && m.value.includes('%') ? '%' : ''}`;
+          changeClass = 'negative';
+          changeIcon = 'fas fa-arrow-down';
+        } else {
+          change = '0';
+          changeClass = 'neutral';
+          changeIcon = 'fas fa-minus';
+        }
+      }
+      
       el.innerHTML = `
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
           <i class="${m.icon}" style="color: ${m.color}; font-size: 1.2rem;"></i>
           <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">${m.label}</span>
         </div>
         <div class="value" style="background: ${m.color}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${m.value}</div>
+        <div style="display: flex; align-items: center; gap: 4px; margin-top: 8px;">
+          <i class="${changeIcon}" style="color: ${changeClass === 'positive' ? '#10b981' : changeClass === 'negative' ? '#ef4444' : '#6b7280'}; font-size: 0.8rem;"></i>
+          <span style="font-size: 0.8rem; color: ${changeClass === 'positive' ? '#10b981' : changeClass === 'negative' ? '#ef4444' : '#6b7280'}; font-weight: 600;">${change}</span>
+        </div>
       `;
       metricsRow.appendChild(el);
     });
