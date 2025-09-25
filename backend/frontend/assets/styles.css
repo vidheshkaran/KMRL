@@ -186,7 +186,8 @@ body {
 .nav-menu {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  padding: 20px 0;
+  overflow-y: auto;
 }
 
 .nav-item {
@@ -238,6 +239,64 @@ body {
 .nav-item i {
   width: 24px;
   font-size: 1.1rem;
+}
+
+/* Navigation Section Styling */
+.nav-section {
+  margin-bottom: 28px;
+  position: relative;
+}
+
+.nav-section-title {
+  color: #9ca3af;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  margin-bottom: 16px;
+  padding: 8px 16px;
+  background: rgba(156, 163, 175, 0.1);
+  border-radius: 6px;
+  border-left: 3px solid transparent;
+  transition: all 0.3s ease;
+}
+
+.nav-section-title:hover {
+  background: rgba(156, 163, 175, 0.15);
+  color: #6b7280;
+}
+
+/* Section-specific styling */
+.nav-section:nth-child(1) .nav-section-title {
+  border-left-color: #3b82f6; /* Blue for Overview */
+}
+
+.nav-section:nth-child(2) .nav-section-title {
+  border-left-color: #10b981; /* Green for Operations */
+}
+
+.nav-section:nth-child(3) .nav-section-title {
+  border-left-color: #f59e0b; /* Orange for Maintenance */
+}
+
+.nav-section:nth-child(4) .nav-section-title {
+  border-left-color: #8b5cf6; /* Purple for Intelligence */
+}
+
+.nav-section:nth-child(5) .nav-section-title {
+  border-left-color: #ef4444; /* Red for Business */
+}
+
+.nav-section:nth-child(6) .nav-section-title {
+  border-left-color: #6b7280; /* Gray for System */
+}
+
+/* Update nav-menu to remove gap and add proper spacing */
+.nav-menu {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 0;
+  overflow-y: auto;
 }
 
 .main-content {
@@ -2857,6 +2916,42 @@ canvas {
   background: #3b82f6;
 }
 
+/* Dark theme navigation section styling */
+.dark-theme .nav-section-title {
+  color: #6b7280;
+  background: rgba(107, 114, 128, 0.15);
+}
+
+.dark-theme .nav-section-title:hover {
+  background: rgba(107, 114, 128, 0.25);
+  color: #9ca3af;
+}
+
+/* Dark theme section-specific colors */
+.dark-theme .nav-section:nth-child(1) .nav-section-title {
+  border-left-color: #60a5fa; /* Lighter blue for dark theme */
+}
+
+.dark-theme .nav-section:nth-child(2) .nav-section-title {
+  border-left-color: #34d399; /* Lighter green for dark theme */
+}
+
+.dark-theme .nav-section:nth-child(3) .nav-section-title {
+  border-left-color: #fbbf24; /* Lighter orange for dark theme */
+}
+
+.dark-theme .nav-section:nth-child(4) .nav-section-title {
+  border-left-color: #a78bfa; /* Lighter purple for dark theme */
+}
+
+.dark-theme .nav-section:nth-child(5) .nav-section-title {
+  border-left-color: #f87171; /* Lighter red for dark theme */
+}
+
+.dark-theme .nav-section:nth-child(6) .nav-section-title {
+  border-left-color: #9ca3af; /* Lighter gray for dark theme */
+}
+
 /* Light theme nav-item styling */
 .light-theme .nav-item {
   color: rgba(26, 32, 44, 0.8);
@@ -2875,6 +2970,42 @@ canvas {
 
 .light-theme .nav-item.active::before {
   background: #3b82f6;
+}
+
+/* Light theme navigation section styling */
+.light-theme .nav-section-title {
+  color: #6b7280;
+  background: rgba(107, 114, 128, 0.08);
+}
+
+.light-theme .nav-section-title:hover {
+  background: rgba(107, 114, 128, 0.12);
+  color: #4b5563;
+}
+
+/* Light theme section-specific colors */
+.light-theme .nav-section:nth-child(1) .nav-section-title {
+  border-left-color: #2563eb; /* Darker blue for light theme */
+}
+
+.light-theme .nav-section:nth-child(2) .nav-section-title {
+  border-left-color: #059669; /* Darker green for light theme */
+}
+
+.light-theme .nav-section:nth-child(3) .nav-section-title {
+  border-left-color: #d97706; /* Darker orange for light theme */
+}
+
+.light-theme .nav-section:nth-child(4) .nav-section-title {
+  border-left-color: #7c3aed; /* Darker purple for light theme */
+}
+
+.light-theme .nav-section:nth-child(5) .nav-section-title {
+  border-left-color: #dc2626; /* Darker red for light theme */
+}
+
+.light-theme .nav-section:nth-child(6) .nav-section-title {
+  border-left-color: #4b5563; /* Darker gray for light theme */
 }
 
 .dark-theme .table {
@@ -2996,6 +3127,146 @@ canvas {
 .dark-theme .performance-table {
   background: var(--card);
   border: 1px solid var(--border-color);
+}
+
+/* Timetable table specific styling */
+.timetable-table .trainset-id {
+  font-weight: 600;
+  color: #3b82f6;
+}
+
+.timetable-table .time-slot .time-value {
+  font-family: 'Courier New', monospace;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.timetable-table .health-score {
+  text-align: center;
+}
+
+.timetable-table .health-score .health-value {
+  display: block;
+  font-weight: 700;
+  font-size: 1.1em;
+}
+
+.timetable-table .health-score .health-status {
+  display: block;
+  font-size: 0.8em;
+  opacity: 0.8;
+  margin-top: 2px;
+}
+
+.timetable-table .health-score-excellent .health-value {
+  color: #10b981;
+}
+
+.timetable-table .health-score-good .health-value {
+  color: #3b82f6;
+}
+
+.timetable-table .health-score-fair .health-value {
+  color: #f59e0b;
+}
+
+.timetable-table .health-score-poor .health-value {
+  color: #ef4444;
+}
+
+.timetable-table .capacity .capacity-value {
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.timetable-table .capacity .capacity-label {
+  display: block;
+  font-size: 0.8em;
+  opacity: 0.7;
+  margin-top: 2px;
+}
+
+.timetable-table .route .route-badge {
+  background: #e5e7eb;
+  color: #374151;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+.timetable-table .route.primary-route .route-badge {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.timetable-table .depot .depot-value {
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.timetable-table .utilization .utilization-value {
+  font-weight: 600;
+  color: #059669;
+}
+
+.timetable-table .peak-status .peak-badge {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+.timetable-table .peak-status.peak-hour .peak-badge {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.timetable-table .peak-status.off-peak .peak-badge {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.timetable-table .efficiency-score .efficiency-value {
+  font-weight: 600;
+  color: #7c3aed;
+}
+
+/* Dark theme timetable table styling */
+.dark-theme .timetable-table .trainset-id {
+  color: #60a5fa;
+}
+
+.dark-theme .timetable-table .time-slot .time-value {
+  color: #f9fafb;
+}
+
+.dark-theme .timetable-table .capacity .capacity-value {
+  color: #f9fafb;
+}
+
+.dark-theme .timetable-table .route .route-badge {
+  background: #4b5563;
+  color: #d1d5db;
+}
+
+.dark-theme .timetable-table .route.primary-route .route-badge {
+  background: #1e40af;
+  color: #dbeafe;
+}
+
+.dark-theme .timetable-table .depot .depot-value {
+  color: #d1d5db;
+}
+
+.dark-theme .timetable-table .peak-status.peak-hour .peak-badge {
+  background: #92400e;
+  color: #fef3c7;
+}
+
+.dark-theme .timetable-table .peak-status.off-peak .peak-badge {
+  background: #6b7280;
+  color: #f3f4f6;
 }
 
 .dark-theme .performance-table thead {

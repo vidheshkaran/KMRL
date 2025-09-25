@@ -7,9 +7,9 @@
   <title>KMRL AI Dashboard</title>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
-  <link rel="stylesheet" href="/assets/styles.css?v=1000">
-  <script src="/assets/main.js?v=1000" defer></script>
-  <script src="/assets/whatif-functions.js?v=1000" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=1008">
+  <script src="/assets/main.js?v=1008" defer></script>
+  <script src="/assets/whatif-functions.js?v=1008" defer></script>
 </head>
 <body>
   <div class="app-container">
@@ -23,23 +23,52 @@
           </div>
         </div>
       </div>
-      <div class="nav-menu" id="navMenu">
-        <button class="nav-item active" data-section="dashboard"><i class="fas fa-chart-line"></i><span>Dashboard</span></button>
-        <button class="nav-item" data-section="fleet"><i class="fas fa-train"></i><span>Fleet Status</span></button>
-        <button class="nav-item" data-section="weather"><i class="fas fa-cloud-sun"></i><span>Weather Integration</span></button>
-        <button class="nav-item" data-section="maintenance"><i class="fas fa-wrench"></i><span>Maintenance</span></button>
-        <button class="nav-item" data-section="branding"><i class="fas fa-bullhorn"></i><span>Branding</span></button>
-        <button class="nav-item" data-section="whatif"><i class="fas fa-question-circle"></i><span>What If Analysis</span></button>
-        <button class="nav-item" data-section="alerts"><i class="fas fa-exclamation-triangle"></i><span>Alerts</span></button>
-        <button class="nav-item" data-section="analytics"><i class="fas fa-chart-bar"></i><span>Analytics</span></button>
-        <button class="nav-item" data-section="maps"><i class="fas fa-map-marked-alt"></i><span>Maps</span></button>
-        <button class="nav-item" data-section="timetable"><i class="fas fa-clock"></i><span>Timetable</span></button>
-        <button class="nav-item" data-section="passenger-demand"><i class="fas fa-users"></i><span>Passenger Demand</span></button>
-        <button class="nav-item" data-section="train-tracking"><i class="fas fa-location-dot"></i><span>Train Tracking</span></button>
-        <button class="nav-item" data-section="maximo"><i class="fas fa-cogs"></i><span>IBM Maximo</span></button>
-        <button class="nav-item" data-section="energy"><i class="fas fa-bolt"></i><span>Energy Optimization</span></button>
-        <button class="nav-item" data-section="reports"><i class="fas fa-file-alt"></i><span>Reports</span></button>
-      </div>
+       <div class="nav-menu" id="navMenu">
+         <!-- OVERVIEW Section -->
+         <div class="nav-section">
+           <div class="nav-section-title">OVERVIEW</div>
+           <button class="nav-item active" data-section="dashboard"><i class="fas fa-chart-pie"></i><span>Dashboard</span></button>
+           <button class="nav-item" data-section="analytics"><i class="fas fa-chart-line"></i><span>Analytics</span></button>
+           <button class="nav-item" data-section="reports"><i class="fas fa-file-alt"></i><span>Reports</span></button>
+         </div>
+         
+         <!-- OPERATIONS Section -->
+         <div class="nav-section">
+           <div class="nav-section-title">OPERATIONS</div>
+           <button class="nav-item" data-section="fleet"><i class="fas fa-train"></i><span>Fleet Management</span></button>
+           <button class="nav-item" data-section="timetable"><i class="fas fa-clock"></i><span>Timetable</span></button>
+           <button class="nav-item" data-section="train-tracking"><i class="fas fa-location-dot"></i><span>Live Tracking</span></button>
+           <button class="nav-item" data-section="passenger-demand"><i class="fas fa-users"></i><span>Demand Analysis</span></button>
+         </div>
+         
+         <!-- MAINTENANCE Section -->
+         <div class="nav-section">
+           <div class="nav-section-title">MAINTENANCE</div>
+           <button class="nav-item" data-section="maintenance"><i class="fas fa-wrench"></i><span>Predictive Maintenance</span></button>
+           <button class="nav-item" data-section="maximo"><i class="fas fa-cogs"></i><span>IBM Maximo</span></button>
+         </div>
+         
+         <!-- INTELLIGENCE Section -->
+         <div class="nav-section">
+           <div class="nav-section-title">INTELLIGENCE</div>
+           <button class="nav-item" data-section="whatif"><i class="fas fa-question-circle"></i><span>What If Analysis</span></button>
+           <button class="nav-item" data-section="weather"><i class="fas fa-cloud-sun"></i><span>Weather Integration</span></button>
+           <button class="nav-item" data-section="energy"><i class="fas fa-bolt"></i><span>Energy Optimization</span></button>
+         </div>
+         
+         <!-- BUSINESS Section -->
+         <div class="nav-section">
+           <div class="nav-section-title">BUSINESS</div>
+           <button class="nav-item" data-section="branding"><i class="fas fa-bullhorn"></i><span>Branding & Revenue</span></button>
+         </div>
+         
+         <!-- SYSTEM Section -->
+         <div class="nav-section">
+           <div class="nav-section-title">SYSTEM</div>
+           <button class="nav-item" data-section="maps"><i class="fas fa-map-marked-alt"></i><span>Maps</span></button>
+           <button class="nav-item" data-section="alerts"><i class="fas fa-exclamation-triangle"></i><span>Alerts</span></button>
+         </div>
+       </div>
     </nav>
     <main class="main-content">
       <header class="header">
@@ -275,26 +304,16 @@
             </div>
           </div>
 
-          <!-- AI Recommendations -->
-          <div class="card ai-recommendations">
-            <h3><i class="fas fa-robot" style="color: #9c88ff;"></i> AI Recommendations</h3>
-            <div class="recommendation-content">
-              <div class="recommendation-item">
-                <i class="fas fa-exclamation-triangle"></i>
-                <span>Found 4 anomalous trainsets - investigate maintenance and operational issues</span>
-              </div>
-              <div class="recommendation-item">
-                <i class="fas fa-lightbulb"></i>
-                <span>Consider preventive maintenance for KMRL-002, KMRL-007, KMRL-011</span>
-              </div>
-              <div class="recommendation-item">
-                <i class="fas fa-chart-line"></i>
-                <span>Optimize depot allocation to improve overall fleet efficiency</span>
-              </div>
-            </div>
-            <button class="btn btn-primary export-btn">
-              <i class="fas fa-file-export"></i> Export Fleet Report
+          <!-- Fleet Management Test -->
+          <div class="card fleet-test">
+            <h3><i class="fas fa-vial"></i> Fleet Management Test</h3>
+            <p>Test Fleet Management functionality independently</p>
+            <button id="testFleetManagement" class="btn btn-primary">
+              <i class="fas fa-play"></i> Test Fleet Management
             </button>
+            <div id="fleetTestResult" style="margin-top: 15px; padding: 10px; background: #f8f9fa; border-radius: 5px; display: none;">
+              <!-- Test results will appear here -->
+            </div>
           </div>
           
           <!-- Fleet Stabling Dashboard -->
@@ -1181,11 +1200,44 @@
                 <!-- Timetable Table -->
                 <div class="card">
                   <h3><i class="fas fa-table"></i> 📅 Detailed Timetable</h3>
-                  <div class="scroll-hint">
-                    <i class="fas fa-mouse"></i> Scroll to view all data
+                  
+                  <!-- Filters -->
+                  <div class="filter-controls">
+                    <div class="filter-group">
+                      <label>Filter by Route</label>
+                      <select id="routeFilter">
+                        <option value="all">All Routes</option>
+                        <option value="Aluva-Edappally">Aluva-Edappally</option>
+                        <option value="Edappally-Kakkanad">Edappally-Kakkanad</option>
+                        <option value="Kakkanad-Petta">Kakkanad-Petta</option>
+                        <option value="Petta-Aluva">Petta-Aluva</option>
+                      </select>
+                    </div>
+                    <div class="filter-group">
+                      <label>Filter by Depot</label>
+                      <select id="depotFilterTimetable">
+                        <option value="all">All Depots</option>
+                        <option value="Kakkanad Depot">Kakkanad Depot</option>
+                        <option value="Petta Depot">Petta Depot</option>
+                        <option value="Aluva Depot">Aluva Depot</option>
+                        <option value="Muttom Yard">Muttom Yard</option>
+                      </select>
+                    </div>
+                    <div class="filter-group">
+                      <label>Minimum Health Score</label>
+                      <input type="range" id="minHealthFilter" min="0" max="100" step="5" value="0">
+                      <span id="minHealthValue">0</span>
+                    </div>
+                    <div class="filter-group">
+                      <label>&nbsp;</label>
+                      <button id="clearTimetableFilters" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Clear Filters
+                      </button>
+                    </div>
                   </div>
+                  
                   <div class="table-container">
-                    <table id="timetableTable" class="timetable-table">
+                    <table id="timetableTable" class="performance-table">
                       <thead>
                         <tr>
                           <th>Train ID</th>
