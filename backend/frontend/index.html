@@ -756,64 +756,264 @@
           </div>
 
         <!-- AI Scenario Impact Analysis -->
-        <div class="card ai-scenario-impact-new">
-          <div class="ai-impact-header">
-            <div class="ai-impact-title">
-              <div class="ai-icon">
+        <div class="card ai-scenario-impact-professional">
+          <div class="ai-impact-header-professional">
+            <div class="ai-impact-title-professional">
+              <div class="ai-icon-professional">
                 <i class="fas fa-brain"></i>
               </div>
-              <div class="ai-title-content">
+              <div class="ai-title-content-professional">
                 <h3>AI Scenario Impact Analysis</h3>
-                <p>Intelligent insights powered by advanced analytics</p>
+                <p>Advanced predictive analytics for intelligent decision making</p>
               </div>
             </div>
-            <div class="ai-confidence-badge" id="aiConfidenceBadge">
-              <span class="confidence-score" id="aiConfidenceScore">--</span>
-              <span class="confidence-label">Confidence</span>
+            <div class="ai-status-professional" id="aiStatusProfessional">
+              <div class="status-indicator" id="statusIndicator">
+                <i class="fas fa-clock"></i>
+                <span>Ready</span>
+              </div>
             </div>
           </div>
           
-          <div class="ai-impact-content-new" id="aiImpactContentNew">
-            <div class="impact-loading-new" id="impactLoadingNew" style="display: none;">
-              <div class="loading-animation">
-                <div class="loading-circle"></div>
-                <div class="loading-circle"></div>
-                <div class="loading-circle"></div>
+          <div class="ai-impact-content-professional" id="aiImpactContentProfessional">
+            <!-- Loading State -->
+            <div class="impact-loading-professional" id="impactLoadingProfessional" style="display: none;">
+              <div class="loading-container">
+                <div class="ai-loading-animation">
+                  <div class="brain-pulse">
+                    <i class="fas fa-brain"></i>
+                  </div>
+                  <div class="loading-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                </div>
+                <div class="loading-text">
+                  <h4>AI Analysis in Progress</h4>
+                  <p>Analyzing scenario impact using advanced machine learning algorithms...</p>
+                </div>
               </div>
-              <span>Analyzing scenario impact...</span>
             </div>
             
-            <div class="impact-results-new" id="impactResultsNew" style="display: none;">
-              <!-- Impact Overview Section -->
-              <div class="impact-section overview-section">
-                <div class="section-header-new">
+            <!-- Results State -->
+            <div class="impact-results-professional" id="impactResultsProfessional" style="display: none;">
+              <!-- Executive Summary -->
+              <div class="executive-summary">
+                <div class="summary-header">
                   <i class="fas fa-chart-line"></i>
-                  <h4>Impact Overview</h4>
+                  <h4>Executive Summary</h4>
+                  <div class="confidence-badge" id="confidenceBadge">
+                    <span class="confidence-score" id="confidenceScore">--</span>
+                    <span class="confidence-label">Confidence</span>
+                  </div>
                 </div>
-                <div class="overview-content" id="overviewContent">
-                  <!-- Dynamic content will be populated here -->
+                <div class="summary-content" id="summaryContent">
+                  <p>Select and run a scenario to see AI-powered impact analysis.</p>
                 </div>
               </div>
               
-              <!-- Key Metrics Section -->
-              <div class="impact-section metrics-section">
-                <div class="section-header-new">
+              <!-- Impact Metrics Grid -->
+              <div class="impact-metrics-grid">
+                <div class="metrics-header">
                   <i class="fas fa-tachometer-alt"></i>
-                  <h4>Key Metrics</h4>
+                  <h4>Impact Metrics</h4>
                 </div>
-                <div class="metrics-grid-new" id="metricsGridNew">
-                  <!-- Dynamic metrics will be populated here -->
+                <div class="metrics-container" id="metricsContainer">
+                  <div class="metric-card-professional">
+                    <div class="metric-icon">
+                      <i class="fas fa-train"></i>
+                    </div>
+                    <div class="metric-content">
+                      <div class="metric-label">Operational Impact</div>
+                      <div class="metric-value" id="operationalImpact">--</div>
+                      <div class="metric-change" id="operationalChange">--</div>
+                    </div>
+                  </div>
+                  
+                  <div class="metric-card-professional">
+                    <div class="metric-icon">
+                      <i class="fas fa-users"></i>
+                    </div>
+                    <div class="metric-content">
+                      <div class="metric-label">Passenger Impact</div>
+                      <div class="metric-value" id="passengerImpact">--</div>
+                      <div class="metric-change" id="passengerChange">--</div>
+                    </div>
+                  </div>
+                  
+                  <div class="metric-card-professional">
+                    <div class="metric-icon">
+                      <i class="fas fa-bolt"></i>
+                    </div>
+                    <div class="metric-content">
+                      <div class="metric-label">Energy Impact</div>
+                      <div class="metric-value" id="energyImpact">--</div>
+                      <div class="metric-change" id="energyChange">--</div>
+                    </div>
+                  </div>
+                  
+                  <div class="metric-card-professional">
+                    <div class="metric-icon">
+                      <i class="fas fa-rupee-sign"></i>
+                    </div>
+                    <div class="metric-content">
+                      <div class="metric-label">Cost Impact</div>
+                      <div class="metric-value" id="costImpact">--</div>
+                      <div class="metric-change" id="costChange">--</div>
+                    </div>
+                  </div>
                 </div>
               </div>
               
-              <!-- Recommendations Section -->
-              <div class="impact-section recommendations-section">
-                <div class="section-header-new">
+              <!-- Risk Assessment -->
+              <div class="risk-assessment">
+                <div class="risk-header">
+                  <i class="fas fa-shield-alt"></i>
+                  <h4>Risk Assessment</h4>
+                </div>
+                <div class="risk-content" id="riskContent">
+                  <div class="risk-levels">
+                    <div class="risk-item">
+                      <div class="risk-label">Implementation Risk</div>
+                      <div class="risk-bar">
+                        <div class="risk-fill" id="implementationRisk" style="width: 0%"></div>
+                      </div>
+                      <div class="risk-value" id="implementationRiskValue">Low</div>
+                    </div>
+                    
+                    <div class="risk-item">
+                      <div class="risk-label">Operational Risk</div>
+                      <div class="risk-bar">
+                        <div class="risk-fill" id="operationalRisk" style="width: 0%"></div>
+                      </div>
+                      <div class="risk-value" id="operationalRiskValue">Low</div>
+                    </div>
+                    
+                    <div class="risk-item">
+                      <div class="risk-label">Financial Risk</div>
+                      <div class="risk-bar">
+                        <div class="risk-fill" id="financialRisk" style="width: 0%"></div>
+                      </div>
+                      <div class="risk-value" id="financialRiskValue">Low</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- AI Recommendations -->
+              <div class="ai-recommendations-professional">
+                <div class="recommendations-header">
                   <i class="fas fa-lightbulb"></i>
                   <h4>AI Recommendations</h4>
                 </div>
-                <div class="recommendations-content" id="recommendationsContent">
-                  <!-- Dynamic recommendations will be populated here -->
+                <div class="recommendations-list" id="recommendationsList">
+                  <div class="recommendation-item-professional">
+                    <div class="recommendation-icon">
+                      <i class="fas fa-info-circle"></i>
+                    </div>
+                    <div class="recommendation-content">
+                      <div class="recommendation-title">Run a scenario analysis to get AI recommendations</div>
+                      <div class="recommendation-description">Select a scenario type and click "Run Analysis" to see intelligent recommendations.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Sensitivity Analysis -->
+              <div class="sensitivity-analysis">
+                <div class="sensitivity-header">
+                  <i class="fas fa-chart-line"></i>
+                  <h4>Sensitivity Analysis</h4>
+                </div>
+                <div class="sensitivity-content" id="sensitivityContent">
+                  <div class="sensitivity-item">
+                    <div class="sensitivity-label">Parameter Sensitivity</div>
+                    <div class="sensitivity-bars">
+                      <div class="sensitivity-bar">
+                        <span class="bar-label">Passenger Demand</span>
+                        <div class="bar-fill" id="passengerSensitivity" style="width: 0%"></div>
+                        <span class="bar-value" id="passengerSensitivityValue">--</span>
+                      </div>
+                      <div class="sensitivity-bar">
+                        <span class="bar-label">Energy Efficiency</span>
+                        <div class="bar-fill" id="energySensitivity" style="width: 0%"></div>
+                        <span class="bar-value" id="energySensitivityValue">--</span>
+                      </div>
+                      <div class="sensitivity-bar">
+                        <span class="bar-label">Operational Cost</span>
+                        <div class="bar-fill" id="costSensitivity" style="width: 0%"></div>
+                        <span class="bar-value" id="costSensitivityValue">--</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Stakeholder Impact -->
+              <div class="stakeholder-impact">
+                <div class="stakeholder-header">
+                  <i class="fas fa-users"></i>
+                  <h4>Stakeholder Impact</h4>
+                </div>
+                <div class="stakeholder-content" id="stakeholderContent">
+                  <div class="stakeholder-grid">
+                    <div class="stakeholder-item">
+                      <div class="stakeholder-icon">
+                        <i class="fas fa-user-friends"></i>
+                      </div>
+                      <div class="stakeholder-info">
+                        <div class="stakeholder-name">Passengers</div>
+                        <div class="stakeholder-impact" id="passengerStakeholderImpact">--</div>
+                      </div>
+                    </div>
+                    <div class="stakeholder-item">
+                      <div class="stakeholder-icon">
+                        <i class="fas fa-hard-hat"></i>
+                      </div>
+                      <div class="stakeholder-info">
+                        <div class="stakeholder-name">Staff</div>
+                        <div class="stakeholder-impact" id="staffStakeholderImpact">--</div>
+                      </div>
+                    </div>
+                    <div class="stakeholder-item">
+                      <div class="stakeholder-icon">
+                        <i class="fas fa-building"></i>
+                      </div>
+                      <div class="stakeholder-info">
+                        <div class="stakeholder-name">Management</div>
+                        <div class="stakeholder-impact" id="managementStakeholderImpact">--</div>
+                      </div>
+                    </div>
+                    <div class="stakeholder-item">
+                      <div class="stakeholder-icon">
+                        <i class="fas fa-leaf"></i>
+                      </div>
+                      <div class="stakeholder-info">
+                        <div class="stakeholder-name">Environment</div>
+                        <div class="stakeholder-impact" id="environmentStakeholderImpact">--</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Action Items -->
+              <div class="action-items">
+                <div class="action-header">
+                  <i class="fas fa-tasks"></i>
+                  <h4>Recommended Actions</h4>
+                </div>
+                <div class="action-list" id="actionList">
+                  <div class="action-item">
+                    <div class="action-priority high">
+                      <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="action-content">
+                      <div class="action-title">Select Scenario Type</div>
+                      <div class="action-description">Choose from available scenario types to begin analysis</div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
