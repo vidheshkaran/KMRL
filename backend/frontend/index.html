@@ -7,9 +7,13 @@
   <title>KMRL AI Dashboard</title>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/main.js" defer></script>
   <script src="/assets/whatif-functions.js" defer></script>
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
   <div class="app-container">
@@ -917,8 +921,75 @@
         </section>
 
         <section id="maps" class="section">
-          <div class="card"><h3>Station Network</h3><div id="map" class="map-container"></div></div>
-          <div id="stationInfo" class="card" style="display:none;"></div>
+          <!-- Main Container -->
+          <div class="main-container">
+            <!-- Control Panel -->
+            <div class="control-panel">
+              <div class="controls-row">
+                <div class="control-group">
+                  <label for="startStation"><i class="fas fa-map-marker-alt"></i> From Station</label>
+                  <select id="startStation">
+                    <option value="">Select starting station</option>
+                  </select>
+                </div>
+                <div class="control-group">
+                  <label for="endStation"><i class="fas fa-flag-checkered"></i> To Station</label>
+                  <select id="endStation">
+                    <option value="">Select destination station</option>
+                  </select>
+                </div>
+                <div class="control-group">
+                  <label for="searchStation"><i class="fas fa-search"></i> Search Station</label>
+                  <input type="text" id="searchStation" placeholder="Type station name...">
+                </div>
+                <div class="control-group">
+                  <label for="viewMode"><i class="fas fa-eye"></i> View Mode</label>
+                  <select id="viewMode">
+                    <option value="both">Map & Metro Line</option>
+                    <option value="map">Map Only</option>
+                    <option value="metro">Metro Line Only</option>
+                  </select>
+                </div>
+              </div>
+              <div class="controls-row button-row">
+                <button class="btn" id="planRoute">
+                  <i class="fas fa-route"></i> Plan Route
+                </button>
+                <button class="btn btn-secondary" id="clearRoute">
+                  <i class="fas fa-times"></i> Clear Route
+                </button>
+              </div>
+            </div>
+
+            <!-- Map Container -->
+            <div class="map-container" id="mapContainer">
+              <div id="map"></div>
+            </div>
+
+            <!-- Metro Line Container -->
+            <div class="metro-container" id="metroContainer">
+              <div class="track" id="track">
+                <svg id="connector" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="metroGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" style="stop-color:#00bfa5;stop-opacity:1" />
+                      <stop offset="50%" style="stop-color:#26d0ce;stop-opacity:1" />
+                      <stop offset="100%" style="stop-color:#00bfa5;stop-opacity:1" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Info Panel -->
+            <div class="info-panel" id="info">
+              <h2 id="info-title"><i class="fas fa-info-circle"></i> Station Information</h2>
+              <div id="info-text">Click a station to view detailed information.</div>
+            </div>
+
+            <!-- Tooltip -->
+            <div class="tooltip" id="tooltip"></div>
+          </div>
         </section>
 
         <section id="timetable" class="section">
