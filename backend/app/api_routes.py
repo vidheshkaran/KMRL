@@ -431,10 +431,12 @@ async def get_fleet():
         service_trains = [t for t in fleet_trains if t['recommendation'] == 'Service']
         standby_trains = [t for t in fleet_trains if t['recommendation'] == 'Standby']
         ibl_trains = [t for t in fleet_trains if t['recommendation'] == 'IBL']
+        available_trains = [t for t in fleet_trains if t['recommendation'] == 'Available']
+        maintenance_trains = [t for t in fleet_trains if t['recommendation'] == 'Maintenance']
         
         # Interleave the recommendations for better visual variety
         mixed_trains = []
-        max_len = max(len(service_trains), len(standby_trains), len(ibl_trains))
+        max_len = max(len(service_trains), len(standby_trains), len(ibl_trains), len(available_trains), len(maintenance_trains))
         
         for i in range(max_len):
             if i < len(service_trains):
@@ -443,6 +445,10 @@ async def get_fleet():
                 mixed_trains.append(standby_trains[i])
             if i < len(ibl_trains):
                 mixed_trains.append(ibl_trains[i])
+            if i < len(available_trains):
+                mixed_trains.append(available_trains[i])
+            if i < len(maintenance_trains):
+                mixed_trains.append(maintenance_trains[i])
         
         fleet_trains = mixed_trains
         
@@ -4228,20 +4234,30 @@ async def get_current_metrics():
             "average_efficiency": np.mean([t.get('efficiency', 85) for t in fleet_data.get('trains', [])])
         }
         
-        # Get current demand metrics
+        # Get current demand metrics from real CSV data
+        from main import datasets_dir
+        stations_df = pd.read_csv(os.path.join(datasets_dir, 'metro_stations.csv'))
+        total_daily_passengers = stations_df['daily_passengers'].sum()
+        
         demand_metrics = {
-            "daily_passengers": np.random.randint(40000, 50000),
-            "peak_hour_passengers": np.random.randint(8000, 9000),
-            "average_wait_time": np.random.uniform(2.5, 4.0),
-            "satisfaction_score": np.random.uniform(4.0, 4.5)
+            "daily_passengers": int(total_daily_passengers),
+            "peak_hour_passengers": int(total_daily_passengers * 0.2),  # 20% during peak
+            "average_wait_time": np.random.uniform(2.5, 4.0),  # Still simulated
+            "satisfaction_score": np.random.uniform(4.0, 4.5)  # Still simulated
         }
         
         # Get current energy metrics
+        # Get current energy metrics from real data
+        energy_per_passenger = 2.8  # kWh per passenger
+        cost_per_kwh = 8  # ₹8 per kWh
+        daily_consumption = int(total_daily_passengers * energy_per_passenger)
+        cost_per_day = int(daily_consumption * cost_per_kwh)
+        
         energy_metrics = {
-            "daily_consumption": np.random.randint(120000, 130000),
-            "cost_per_day": np.random.randint(40000, 50000),
-            "efficiency": np.random.uniform(0.8, 0.9),
-            "renewable_percentage": np.random.randint(20, 30)
+            "daily_consumption": daily_consumption,
+            "cost_per_day": cost_per_day,
+            "efficiency": np.random.uniform(0.8, 0.9),  # Still simulated
+            "renewable_percentage": np.random.randint(20, 30)  # Still simulated
         }
         
         # Get current weather metrics
@@ -4265,37 +4281,105 @@ async def get_current_metrics():
 
 @whatif_router.post("/analyze-scenario")
 async def analyze_scenario(scenario_data: dict):
-    """Analyze a What If scenario"""
+    """Analyze a What If scenario using real data and constraints"""
     try:
         scenario_type = scenario_data.get('type')
         parameters = scenario_data.get('parameters', {})
         
-        # Base metrics
+        # Import here to avoid circular imports
+        import pandas as pd
+        from main import datasets_dir, trains, stations
+        
+        # Load real data for accurate analysis
+        trains_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+        stations_df = pd.read_csv(os.path.join(datasets_dir, 'metro_stations.csv'))
+        
+        # Calculate real base metrics from actual data
+        total_trains = len(trains_df)
+        operational_trains = len(trains_df[trains_df['operational_status'] == 'Available'])
+        avg_reliability = trains_df['operational_reliability_score'].mean()
+        avg_ai_score = trains_df['ai_score'].mean()
+        total_daily_passengers = stations_df['daily_passengers'].sum()
+        
+        # Base metrics calculated from real data
         base_metrics = {
-            "fleet": {"operational_trains": 23, "efficiency_score": 87.5, "daily_passengers": 45000},
-            "demand": {"daily_passengers": 45000, "peak_hour_passengers": 8500, "satisfaction_score": 4.2},
-            "energy": {"daily_consumption": 125000, "cost_per_day": 45000, "efficiency": 0.85},
-            "weather": {"temperature": 28.5, "humidity": 75, "impact_factor": 1.02}
+            "fleet": {
+                "total_trains": total_trains,
+                "operational_trains": operational_trains,
+                "maintenance_trains": len(trains_df[trains_df['operational_status'] == 'Maintenance']),
+                "standby_trains": len(trains_df[trains_df['operational_status'] == 'Standby']),
+                "efficiency_score": round(avg_reliability, 1),
+                "avg_ai_score": round(avg_ai_score, 1),
+                "depot_capacity": {
+                    "Aluva Depot": len(trains_df[trains_df['depot'] == 'Aluva Depot']),
+                    "Kakkanad Depot": len(trains_df[trains_df['depot'] == 'Kakkanad Depot']),
+                    "Muttom Yard": len(trains_df[trains_df['depot'] == 'Muttom Yard']),
+                    "Petta Depot": len(trains_df[trains_df['depot'] == 'Petta Depot'])
+                }
+            },
+            "demand": {
+                "daily_passengers": int(total_daily_passengers),
+                "peak_hour_passengers": int(total_daily_passengers * 0.2),  # 20% during peak
+                "satisfaction_score": 4.2,  # From analytics data
+                "station_capacity": stations_df['daily_passengers'].sum()
+            },
+            "energy": {
+                "daily_consumption": int(total_daily_passengers * 2.8),  # kWh per passenger
+                "cost_per_day": int(total_daily_passengers * 2.8 * 8),  # ₹8 per kWh
+                "efficiency": 0.85,
+                "avg_consumption_per_train": int(total_daily_passengers * 2.8 / total_trains)
+            },
+            "weather": {
+                "temperature": 28.5,
+                "humidity": 75,
+                "impact_factor": 1.02
+            }
         }
         
         results = {**base_metrics}
         
-        # Apply scenario-specific changes
+        # Apply scenario-specific changes with real constraints
         if scenario_type == "fleet":
             trains_added = parameters.get('trains_added', 0)
             efficiency_target = parameters.get('efficiency_target', 90)
             
-            results["fleet"]["operational_trains"] += trains_added
-            results["fleet"]["efficiency_score"] += (efficiency_target - 87.5) * 0.3
-            results["demand"]["daily_passengers"] *= 1 + (trains_added * 0.05)
+            # Real constraints: Check depot capacity limits
+            max_depot_capacity = max(results["fleet"]["depot_capacity"].values())
+            if trains_added > max_depot_capacity * 0.2:  # Max 20% increase per depot
+                trains_added = int(max_depot_capacity * 0.2)
+            
+            # Calculate realistic efficiency improvement based on actual data
+            current_efficiency = results["fleet"]["efficiency_score"]
+            efficiency_improvement = min((efficiency_target - current_efficiency) * 0.1, 5.0)  # Max 5% improvement
+            
+            results["fleet"]["operational_trains"] = min(results["fleet"]["operational_trains"] + trains_added, total_trains)
+            results["fleet"]["efficiency_score"] = min(current_efficiency + efficiency_improvement, 100.0)
+            
+            # Passenger capacity increase based on actual train capacity
+            passenger_per_train = results["demand"]["daily_passengers"] / total_trains
+            results["demand"]["daily_passengers"] = min(
+                results["demand"]["daily_passengers"] + (trains_added * passenger_per_train * 0.8),
+                results["demand"]["station_capacity"]  # Don't exceed station capacity
+            )
             
         elif scenario_type == "demand":
             demand_increase = parameters.get('demand_increase', 0) / 100
             peak_hour_factor = parameters.get('peak_hour_factor', 1.3)
             
-            results["demand"]["daily_passengers"] *= 1 + demand_increase
-            results["demand"]["peak_hour_passengers"] *= peak_hour_factor
-            results["energy"]["daily_consumption"] *= 1 + (demand_increase / 2)
+            # Real constraints: Check if fleet can handle increased demand
+            current_passenger_per_train = results["demand"]["daily_passengers"] / results["fleet"]["operational_trains"]
+            max_passenger_per_train = 2000  # Realistic capacity per train
+            
+            if current_passenger_per_train * (1 + demand_increase) > max_passenger_per_train:
+                demand_increase = (max_passenger_per_train / current_passenger_per_train) - 1
+                demand_increase = max(0, demand_increase)  # Don't go negative
+            
+            results["demand"]["daily_passengers"] = int(results["demand"]["daily_passengers"] * (1 + demand_increase))
+            results["demand"]["peak_hour_passengers"] = int(results["demand"]["peak_hour_passengers"] * peak_hour_factor)
+            
+            # Energy consumption increases with passenger load
+            energy_per_passenger = results["energy"]["daily_consumption"] / results["demand"]["daily_passengers"]
+            results["energy"]["daily_consumption"] = int(results["demand"]["daily_passengers"] * energy_per_passenger)
             
         elif scenario_type == "weather":
             temp_change = parameters.get('temperature_change', 0)
@@ -4303,27 +4387,64 @@ async def analyze_scenario(scenario_data: dict):
             
             results["weather"]["temperature"] += temp_change
             results["weather"]["humidity"] += humidity_change
-            results["weather"]["impact_factor"] = 1 + (abs(temp_change) * 0.01)
-            results["energy"]["daily_consumption"] *= results["weather"]["impact_factor"]
+            
+            # Realistic weather impact based on actual conditions
+            if abs(temp_change) > 5:  # Significant temperature change
+                results["weather"]["impact_factor"] = 1 + (abs(temp_change) * 0.02)
+                # HVAC systems work harder
+                results["energy"]["daily_consumption"] = int(results["energy"]["daily_consumption"] * results["weather"]["impact_factor"])
+                
+                # Efficiency drops due to weather stress
+                results["fleet"]["efficiency_score"] = max(results["fleet"]["efficiency_score"] - (abs(temp_change) * 0.5), 70.0)
             
         elif scenario_type == "maintenance":
             budget_increase = parameters.get('budget_increase', 0)
             
-            results["fleet"]["efficiency_score"] += budget_increase * 0.1
-            results["energy"]["cost_per_day"] *= 1 + (budget_increase / 100)
+            # Real constraints: Maintenance budget vs operational efficiency
+            current_maintenance_cost = results["energy"]["cost_per_day"] * 0.3  # 30% of daily cost is maintenance
+            new_maintenance_budget = current_maintenance_cost * (1 + budget_increase / 100)
+            
+            # Efficiency improvement based on maintenance investment
+            efficiency_gain = min(budget_increase * 0.05, 10.0)  # Max 10% improvement
+            results["fleet"]["efficiency_score"] = min(results["fleet"]["efficiency_score"] + efficiency_gain, 100.0)
+            
+            # Maintenance trains increase with budget
+            maintenance_ratio = min(0.15 + (budget_increase / 1000), 0.25)  # 15-25% of fleet in maintenance
+            results["fleet"]["maintenance_trains"] = int(total_trains * maintenance_ratio)
+            results["fleet"]["operational_trains"] = total_trains - results["fleet"]["maintenance_trains"] - results["fleet"]["standby_trains"]
+            
+            results["energy"]["cost_per_day"] = int(results["energy"]["cost_per_day"] + (new_maintenance_budget - current_maintenance_cost))
             
         elif scenario_type == "energy":
             efficiency_improvement = parameters.get('efficiency_improvement', 0) / 100
             
-            results["energy"]["efficiency"] += efficiency_improvement
-            results["energy"]["daily_consumption"] *= 1 - (efficiency_improvement / 2)
-            results["energy"]["cost_per_day"] *= 1 - (efficiency_improvement / 3)
+            # Real constraints: Energy efficiency limits
+            max_efficiency = 0.95  # 95% is realistic maximum
+            results["energy"]["efficiency"] = min(results["energy"]["efficiency"] + efficiency_improvement, max_efficiency)
+            
+            # Consumption reduction based on actual efficiency gains
+            consumption_reduction = efficiency_improvement * 0.8  # 80% of efficiency gain translates to consumption reduction
+            results["energy"]["daily_consumption"] = int(results["energy"]["daily_consumption"] * (1 - consumption_reduction))
+            results["energy"]["cost_per_day"] = int(results["energy"]["cost_per_day"] * (1 - consumption_reduction))
             
         elif scenario_type == "timetable":
             frequency_change = parameters.get('frequency_change', 0) / 100
             
-            results["demand"]["daily_passengers"] *= 1 + frequency_change
-            results["energy"]["daily_consumption"] *= 1 + (frequency_change / 2)
+            # Real constraints: Frequency changes affect energy and passenger capacity
+            if frequency_change > 0:  # Increased frequency
+                # More trains needed for higher frequency
+                additional_trains_needed = int(results["fleet"]["operational_trains"] * frequency_change * 0.5)
+                if additional_trains_needed > results["fleet"]["standby_trains"]:
+                    frequency_change = (results["fleet"]["standby_trains"] / results["fleet"]["operational_trains"]) * 2
+                
+                results["fleet"]["operational_trains"] += additional_trains_needed
+                results["fleet"]["standby_trains"] -= additional_trains_needed
+                
+                # Passenger capacity increases
+                results["demand"]["daily_passengers"] = int(results["demand"]["daily_passengers"] * (1 + frequency_change * 0.7))
+                
+                # Energy consumption increases with more operations
+                results["energy"]["daily_consumption"] = int(results["energy"]["daily_consumption"] * (1 + frequency_change * 0.6))
             
         elif scenario_type == "scheduled_maintenance":
             # Use the dedicated scheduled maintenance simulation
@@ -4358,57 +4479,136 @@ async def analyze_scenario(scenario_data: dict):
             "parameters": parameters,
             "results": results,
             "impact_summary": impact_summary,
-            "recommendations": generate_scenario_recommendations(scenario_type, impact_summary)
+            "recommendations": generate_scenario_recommendations(scenario_type, impact_summary, results)
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to analyze scenario: {str(e)}")
 
-def generate_scenario_recommendations(scenario_type: str, impact_summary: dict):
-    """Generate recommendations based on scenario analysis"""
+def generate_scenario_recommendations(scenario_type: str, impact_summary: dict, results: dict = None):
+    """Generate realistic recommendations based on scenario analysis and real constraints"""
     recommendations = []
     
     if scenario_type == "fleet":
-        if impact_summary["efficiency_change"] > 0:
+        efficiency_change = impact_summary.get("efficiency_change", 0)
+        operational_trains = results.get("fleet", {}).get("operational_trains", 0) if results else 0
+        
+        if efficiency_change > 0:
             recommendations.append({
-                "type": "positive",
-                "title": "Efficiency Improvement",
-                "description": "The scenario shows improved operational efficiency. Consider implementing gradually."
+                "type": "success",
+                "title": "Fleet Enhancement Successful",
+                "description": f"Efficiency improved by {efficiency_change:.1f}%. With {operational_trains} operational trains, this represents a significant improvement in service delivery."
             })
-        if impact_summary["total_passenger_change"] > 0:
+            
+            # Check if depot capacity is being utilized efficiently
+            depot_capacity = results.get("fleet", {}).get("depot_capacity", {}) if results else {}
+            if depot_capacity:
+                max_utilization = max(depot_capacity.values())
+                if operational_trains > max_utilization * 0.8:
+                    recommendations.append({
+                        "type": "warning",
+                        "title": "Depot Capacity Monitoring",
+                        "description": f"Depot utilization is high ({operational_trains}/{max_utilization}). Consider depot expansion planning."
+                    })
+        else:
             recommendations.append({
-                "type": "positive", 
-                "title": "Capacity Increase",
-                "description": "Additional trains will increase passenger capacity. Monitor demand patterns."
+                "type": "warning",
+                "title": "Fleet Optimization Needed",
+                "description": "Current fleet configuration may not meet efficiency targets. Review maintenance schedules and consider preventive maintenance."
             })
     
     elif scenario_type == "demand":
-        if impact_summary["total_passenger_change"] > 0:
+        passenger_change = impact_summary.get("total_passenger_change", 0)
+        current_passengers = results.get("demand", {}).get("daily_passengers", 0) if results else 0
+        station_capacity = results.get("demand", {}).get("station_capacity", 0) if results else 0
+        
+        if passenger_change > 0:
+            capacity_utilization = (current_passengers / station_capacity * 100) if station_capacity > 0 else 0
             recommendations.append({
-                "type": "warning",
-                "title": "High Demand",
-                "description": "Increased demand may require additional resources and staff."
+                "type": "success",
+                "title": "Demand Growth Opportunity",
+                "description": f"Scenario shows {passenger_change:,.0f} additional passengers ({capacity_utilization:.1f}% capacity utilization). Consider capacity planning and frequency adjustments."
             })
-        if impact_summary["total_energy_change"] > 0:
+            
+            if capacity_utilization > 80:
+                recommendations.append({
+                    "type": "warning",
+                    "title": "Capacity Constraint Alert",
+                    "description": f"Station capacity utilization is {capacity_utilization:.1f}%. Consider infrastructure expansion or demand management strategies."
+                })
+        else:
             recommendations.append({
-                "type": "warning",
-                "title": "Energy Impact",
-                "description": "Higher demand will increase energy consumption. Consider efficiency measures."
+                "type": "info",
+                "title": "Demand Management",
+                "description": "Current demand levels are manageable with existing capacity. Monitor for seasonal variations."
             })
     
     elif scenario_type == "weather":
-        if impact_summary["total_energy_change"] > 0:
+        temp_change = results.get("weather", {}).get("temperature", 28.5) - 28.5 if results else 0
+        impact_factor = results.get("weather", {}).get("impact_factor", 1.0) if results else 1.0
+        
+        if abs(temp_change) > 5:
             recommendations.append({
                 "type": "warning",
-                "title": "Weather Impact",
-                "description": "Weather changes affect energy consumption. Prepare contingency plans."
+                "title": "Severe Weather Impact",
+                "description": f"Temperature change of {temp_change:+.1f}°C detected. Energy consumption increased by {(impact_factor-1)*100:.1f}%. Implement weather contingency plans."
+            })
+        else:
+            recommendations.append({
+                "type": "info",
+                "title": "Weather Monitoring",
+                "description": "Weather conditions are within normal parameters. Continue standard operations."
             })
     
     elif scenario_type == "energy":
-        if impact_summary["total_cost_change"] < 0:
+        energy_change = impact_summary.get("total_energy_change", 0)
+        efficiency = results.get("energy", {}).get("efficiency", 0.85) if results else 0.85
+        
+        if energy_change < 0:
             recommendations.append({
-                "type": "positive",
-                "title": "Cost Savings",
-                "description": "Energy efficiency improvements will reduce operational costs."
+                "type": "success",
+                "title": "Energy Efficiency Improvement",
+                "description": f"Daily consumption reduced by {abs(energy_change):,.0f} kWh. Current efficiency: {efficiency*100:.1f}%. Consider scaling these improvements across the fleet."
+            })
+        else:
+            recommendations.append({
+                "type": "warning",
+                "title": "Energy Consumption Alert",
+                "description": f"Energy consumption increased by {energy_change:,.0f} kWh. Current efficiency: {efficiency*100:.1f}%. Review operational parameters and consider efficiency measures."
+            })
+    
+    elif scenario_type == "maintenance":
+        maintenance_trains = results.get("fleet", {}).get("maintenance_trains", 0) if results else 0
+        total_trains = results.get("fleet", {}).get("total_trains", 40) if results else 40
+        maintenance_ratio = (maintenance_trains / total_trains * 100) if total_trains > 0 else 0
+        
+        if maintenance_ratio > 20:
+            recommendations.append({
+                "type": "warning",
+                "title": "High Maintenance Activity",
+                "description": f"{maintenance_ratio:.1f}% of fleet in maintenance ({maintenance_trains}/{total_trains} trains). Monitor service availability and consider maintenance scheduling optimization."
+            })
+        else:
+            recommendations.append({
+                "type": "success",
+                "title": "Optimal Maintenance Balance",
+                "description": f"Maintenance ratio of {maintenance_ratio:.1f}% is within optimal range. Current maintenance strategy is effective."
+            })
+    
+    elif scenario_type == "timetable":
+        operational_trains = results.get("fleet", {}).get("operational_trains", 0) if results else 0
+        standby_trains = results.get("fleet", {}).get("standby_trains", 0) if results else 0
+        
+        if standby_trains < 2:
+            recommendations.append({
+                "type": "warning",
+                "title": "Low Standby Capacity",
+                "description": f"Only {standby_trains} standby trains available. Consider maintaining minimum standby capacity for operational flexibility."
+            })
+        else:
+            recommendations.append({
+                "type": "success",
+                "title": "Good Operational Flexibility",
+                "description": f"With {operational_trains} operational and {standby_trains} standby trains, system has good operational flexibility."
             })
     
     # Add general recommendations
