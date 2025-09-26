@@ -3473,15 +3473,17 @@ canvas {
 }
 
 .dark-theme .btn {
-  background: rgba(26, 29, 41, 0.8);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
+  background: linear-gradient(135deg, #00bfa5 0%, #26d0ce 100%);
+  border: 1px solid #00bfa5;
+  color: white;
+  box-shadow: 0 4px 15px rgba(0, 191, 165, 0.3);
 }
 
 .dark-theme .btn:hover {
-  background: rgba(26, 29, 41, 1);
-  border-color: rgba(255, 255, 255, 0.2);
-  transform: translateY(-1px);
+  background: linear-gradient(135deg, #26d0ce 0%, #00bfa5 100%);
+  border-color: #26d0ce;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 191, 165, 0.4);
 }
 
 .dark-theme .btn.btn-primary {
@@ -11659,6 +11661,11 @@ body {
   color: #00bfa5;
 }
 
+.popup-content p {
+  color: #333;
+  margin: 5px 0;
+}
+
 .popup-btn {
   background: #00bfa5;
   color: white;
@@ -11674,6 +11681,49 @@ body {
 .popup-btn:hover {
   background: #26d0ce;
   transform: translateY(-2px);
+}
+
+/* Leaflet Popup Dark Mode Styles */
+.leaflet-popup-content-wrapper {
+  background: #ffffff;
+  color: #333;
+  border-radius: 8px;
+  box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+}
+
+.leaflet-popup-content {
+  margin: 8px 12px;
+  line-height: 1.4;
+  font-size: 13px;
+  color: #333;
+}
+
+.leaflet-popup-tip {
+  background: #ffffff;
+}
+
+/* Dark theme popup styles */
+.dark-theme .leaflet-popup-content-wrapper {
+  background: #2a2a2a;
+  color: #ffffff;
+  border: 1px solid #444;
+}
+
+.dark-theme .leaflet-popup-content {
+  color: #ffffff;
+}
+
+.dark-theme .leaflet-popup-content h3 {
+  color: #00bfa5;
+}
+
+.dark-theme .leaflet-popup-content p {
+  color: #e0e0e0;
+}
+
+.dark-theme .leaflet-popup-tip {
+  background: #2a2a2a;
+  border: 1px solid #444;
 }
 
 /* SVG Metro Line Styles */
