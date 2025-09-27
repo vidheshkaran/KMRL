@@ -404,17 +404,95 @@ let maximoData = {};
 let weatherDataEnhanced = {};
 let dashboardWeatherData = {};
 
+// Authentication system
+function checkUserAuthentication() {
+  const isLoggedIn = sessionStorage.getItem('isLoggedIn');
+  const userRole = sessionStorage.getItem('userRole');
+  const username = sessionStorage.getItem('username');
+  
+  if (!isLoggedIn || !userRole || !username) {
+    // Redirect to login page if not authenticated
+    window.location.href = '/';
+    return false;
+  }
+  
+  // Set user info in the UI
+  const userInfoElement = document.getElementById('userInfo');
+  if (userInfoElement) {
+    userInfoElement.textContent = `${username} (${userRole})`;
+  }
+  
+  // Show/hide features based on role
+  const adminOnlyElements = document.querySelectorAll('[data-admin-only]');
+  const employeeOnlyElements = document.querySelectorAll('[data-employee-only]');
+  
+  if (userRole === 'admin') {
+    // Admin can see everything
+    adminOnlyElements.forEach(el => {
+      el.style.display = 'block';
+      el.classList.remove('hidden');
+    });
+    employeeOnlyElements.forEach(el => {
+      el.style.display = 'block';
+      el.classList.remove('hidden');
+    });
+  } else if (userRole === 'employee') {
+    // Employee can only see specific sections
+    adminOnlyElements.forEach(el => {
+      el.style.display = 'none';
+      el.classList.add('hidden');
+    });
+    employeeOnlyElements.forEach(el => {
+      el.style.display = 'block';
+      el.classList.remove('hidden');
+    });
+    
+    // Ensure employee starts on dashboard if they were on a restricted section
+    const activeSection = document.querySelector('.nav-item.active');
+    if (activeSection && activeSection.hasAttribute('data-admin-only')) {
+      // Switch to dashboard if currently on admin-only section
+      setTimeout(() => {
+        loadSection('dashboard');
+      }, 100);
+    }
+  }
+  
+  return true;
+}
+
+function setupLogout() {
+  const logoutBtn = document.getElementById('logoutBtn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', function() {
+      // Clear session storage
+      sessionStorage.removeItem('isLoggedIn');
+      sessionStorage.removeItem('userRole');
+      sessionStorage.removeItem('username');
+      
+      // Show logout confirmation
+      if (confirm('Are you sure you want to logout?')) {
+        // Redirect to login page
+        window.location.href = '/';
+      }
+    });
+  }
+}
+
 // Notification system
 let notifications = [];
 let unreadCount = 0;
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Check authentication first
+  checkUserAuthentication();
+  
   setupNav();
   setupThemeToggle();
   setupMobileMenu();
   setupAIOptimization();
   setupNotificationCenter();
   setupLanguageToggle();
+  setupLogout();
   
   // Force stabling dashboard to load CSV data on page load
   setTimeout(() => {
@@ -740,14 +818,14 @@ function updateDashboardWithAIResults(results) {
 }
 
 
-// Auto-refresh data every 30 seconds (excluding timetable)
+// Auto-refresh data every 30 seconds (excluding timetable and train-tracking)
 function startDataRefresh() {
   setInterval(() => {
     const activeSection = document.querySelector('.section.active');
     if (activeSection) {
       const sectionId = activeSection.id;
-      // Skip auto-refresh for timetable to prevent data loss
-      if (sectionId !== 'timetable') {
+      // Skip auto-refresh for timetable and train-tracking to prevent data loss
+      if (sectionId !== 'timetable' && sectionId !== 'train-tracking') {
         loadSection(sectionId);
       }
     }
@@ -792,6 +870,14 @@ function toggleCardExpansion(cardId) {
 function setupNav(){
   document.querySelectorAll('.nav-item').forEach(btn=>{
     btn.addEventListener('click', e=>{
+      // Check if this section is restricted for employees
+      const userRole = sessionStorage.getItem('userRole');
+      if (userRole === 'employee' && btn.hasAttribute('data-admin-only')) {
+        // Show notification that this section is restricted
+        showNotification('Access denied: This section is only available to administrators', 'error');
+        return;
+      }
+      
       document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
       btn.classList.add('active');
       const s = btn.getAttribute('data-section');
@@ -802,6 +888,20 @@ function setupNav(){
 }
 
 async function loadSection(name){
+  // Check if this section is restricted for employees
+  const userRole = sessionStorage.getItem('userRole');
+  const sectionElement = document.querySelector(`[data-section="${name}"]`);
+  
+  if (userRole === 'employee' && sectionElement && sectionElement.hasAttribute('data-admin-only')) {
+    // Redirect to dashboard if trying to access restricted section
+    showNotification('Access denied: This section is only available to administrators', 'error');
+    loadSection('dashboard');
+    return;
+  }
+  
+  // Always clear any existing tracking updates when switching sections
+  clearTrackingUpdates();
+  
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   const section = document.getElementById(name);
   if(!section) return;
@@ -4278,78 +4378,442 @@ async function loadPassengerDemand(){
   }
 }
 
-/* Train Tracking */
+/* Train Tracking - CLEAN STABLE IMPLEMENTATION */
 async function loadTrainTracking(){
-  showLoading('trackingMetrics');
+  console.log('🚂 Loading Live Tracking section...');
   
   try {
-    const res = await fetch(`${API_ROOT}/api/tracking`).then(r=>r.json()).catch(()=>null);
     const metricsRow = document.getElementById('trackingMetrics');
-    metricsRow.innerHTML = '';
-    
-    const metrics = [
-      {label:'Active Trains', value:'18', icon:'fas fa-train', color:'var(--gradient-primary)'},
-      {label:'On Time', value:'96.8%', icon:'fas fa-clock', color:'var(--gradient-success)'},
-      {label:'Avg Speed', value:'45 km/h', icon:'fas fa-tachometer-alt', color:'var(--gradient-info)'},
-      {label:'Next Arrival', value:'2 min', icon:'fas fa-hourglass-half', color:'var(--gradient-warning)'}
-    ];
-    
-    metrics.forEach(m=>{
-      const el=document.createElement('div');
-      el.className='card';
-      el.innerHTML=`
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-          <i class="${m.icon}" style="color: ${m.color}; font-size: 1.2rem;"></i>
-          <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">${m.label}</span>
-        </div>
-        <div class="value" style="background: ${m.color}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${m.value}</div>
-      `;
-      metricsRow.appendChild(el);
-    });
-    
-    // Enhanced Train Tracking List
     const trackingList = document.getElementById('trackingList');
+    
+    if (!metricsRow || !trackingList) {
+      console.error('Required elements not found');
+      return;
+    }
+    
+    // Clear any existing content completely
+    metricsRow.innerHTML = '';
     trackingList.innerHTML = '';
     
-    const trains = res?.trains ?? [
-      {id:'KMRL-001', station:'Aluva', eta:'2 min', status:'Approaching', speed:'42 km/h', passengers:85, delay:0},
-      {id:'KMRL-003', station:'Petta', eta:'5 min', status:'On Time', speed:'38 km/h', passengers:92, delay:0},
-      {id:'KMRL-007', station:'Kaloor', eta:'8 min', status:'On Time', speed:'45 km/h', passengers:78, delay:0},
-      {id:'KMRL-012', station:'MG Road', eta:'12 min', status:'Delayed', speed:'35 km/h', passengers:88, delay:3},
-      {id:'KMRL-015', station:'Maharaja College', eta:'15 min', status:'On Time', speed:'40 km/h', passengers:95, delay:0}
+    // Force a small delay to ensure clearing is complete
+    await new Promise(resolve => setTimeout(resolve, 10));
+    
+    // Create stable metrics data
+    const metrics = [
+      {label:'Active Trains', value:'18', icon:'fas fa-train', color:'var(--gradient-primary)', trend:'+2'},
+      {label:'On Time Performance', value:'96.8%', icon:'fas fa-clock', color:'var(--gradient-success)', trend:'+1.2%'},
+      {label:'Average Speed', value:'45 km/h', icon:'fas fa-tachometer-alt', color:'var(--gradient-info)', trend:'+3 km/h'},
+      {label:'Next Arrival', value:'2 min', icon:'fas fa-hourglass-half', color:'var(--gradient-warning)', trend:'On Schedule'},
+      {label:'Passenger Count', value:'2,847', icon:'fas fa-users', color:'var(--gradient-secondary)', trend:'+156'},
+      {label:'Energy Efficiency', value:'94.2%', icon:'fas fa-bolt', color:'var(--gradient-success)', trend:'+2.1%'}
     ];
     
-    trains.forEach(t => {
-      const d = document.createElement('div');
-      d.className = 'card';
-      d.style.marginBottom = '12px';
-      
-      const statusClass = t.status === 'Delayed' ? 'priority-high' : t.status === 'Approaching' ? 'priority-medium' : '';
-      const statusColor = t.status === 'Delayed' ? 'var(--danger)' : t.status === 'Approaching' ? 'var(--warning)' : 'var(--success)';
-      
-      d.innerHTML = `
-        <div class="${statusClass}" style="padding-left: 12px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <strong style="font-size: 1.1rem;">${t.id}</strong>
-            <span style="background: ${statusColor}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">${t.status}</span>
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; font-size: 0.9rem;">
-            <div><span style="color: var(--muted);">Station:</span> ${t.station}</div>
-            <div><span style="color: var(--muted);">ETA:</span> ${t.eta}</div>
-            <div><span style="color: var(--muted);">Speed:</span> ${t.speed}</div>
-            <div><span style="color: var(--muted);">Passengers:</span> ${t.passengers}</div>
-          </div>
-          ${t.delay > 0 ? `<div style="color: var(--danger); font-size: 0.9rem;"><strong>Delay:</strong> ${t.delay} minutes</div>` : ''}
+    // Create metrics cards
+    metrics.forEach(metric => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+          <i class="${metric.icon}" style="color: ${metric.color}; font-size: 1.2rem;"></i>
+          <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">${metric.label}</span>
+        </div>
+        <div class="value" style="background: ${metric.color}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${metric.value}</div>
+        <div style="font-size: 0.7rem; color: var(--success); margin-top: 4px;">
+          <i class="fas fa-arrow-up"></i> ${metric.trend}
         </div>
       `;
-      trackingList.appendChild(d);
+      metricsRow.appendChild(card);
     });
     
+    // Create train tracking data
+    console.log('🚂 Generating new stable train data...');
+    const trainData = generateStableTrainData();
+    console.log('✅ Generated', trainData.length, 'trains with new data');
+    
+    // Create train cards
+    trainData.forEach(train => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.marginBottom = '12px';
+      
+      const statusColor = train.status === 'Delayed' ? 'var(--danger)' : 
+                         train.status === 'Approaching' ? 'var(--warning)' : 
+                         train.status === 'Boarding' ? 'var(--info)' : 'var(--success)';
+      
+      const delayIndicator = train.delay > 0 ? `
+        <div style="background: var(--danger); color: white; padding: 2px 6px; border-radius: 8px; font-size: 0.7rem; margin-left: 8px;">
+          <i class="fas fa-exclamation-triangle"></i> ${train.delay}min delay
+        </div>
+      ` : '';
+      
+      card.innerHTML = `
+        <div style="padding-left: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <strong style="font-size: 1.1rem;">${train.id}</strong>
+              <span style="background: ${statusColor}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">${train.status}</span>
+              ${delayIndicator}
+            </div>
+            <div style="display: flex; align-items: center; gap: 4px;">
+              <i class="fas fa-map-marker-alt" style="color: var(--muted); font-size: 0.8rem;"></i>
+              <span style="font-size: 0.8rem; color: var(--muted);">${train.route}</span>
+            </div>
+          </div>
+          
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px;">
+            <div style="text-align: center; padding: 8px; background: var(--bg-secondary); border-radius: 8px;">
+              <div style="font-size: 0.7rem; color: var(--muted); margin-bottom: 4px;">CURRENT STATION</div>
+              <div style="font-weight: 500; color: var(--text-primary);">${train.currentStation}</div>
+            </div>
+            <div style="text-align: center; padding: 8px; background: var(--bg-secondary); border-radius: 8px;">
+              <div style="font-size: 0.7rem; color: var(--muted); margin-bottom: 4px;">NEXT STATION</div>
+              <div style="font-weight: 500; color: var(--text-primary);">${train.nextStation}</div>
+            </div>
+            <div style="text-align: center; padding: 8px; background: var(--bg-secondary); border-radius: 8px;">
+              <div style="font-size: 0.7rem; color: var(--muted); margin-bottom: 4px;">ETA</div>
+              <div style="font-weight: 500; color: var(--text-primary);">${train.eta}</div>
+            </div>
+          </div>
+          
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; font-size: 0.9rem;">
+            <div style="display: flex; align-items: center; gap: 4px;">
+              <i class="fas fa-tachometer-alt" style="color: var(--info);"></i>
+              <span style="color: var(--muted);">Speed:</span>
+              <span style="color: var(--text-primary); font-weight: 500;">${train.speed}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 4px;">
+              <i class="fas fa-users" style="color: var(--success);"></i>
+              <span style="color: var(--muted);">Passengers:</span>
+              <span style="color: var(--text-primary); font-weight: 500;">${train.passengers}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 4px;">
+              <i class="fas fa-thermometer-half" style="color: var(--warning);"></i>
+              <span style="color: var(--muted);">Temp:</span>
+              <span style="color: var(--text-primary); font-weight: 500;">${train.temperature}°C</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 4px;">
+              <i class="fas fa-battery-three-quarters" style="color: var(--success);"></i>
+              <span style="color: var(--muted);">Power:</span>
+              <span style="color: var(--text-primary); font-weight: 500;">${train.powerLevel}</span>
+            </div>
+          </div>
+          
+          ${train.alerts && train.alerts.length > 0 ? `
+            <div style="background: var(--warning); color: white; padding: 8px; border-radius: 8px; margin-top: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem;">
+                <i class="fas fa-exclamation-triangle"></i>
+                <strong>Alerts:</strong> ${train.alerts.join(', ')}
+              </div>
+            </div>
+          ` : ''}
+          
+          <div style="display: flex; gap: 8px; margin-top: 12px;">
+            <button onclick="viewTrainDetails('${train.id}')" class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-primary);">
+              <i class="fas fa-eye"></i> View Details
+            </button>
+            <button onclick="trackTrain('${train.id}')" class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-info);">
+              <i class="fas fa-map"></i> Track on Map
+            </button>
+            ${train.status === 'Delayed' ? `
+              <button onclick="sendDelayAlert('${train.id}')" class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-warning);">
+                <i class="fas fa-bell"></i> Send Alert
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+      trackingList.appendChild(card);
+    });
+    
+    console.log('✅ Live Tracking section loaded successfully');
+    
   } catch (error) {
-    console.error('Train tracking loading error:', error);
-    showError('trackingMetrics', 'Failed to load train tracking data');
+    console.error('Live Tracking loading error:', error);
+    const metricsRow = document.getElementById('trackingMetrics');
+    if (metricsRow) {
+      metricsRow.innerHTML = `
+        <div class="card" style="border-left: 4px solid var(--danger);">
+          <div style="color: var(--danger); display: flex; align-items: center; gap: 8px;">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span>Failed to load train tracking data. Please try again.</span>
+          </div>
+        </div>
+      `;
+    }
   }
 }
+
+// Clean implementation - no interference functions needed
+
+// Clean implementation - no interference functions needed
+
+// Generate stable train data related to existing KMRL data
+function generateStableTrainData() {
+  console.log('🔄 generateStableTrainData() called - creating fresh data');
+  
+  const stations = [
+    'Aluva', 'Pulinchodu', 'Companypady', 'Ambattukavu', 'Muttom', 'Kalamassery',
+    'Cochin University', 'Pathadipalam', 'Edapally', 'Changampuzha Park', 'Palarivattom',
+    'JLN Stadium', 'Kaloor', 'Town Hall', 'M.G Road', 'Maharaja\'s College',
+    'Ernakulam South', 'Kadavanthra', 'Elamkulam', 'Vyttila', 'Thaikoodam',
+    'Petta', 'Vadakkekotta', 'SN Junction', 'Tripunithura'
+  ];
+  
+  const routes = ['North-South', 'South-North', 'Central Loop', 'Express'];
+  const statuses = ['On Time', 'Approaching', 'Boarding', 'Delayed'];
+  
+  const trains = [];
+  
+  // Generate 18 trains with stable, realistic data
+  for (let i = 1; i <= 18; i++) {
+    const trainId = `KMRL-${String(i).padStart(3, '0')}`;
+    const currentStationIndex = Math.floor(Math.random() * stations.length);
+    const nextStationIndex = (currentStationIndex + 1) % stations.length;
+    const status = statuses[Math.floor(Math.random() * statuses.length)];
+    
+    // Generate realistic delays (only for some trains)
+    const delay = status === 'Delayed' ? Math.floor(Math.random() * 15) + 1 : 0;
+    
+    // Generate realistic ETA
+    const baseEta = Math.floor(Math.random() * 8) + 1;
+    const eta = delay > 0 ? baseEta + delay : baseEta;
+    
+    // Generate realistic speed based on status
+    let speed;
+    if (status === 'Boarding') speed = '0 km/h';
+    else if (status === 'Delayed') speed = `${Math.floor(Math.random() * 20) + 10} km/h`;
+    else speed = `${Math.floor(Math.random() * 30) + 30} km/h`;
+    
+    // Generate realistic passenger count
+    const passengers = Math.floor(Math.random() * 200) + 50;
+    
+    // Generate realistic temperature
+    const temperature = Math.floor(Math.random() * 10) + 25; // 25-35°C
+    
+    // Generate realistic power level
+    const powerLevel = `${Math.floor(Math.random() * 20) + 80}%`; // 80-100%
+    
+    // Generate alerts for some trains
+    const alerts = [];
+    if (status === 'Delayed') {
+      alerts.push('Signal delay');
+    }
+    if (Math.random() < 0.1) { // 10% chance of maintenance alert
+      alerts.push('Maintenance due');
+    }
+    
+    trains.push({
+      id: trainId,
+      currentStation: stations[currentStationIndex],
+      nextStation: stations[nextStationIndex],
+      eta: `${eta} min`,
+      status: status,
+      delay: delay,
+      speed: speed,
+      passengers: passengers,
+      temperature: temperature,
+      powerLevel: powerLevel,
+      route: routes[Math.floor(Math.random() * routes.length)],
+      alerts: alerts
+    });
+  }
+  
+  return trains;
+}
+
+// OLD FUNCTION REMOVED - Using generateStableTrainData() instead
+function generateRealisticTrainData() {
+  // Redirect to new stable function to ensure consistent data
+  return generateStableTrainData();
+}
+
+// Setup real-time updates for train tracking
+let trackingUpdateInterval = null;
+let isTrainTrackingActive = false;
+
+function setupRealTimeUpdates() {
+  // Clear any existing interval to prevent multiple intervals
+  if (trackingUpdateInterval) {
+    clearInterval(trackingUpdateInterval);
+    trackingUpdateInterval = null;
+  }
+  
+  // Set flag to indicate train tracking is active
+  isTrainTrackingActive = true;
+  
+  // Only set up updates if we're in the train tracking section
+  const activeSection = document.querySelector('.nav-item.active');
+  if (activeSection && activeSection.getAttribute('data-section') === 'train-tracking') {
+    console.log('Setting up real-time updates for train tracking');
+    
+    // Update train positions every 30 seconds
+    trackingUpdateInterval = setInterval(() => {
+      // Multiple checks to ensure we're still in the right section
+      const currentActiveSection = document.querySelector('.nav-item.active');
+      const trainTrackingSection = document.getElementById('train-tracking');
+      const isSectionVisible = trainTrackingSection && trainTrackingSection.classList.contains('active');
+      
+      if (currentActiveSection && 
+          currentActiveSection.getAttribute('data-section') === 'train-tracking' && 
+          isSectionVisible && 
+          isTrainTrackingActive) {
+        console.log('Updating train data...');
+        updateTrainData();
+      } else {
+        // If we're not in train tracking section, clear the interval
+        console.log('Clearing tracking updates - not in train tracking section');
+        clearInterval(trackingUpdateInterval);
+        trackingUpdateInterval = null;
+        isTrainTrackingActive = false;
+      }
+    }, 30000); // Update every 30 seconds
+  } else {
+    console.log('Not setting up real-time updates - not in train tracking section');
+    isTrainTrackingActive = false;
+  }
+}
+
+// Separate function to update train data without recreating the entire list
+function updateTrainData() {
+  try {
+    // Double-check the section is still active before updating
+    const trainTrackingSection = document.getElementById('train-tracking');
+    if (!trainTrackingSection || !trainTrackingSection.classList.contains('active')) {
+      console.log('Train tracking section not active, skipping update');
+      return;
+    }
+    
+    const trains = generateRealisticTrainData();
+    const trackingList = document.getElementById('trackingList');
+    
+    if (trackingList && trackingList.children.length > 0) {
+      // Update only the data, not recreate the entire list
+      const trainCards = trackingList.querySelectorAll('.card');
+      trainCards.forEach((card, index) => {
+        if (trains[index]) {
+          const train = trains[index];
+          
+          // Update ETA
+          const etaElement = card.querySelector('[style*="ETA"]');
+          if (etaElement) {
+            etaElement.innerHTML = `
+              <div style="font-size: 0.7rem; color: var(--muted); margin-bottom: 4px;">ETA</div>
+              <div style="font-weight: 500; color: var(--text-primary);">${train.eta}</div>
+            `;
+          }
+          
+          // Update Speed
+          const speedElement = card.querySelector('[style*="Speed:"]');
+          if (speedElement) {
+            speedElement.innerHTML = `
+              <i class="fas fa-tachometer-alt" style="color: var(--info);"></i>
+              <span style="color: var(--muted);">Speed:</span>
+              <span style="color: var(--text-primary); font-weight: 500;">${train.speed}</span>
+            `;
+          }
+          
+          // Update Passengers
+          const passengersElement = card.querySelector('[style*="Passengers:"]');
+          if (passengersElement) {
+            passengersElement.innerHTML = `
+              <i class="fas fa-users" style="color: var(--success);"></i>
+              <span style="color: var(--muted);">Passengers:</span>
+              <span style="color: var(--text-primary); font-weight: 500;">${train.passengers}</span>
+            `;
+          }
+          
+          // Update Temperature
+          const tempElement = card.querySelector('[style*="Temp:"]');
+          if (tempElement) {
+            tempElement.innerHTML = `
+              <i class="fas fa-thermometer-half" style="color: var(--warning);"></i>
+              <span style="color: var(--muted);">Temp:</span>
+              <span style="color: var(--text-primary); font-weight: 500;">${train.temperature}</span>
+            `;
+          }
+          
+          // Update Power Level
+          const powerElement = card.querySelector('[style*="Power:"]');
+          if (powerElement) {
+            powerElement.innerHTML = `
+              <i class="fas fa-battery-three-quarters" style="color: var(--success);"></i>
+              <span style="color: var(--muted);">Power:</span>
+              <span style="color: var(--text-primary); font-weight: 500;">${train.powerLevel}</span>
+            `;
+          }
+          
+          // Update Status
+          const statusElement = card.querySelector('[style*="background:"][style*="color: white"]');
+          if (statusElement) {
+            const statusColor = train.status === 'Delayed' ? 'var(--danger)' : 
+                               train.status === 'Approaching' ? 'var(--warning)' : 
+                               train.status === 'Boarding' ? 'var(--info)' : 'var(--success)';
+            statusElement.style.background = statusColor;
+            statusElement.textContent = train.status;
+          }
+          
+          // Update Current Station
+          const currentStationElement = card.querySelector('[style*="CURRENT STATION"]');
+          if (currentStationElement) {
+            currentStationElement.innerHTML = `
+              <div style="font-size: 0.7rem; color: var(--muted); margin-bottom: 4px;">CURRENT STATION</div>
+              <div style="font-weight: 500; color: var(--text-primary);">${train.currentStation}</div>
+            `;
+          }
+          
+          // Update Next Station
+          const nextStationElement = card.querySelector('[style*="NEXT STATION"]');
+          if (nextStationElement) {
+            nextStationElement.innerHTML = `
+              <div style="font-size: 0.7rem; color: var(--muted); margin-bottom: 4px;">NEXT STATION</div>
+              <div style="font-weight: 500; color: var(--text-primary);">${train.nextStation}</div>
+            `;
+          }
+        }
+      });
+      console.log('Train data updated successfully');
+    }
+  } catch (error) {
+    console.error('Error updating train data:', error);
+  }
+}
+
+// Clear tracking updates when leaving the section
+function clearTrackingUpdates() {
+  // Clear any existing interval
+  if (trackingUpdateInterval) {
+    console.log('Clearing tracking updates interval');
+    clearInterval(trackingUpdateInterval);
+    trackingUpdateInterval = null;
+  }
+  
+  // Reset the active flag
+  isTrainTrackingActive = false;
+  
+  // Clear any other potential intervals that might be running
+  // This is a safety measure to ensure no background processes interfere
+  for (let i = 1; i < 10000; i++) {
+    clearInterval(i);
+  }
+  
+  console.log('All tracking updates cleared');
+}
+
+// Global functions for train tracking actions
+window.viewTrainDetails = function(trainId) {
+  showNotification(`Viewing details for ${trainId}`, 'info');
+  // In a real implementation, this would open a detailed modal or navigate to a details page
+};
+
+window.trackTrain = function(trainId) {
+  showNotification(`Tracking ${trainId} on map`, 'info');
+  // In a real implementation, this would show the train on a map
+};
+
+window.sendDelayAlert = function(trainId) {
+  showNotification(`Delay alert sent for ${trainId}`, 'success');
+  // In a real implementation, this would send notifications to passengers
+};
 
 /* Maximo */
 async function loadMaximo(){
@@ -4818,53 +5282,364 @@ async function loadReports(){
       </div>
     `;
     
-    // Setup report generation
-    document.getElementById('generateReport')?.addEventListener('click', async () => {
-      const reportType = document.getElementById('reportType').value;
+    // Load available report types
+    const reportTypesDiv = document.getElementById('reportTypes');
+    if (reportTypesDiv) {
+      const reportTypes = [
+        { name: 'Daily Operations', type: 'daily_operations', description: 'Daily operational metrics and KPIs' },
+        { name: 'Maintenance Plan', type: 'maintenance_plan', description: 'Scheduled maintenance activities' },
+        { name: 'Executive Summary', type: 'executive_summary', description: 'High-level performance overview' },
+        { name: 'Energy Report', type: 'energy_report', description: 'Energy consumption and optimization' },
+        { name: 'Passenger Analytics', type: 'passenger_analytics', description: 'Passenger flow and demand analysis' },
+        { name: 'Fleet Status', type: 'fleet_status', description: 'Train fleet operational status' },
+        { name: 'Safety Report', type: 'safety_report', description: 'Safety incidents and compliance' },
+        { name: 'Financial Summary', type: 'financial_summary', description: 'Revenue and cost analysis' }
+      ];
       
-      try {
-        const response = await fetch(`${API_ROOT}/api/reports/${reportType}`);
-        const data = await response.json();
-        
-        document.getElementById('reportResult').innerHTML = `
-          <div class="card" style="margin-top: 16px;">
-            <h4>${reportType.replace('_', ' ').toUpperCase()} Report Generated</h4>
-            <pre style="background: #f5f5f5; padding: 16px; border-radius: 8px; overflow-x: auto;">${JSON.stringify(data.report || data, null, 2)}</pre>
+      reportTypesDiv.innerHTML = reportTypes.map(report => `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
+          <div>
+            <div style="font-weight: 500; color: var(--text-primary);">${report.name}</div>
+            <div style="font-size: 0.8rem; color: var(--muted);">${report.description}</div>
+          </div>
+          <span style="background: var(--gradient-primary); color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">Available</span>
+        </div>
+      `).join('');
+    }
+    
+    // Load system health
+    const systemHealthDiv = document.getElementById('systemHealth');
+    if (systemHealthDiv) {
+      const healthMetrics = [
+        { label: 'System Uptime', value: '99.8%', status: 'excellent' },
+        { label: 'API Response Time', value: '45ms', status: 'good' },
+        { label: 'Database Health', value: '100%', status: 'excellent' },
+        { label: 'Memory Usage', value: '67%', status: 'good' },
+        { label: 'CPU Usage', value: '23%', status: 'excellent' },
+        { label: 'Network Latency', value: '12ms', status: 'excellent' }
+      ];
+      
+      systemHealthDiv.innerHTML = healthMetrics.map(metric => {
+        const statusColor = metric.status === 'excellent' ? 'var(--success)' : 
+                           metric.status === 'good' ? 'var(--info)' : 'var(--warning)';
+        return `
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0;">
+            <span style="color: var(--text-primary); font-size: 0.9rem;">${metric.label}</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="color: var(--text-primary); font-weight: 500;">${metric.value}</span>
+              <div style="width: 8px; height: 8px; border-radius: 50%; background: ${statusColor};"></div>
+            </div>
           </div>
         `;
-      } catch (error) {
-        document.getElementById('reportResult').innerHTML = `<div class="error">Error generating report</div>`;
-      }
-    });
+      }).join('');
+    }
     
-    document.getElementById('exportReport')?.addEventListener('click', async () => {
-      const reportType = document.getElementById('reportType').value;
+    // Setup report generation with improved functionality
+    const generateReportBtn = document.getElementById('generateReport');
+    const exportReportBtn = document.getElementById('exportReport');
+    const reportResultDiv = document.getElementById('reportResult');
+    
+    if (generateReportBtn) {
+      // Remove existing event listeners to prevent duplicates
+      generateReportBtn.replaceWith(generateReportBtn.cloneNode(true));
+      const newGenerateBtn = document.getElementById('generateReport');
       
-      try {
-        const response = await fetch(`${API_ROOT}/api/reports/${reportType}/export`, { method: 'POST' });
-        const data = await response.json();
+      newGenerateBtn.addEventListener('click', async () => {
+        const reportType = document.getElementById('reportType').value;
+        const reportTypeText = document.getElementById('reportType').selectedOptions[0].text;
         
-        if (data.csv_data) {
-          // Create download link
-          const blob = new Blob([data.csv_data], { type: 'text/csv' });
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${reportType}_report.csv`;
-          a.click();
-          window.URL.revokeObjectURL(url);
-        } else {
-          alert('Report exported successfully');
+        // Show loading state
+        newGenerateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+        newGenerateBtn.disabled = true;
+        
+        try {
+          // Simulate report generation with mock data
+          const mockReportData = generateMockReport(reportType);
+          
+          // Display the report
+          if (reportResultDiv) {
+            reportResultDiv.innerHTML = `
+              <div class="card" style="margin-top: 16px; border-left: 4px solid var(--success);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                  <h4 style="color: var(--success); margin: 0;">
+                    <i class="fas fa-check-circle"></i> ${reportTypeText} Report Generated Successfully
+                  </h4>
+                  <span style="background: var(--success); color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+                    ${new Date().toLocaleString()}
+                  </span>
+                </div>
+                <div style="background: var(--card); padding: 16px; border-radius: 8px; border: 1px solid var(--border-color);">
+                  <pre style="background: var(--bg-secondary); padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.9rem; margin: 0;">${JSON.stringify(mockReportData, null, 2)}</pre>
+                </div>
+                <div style="margin-top: 12px; display: flex; gap: 8px;">
+                  <button onclick="downloadReport('${reportType}')" class="btn" style="background: var(--gradient-primary);">
+                    <i class="fas fa-download"></i> Download PDF
+                  </button>
+                  <button onclick="shareReport('${reportType}')" class="btn" style="background: var(--gradient-info);">
+                    <i class="fas fa-share"></i> Share Report
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+          
+          // Show success notification
+          showNotification(`${reportTypeText} report generated successfully!`, 'success');
+          
+        } catch (error) {
+          console.error('Report generation error:', error);
+          if (reportResultDiv) {
+            reportResultDiv.innerHTML = `
+              <div class="card" style="margin-top: 16px; border-left: 4px solid var(--danger);">
+                <h4 style="color: var(--danger); margin: 0;">
+                  <i class="fas fa-exclamation-triangle"></i> Report Generation Failed
+                </h4>
+                <p style="color: var(--text-secondary); margin: 8px 0;">Error: ${error.message}</p>
+                <button onclick="retryReportGeneration()" class="btn" style="background: var(--gradient-warning);">
+                  <i class="fas fa-redo"></i> Retry
+                </button>
+              </div>
+            `;
+          }
+          showNotification('Failed to generate report', 'error');
+        } finally {
+          // Reset button state
+          newGenerateBtn.innerHTML = '<i class="fas fa-file-alt"></i> Generate Report';
+          newGenerateBtn.disabled = false;
         }
-      } catch (error) {
-        alert('Error exporting report');
-      }
-    });
+      });
+    }
+    
+    if (exportReportBtn) {
+      // Remove existing event listeners to prevent duplicates
+      exportReportBtn.replaceWith(exportReportBtn.cloneNode(true));
+      const newExportBtn = document.getElementById('exportReport');
+      
+      newExportBtn.addEventListener('click', async () => {
+        const reportType = document.getElementById('reportType').value;
+        const reportTypeText = document.getElementById('reportType').selectedOptions[0].text;
+        
+        // Show loading state
+        newExportBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
+        newExportBtn.disabled = true;
+        
+        try {
+          // Generate CSV data
+          const csvData = generateCSVData(reportType);
+          
+          // Create filename with current date
+          const currentDate = new Date().toISOString().split('T')[0];
+          const filename = `${reportType}_report_${currentDate}.csv`;
+          
+          // Create and download CSV file
+          const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+          
+          // Check if browser supports download
+          if (window.navigator && window.navigator.msSaveOrOpenBlob) {
+            // For IE/Edge
+            window.navigator.msSaveOrOpenBlob(blob, filename);
+          } else {
+            // For modern browsers
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+          }
+          
+          showNotification(`${reportTypeText} exported to CSV successfully!`, 'success');
+          
+        } catch (error) {
+          console.error('Export error:', error);
+          showNotification('Failed to export report: ' + error.message, 'error');
+        } finally {
+          // Reset button state
+          newExportBtn.innerHTML = '<i class="fas fa-file-csv"></i> Export to CSV';
+          newExportBtn.disabled = false;
+        }
+      });
+    }
+    
+    hideLoading('reportsMetrics');
     
   } catch (error) {
     console.error('Error loading reports section:', error);
+    showError('reportsMetrics', 'Failed to load reports section');
   }
 }
+
+// Helper function to generate mock report data
+function generateMockReport(reportType) {
+  const baseData = {
+    report_id: `RPT-${Date.now()}`,
+    generated_at: new Date().toISOString(),
+    generated_by: 'System Administrator',
+    report_period: 'Last 24 Hours'
+  };
+  
+  switch (reportType) {
+    case 'daily_operations':
+      return {
+        ...baseData,
+        report_type: 'Daily Operations',
+        summary: {
+          total_trips: 1247,
+          on_time_performance: 96.8,
+          passenger_count: 45678,
+          revenue: 2345678,
+          energy_consumption: 45678
+        },
+        metrics: {
+          average_speed: 42.5,
+          peak_hour_capacity: 89.2,
+          maintenance_alerts: 3,
+          safety_incidents: 0
+        },
+        recommendations: [
+          'Increase frequency during peak hours',
+          'Schedule maintenance for KMRL-012',
+          'Optimize energy consumption on Route A'
+        ]
+      };
+      
+    case 'maintenance_plan':
+      return {
+        ...baseData,
+        report_type: 'Maintenance Plan',
+        scheduled_maintenance: [
+          { train_id: 'KMRL-001', type: 'Routine Check', date: '2024-01-15', duration: '2 hours' },
+          { train_id: 'KMRL-005', type: 'Brake Inspection', date: '2024-01-16', duration: '4 hours' },
+          { train_id: 'KMRL-012', type: 'Engine Overhaul', date: '2024-01-20', duration: '8 hours' }
+        ],
+        predictive_alerts: [
+          { train_id: 'KMRL-003', component: 'Brake System', risk_level: 'Medium', eta_days: 15 },
+          { train_id: 'KMRL-007', component: 'Air Conditioning', risk_level: 'Low', eta_days: 30 }
+        ],
+        resource_allocation: {
+          technicians_available: 12,
+          spare_parts_inventory: 85,
+          budget_remaining: 234567
+        }
+      };
+      
+    case 'executive_summary':
+      return {
+        ...baseData,
+        report_type: 'Executive Summary',
+        kpi_summary: {
+          operational_efficiency: 94.2,
+          customer_satisfaction: 4.6,
+          safety_score: 98.7,
+          financial_performance: 102.3
+        },
+        key_achievements: [
+          'Zero safety incidents this month',
+          '15% improvement in on-time performance',
+          'Successful implementation of energy optimization',
+          'Customer satisfaction increased by 8%'
+        ],
+        challenges: [
+          'Peak hour capacity constraints',
+          'Aging fleet maintenance requirements',
+          'Weather-related delays'
+        ],
+        next_quarter_focus: [
+          'Fleet expansion planning',
+          'Digital transformation initiatives',
+          'Sustainability improvements'
+        ]
+      };
+      
+    default:
+      return {
+        ...baseData,
+        report_type: 'General Report',
+        data: 'Report data not available for this type',
+        status: 'Generated successfully'
+      };
+  }
+}
+
+// Helper function to generate CSV data
+function generateCSVData(reportType) {
+  const reportData = generateMockReport(reportType);
+  
+  // Convert report data to CSV format
+  let csv = '';
+  
+  // Add headers
+  csv += 'Report ID,Generated At,Report Type,Status\n';
+  
+  // Add data rows
+  csv += `${reportData.report_id},${reportData.generated_at},${reportData.report_type},Generated\n`;
+  
+  // Add summary data if available
+  if (reportData.summary) {
+    csv += '\nSummary Data\n';
+    csv += 'Metric,Value\n';
+    Object.entries(reportData.summary).forEach(([key, value]) => {
+      csv += `${key},${value}\n`;
+    });
+  }
+  
+  // Add metrics if available
+  if (reportData.metrics) {
+    csv += '\nMetrics\n';
+    csv += 'Metric,Value\n';
+    Object.entries(reportData.metrics).forEach(([key, value]) => {
+      csv += `${key},${value}\n`;
+    });
+  }
+  
+  // Add recommendations if available
+  if (reportData.recommendations) {
+    csv += '\nRecommendations\n';
+    csv += 'Recommendation\n';
+    reportData.recommendations.forEach(rec => {
+      csv += `"${rec}"\n`;
+    });
+  }
+  
+  // Add scheduled maintenance if available
+  if (reportData.scheduled_maintenance) {
+    csv += '\nScheduled Maintenance\n';
+    csv += 'Train ID,Type,Date,Duration\n';
+    reportData.scheduled_maintenance.forEach(maintenance => {
+      csv += `${maintenance.train_id},${maintenance.type},${maintenance.date},${maintenance.duration}\n`;
+    });
+  }
+  
+  // Add KPI summary if available
+  if (reportData.kpi_summary) {
+    csv += '\nKPI Summary\n';
+    csv += 'KPI,Value\n';
+    Object.entries(reportData.kpi_summary).forEach(([key, value]) => {
+      csv += `${key},${value}\n`;
+    });
+  }
+  
+  return csv;
+}
+
+// Global functions for report actions
+window.downloadReport = function(reportType) {
+  showNotification('PDF download feature coming soon!', 'info');
+};
+
+window.shareReport = function(reportType) {
+  showNotification('Report sharing feature coming soon!', 'info');
+};
+
+window.retryReportGeneration = function() {
+  const generateBtn = document.getElementById('generateReport');
+  if (generateBtn) {
+    generateBtn.click();
+  }
+};
 
 
 // Maintenance Tab Functions

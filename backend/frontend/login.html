@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href='https://fonts.googleapis.com/css?family=Roboto:300,400,600' rel='stylesheet' type='text/css'>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.js"></script>
+    <title>KMRL AI Dashboard - Login Portal</title>
+    <style>
+      @charset "UTF-8";
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        width: 100% !important;
+        box-sizing: border-box;
+        font-family: "Roboto", sans-serif;
+      }
+
+      .backRight {
+        position: absolute;
+        right: 0;
+        width: 50%;
+        height: 100%;
+        background: #03A9F4;
+        overflow: hidden;
+      }
+
+      .backLeft {
+        position: absolute;
+        left: 0;
+        width: 50%;
+        height: 100%;
+        background: #673AB7;
+        overflow: hidden;
+      }
+
+      #back {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        z-index: -999;
+      }
+
+      #slideBox {
+        width: 50%;
+        max-height: 100%;
+        height: 100%;
+        overflow: hidden;
+        margin-left: 50%;
+        position: absolute;
+        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.25), 0 10px 10px rgba(0, 0, 0, 0.22);
+      }
+
+      .topLayer {
+        width: 200%;
+        height: 100%;
+        position: relative;
+        left: 0;
+        left: -100%;
+      }
+
+      label {
+        font-size: 0.8em;
+        text-transform: uppercase;
+      }
+
+      input {
+        background-color: transparent;
+        border: 0;
+        outline: 0;
+        font-size: 1em;
+        padding: 8px 1px;
+        margin-top: 0.1em;
+      }
+
+      .left {
+        width: 50%;
+        height: 100%;
+        overflow: scroll;
+        background: #2C3034;
+        left: 0;
+        position: absolute;
+      }
+      .left label {
+        color: #e3e3e3;
+      }
+      .left input {
+        border-bottom: 1px solid #e3e3e3;
+        color: #e3e3e3;
+      }
+      .left input:focus, .left input:active {
+        border-color: #03A9F4;
+        color: #03A9F4;
+      }
+      .left input:-webkit-autofill {
+        -webkit-box-shadow: 0 0 0 30px #2C3034 inset;
+        -webkit-text-fill-color: #e3e3e3;
+      }
+      .left a {
+        color: #03A9F4;
+      }
+
+      .right {
+        width: 50%;
+        height: 100%;
+        overflow: scroll;
+        background: #f9f9f9;
+        right: 0;
+        position: absolute;
+      }
+      .right label {
+        color: #212121;
+      }
+      .right input {
+        border-bottom: 1px solid #212121;
+      }
+      .right input:focus, .right input:active {
+        border-color: #673AB7;
+      }
+      .right input:-webkit-autofill {
+        -webkit-box-shadow: 0 0 0 30px #f9f9f9 inset;
+        -webkit-text-fill-color: #212121;
+      }
+
+      .content {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 100%;
+        width: 80%;
+        margin: 0 auto;
+        position: relative;
+      }
+
+      .content h2 {
+        font-weight: 300;
+        font-size: 2.6em;
+        margin: 0.2em 0 0.1em;
+      }
+
+      .left .content h2 {
+        color: #03A9F4;
+      }
+
+      .right .content h2 {
+        color: #673AB7;
+      }
+
+      .form-element {
+        margin: 1.6em 0;
+      }
+      .form-element.form-submit {
+        margin: 1.6em 0 0;
+      }
+
+      .form-stack {
+        display: flex;
+        flex-direction: column;
+      }
+
+      button {
+        padding: 0.8em 1.2em;
+        margin: 0 10px 0 0;
+        width: auto;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 1em;
+        color: #fff;
+        line-height: 1em;
+        letter-spacing: 0.6px;
+        border-radius: 3px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1), 0 3px 6px rgba(0, 0, 0, 0.1);
+        border: 0;
+        outline: 0;
+        transition: all 0.25s;
+      }
+      button.admin {
+        background: #03A9F4;
+      }
+      button.employee {
+        background: #673AB7;
+      }
+      button.off {
+        background: none;
+        box-shadow: none;
+        margin: 0;
+      }
+      button.off.admin {
+        color: #03A9F4;
+      }
+      button.off.employee {
+        color: #673AB7;
+      }
+
+      button:focus, button:active, button:hover {
+        box-shadow: 0 4px 7px rgba(0, 0, 0, 0.1), 0 3px 6px rgba(0, 0, 0, 0.1);
+      }
+      button:focus.admin, button:active.admin, button:hover.admin {
+        background: #0288D1;
+      }
+      button:focus.employee, button:active.employee, button:hover.employee {
+        background: #512DA8;
+      }
+      button:focus.off, button:active.off, button:hover.off {
+        box-shadow: none;
+      }
+      button:focus.off.admin, button:active.off.admin, button:hover.off.admin {
+        color: #03A9F4;
+        background: #212121;
+      }
+      button:focus.off.employee, button:active.off.employee, button:hover.off.employee {
+        color: #512DA8;
+        background: #e3e3e3;
+      }
+
+      /* Admin Icon Styles */
+      .admin-icon {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 300px;
+        height: 300px;
+        opacity: 0.8;
+        transition: opacity 0.3s ease;
+      }
+
+      .admin-icon.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .admin-icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      /* Employee Icon Styles */
+      .employee-icon {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 350px;
+        height: 350px;
+        opacity: 0.8;
+        transition: opacity 0.3s ease;
+      }
+
+      .employee-icon.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .employee-icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      /* Error Message Styles */
+      .error-message {
+        color: #ff4444;
+        font-size: 0.9em;
+        margin-top: 10px;
+        padding: 8px;
+        background: rgba(255, 68, 68, 0.1);
+        border-radius: 4px;
+        display: none;
+      }
+
+      .left .error-message {
+        background: rgba(255, 68, 68, 0.2);
+      }
+
+      /* Loading Styles */
+      .loading {
+        display: none;
+        color: #03A9F4;
+        font-size: 0.9em;
+        margin-top: 10px;
+      }
+
+      .right .loading {
+        color: #673AB7;
+      }
+
+      @media only screen and (max-width: 768px) {
+        #slideBox {
+          width: 80%;
+          margin-left: 20%;
+        }
+        
+        .admin-icon {
+          width: 250px;
+          height: 250px;
+        }
+        
+        .employee-icon {
+          width: 300px;
+          height: 300px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="back">
+      <div class="backLeft">
+        <div class="employee-icon" id="employeeIcon">
+          <img src="https://cdn2.iconfinder.com/data/icons/transportation-fill-set/144/Train001-1024.png" alt="Employee Icon" />
+        </div>
+      </div>
+      <div class="backRight">
+        <div class="admin-icon" id="adminIcon">
+          <img src="https://cdn0.iconfinder.com/data/icons/people-lifestyle/100/People-13-2-512.png" alt="Admin Icon" />
+        </div>
+      </div>
+    </div>
+    <div id="slideBox">
+      <div class="topLayer">
+        <div style="scrollbar-width: none;" class="left">
+          <div class="content">
+            <h2>Admin Login</h2>
+            <form id="form-admin" method="post" onsubmit="return false;">
+              <div class="form-element form-stack">
+                <label for="admin-username" class="form-label">Username</label>
+                <input id="admin-username" type="text" name="username" required>
+              </div>
+              <div class="form-element form-stack">
+                <label for="admin-password" class="form-label">Password</label>
+                <input id="admin-password" type="password" name="password" required>
+              </div>
+              <div class="error-message" id="admin-error"></div>
+              <div class="loading" id="admin-loading">Logging in...</div>
+              <div class="form-element form-submit">
+                <button id="adminLogin" class="admin" type="submit" name="login">Login as Admin</button>
+                <button id="goLeft" class="admin off">Employee Login</button> 
+              </div>
+            </form>
+          </div>
+        </div>
+        <div style="scrollbar-width: none;" class="right">
+          <div class="content">
+            <h2>Employee Login</h2>
+            <form id="form-employee" method="post" onsubmit="return false;">
+              <div class="form-element form-stack">
+                <label for="employee-username" class="form-label">Username</label>
+                <input id="employee-username" type="text" name="username" required>
+              </div>
+              <div class="form-element form-stack">
+                <label for="employee-password" class="form-label">Password</label>
+                <input id="employee-password" type="password" name="password" required>
+              </div>
+              <div class="error-message" id="employee-error"></div>
+              <div class="loading" id="employee-loading">Logging in...</div>
+              <div class="form-element form-submit">
+                <button id="employeeLogin" class="employee" type="submit" name="login">Login as Employee</button>
+                <button id="goRight" class="employee off">Admin Login</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <script>
+      // Authentication system
+      const AUTH_CONFIG = {
+        admin: {
+          username: 'admin',
+          password: 'admin123',
+          role: 'admin'
+        },
+        employee: {
+          username: 'employee',
+          password: 'emp123',
+          role: 'employee'
+        }
+      };
+
+      // Show error message
+      function showError(type, message) {
+        const errorElement = document.getElementById(`${type}-error`);
+        const loadingElement = document.getElementById(`${type}-loading`);
+        
+        if (errorElement) {
+          errorElement.textContent = message;
+          errorElement.style.display = 'block';
+        }
+        
+        if (loadingElement) {
+          loadingElement.style.display = 'none';
+        }
+      }
+
+      // Show loading
+      function showLoading(type) {
+        const errorElement = document.getElementById(`${type}-error`);
+        const loadingElement = document.getElementById(`${type}-loading`);
+        
+        if (errorElement) {
+          errorElement.style.display = 'none';
+        }
+        
+        if (loadingElement) {
+          loadingElement.style.display = 'block';
+        }
+      }
+
+      // Hide loading
+      function hideLoading(type) {
+        const loadingElement = document.getElementById(`${type}-loading`);
+        if (loadingElement) {
+          loadingElement.style.display = 'none';
+        }
+      }
+
+      // Authenticate user
+      function authenticateUser(type, username, password) {
+        const config = AUTH_CONFIG[type];
+        
+        if (username === config.username && password === config.password) {
+          return {
+            success: true,
+            role: config.role,
+            username: username
+          };
+        } else {
+          return {
+            success: false,
+            message: 'Invalid username or password'
+          };
+        }
+      }
+
+      // Redirect to dashboard
+      function redirectToDashboard(userRole, username) {
+        // Store user session
+        sessionStorage.setItem('userRole', userRole);
+        sessionStorage.setItem('username', username);
+        sessionStorage.setItem('isLoggedIn', 'true');
+        
+        // Redirect to main dashboard
+        window.location.href = '/dashboard';
+      }
+
+      // Handle admin login
+      function handleAdminLogin() {
+        const username = document.getElementById('admin-username').value.trim();
+        const password = document.getElementById('admin-password').value.trim();
+        
+        if (!username || !password) {
+          showError('admin', 'Please enter both username and password');
+          return;
+        }
+        
+        showLoading('admin');
+        
+        // Simulate API call delay
+        setTimeout(() => {
+          const result = authenticateUser('admin', username, password);
+          
+          if (result.success) {
+            hideLoading('admin');
+            redirectToDashboard(result.role, result.username);
+          } else {
+            showError('admin', result.message);
+          }
+        }, 1000);
+      }
+
+      // Handle employee login
+      function handleEmployeeLogin() {
+        const username = document.getElementById('employee-username').value.trim();
+        const password = document.getElementById('employee-password').value.trim();
+        
+        if (!username || !password) {
+          showError('employee', 'Please enter both username and password');
+          return;
+        }
+        
+        showLoading('employee');
+        
+        // Simulate API call delay
+        setTimeout(() => {
+          const result = authenticateUser('employee', username, password);
+          
+          if (result.success) {
+            hideLoading('employee');
+            redirectToDashboard(result.role, result.username);
+          } else {
+            showError('employee', result.message);
+          }
+        }, 1000);
+      }
+
+      /* ====================== *
+      *  Toggle Between        *
+      *  Admin / Employee      *
+      * ====================== */
+      $(document).ready(function(){
+        // Check if user is already logged in
+        if (sessionStorage.getItem('isLoggedIn') === 'true') {
+          window.location.href = '/dashboard';
+          return;
+        }
+
+        // Admin login form submission
+        $('#form-admin').on('submit', function(e) {
+          e.preventDefault();
+          handleAdminLogin();
+        });
+
+        // Employee login form submission
+        $('#form-employee').on('submit', function(e) {
+          e.preventDefault();
+          handleEmployeeLogin();
+        });
+
+        // Admin login button
+        $('#adminLogin').on('click', function(e) {
+          e.preventDefault();
+          handleAdminLogin();
+        });
+
+        // Employee login button
+        $('#employeeLogin').on('click', function(e) {
+          e.preventDefault();
+          handleEmployeeLogin();
+        });
+
+        // Toggle to admin (right side)
+        $('#goRight').on('click', function(){
+          $('#slideBox').animate({
+            'marginLeft' : '0'
+          });
+          $('.topLayer').animate({
+            'marginLeft' : '100%'
+          });
+          // Show admin icon, hide employee icon
+          $('#adminIcon').removeClass('hidden');
+          $('#employeeIcon').addClass('hidden');
+        });
+
+        // Toggle to employee (left side)
+        $('#goLeft').on('click', function(){
+          if (window.innerWidth > 769){
+            $('#slideBox').animate({
+              'marginLeft' : '50%'
+            });
+          }
+          else {
+            $('#slideBox').animate({
+              'marginLeft' : '20%'
+            });
+          }
+          $('.topLayer').animate({
+            'marginLeft': '0'
+          });
+          // Hide admin icon, show employee icon
+          $('#adminIcon').addClass('hidden');
+          $('#employeeIcon').removeClass('hidden');
+        });
+
+        // Enter key support
+        $('#admin-username, #admin-password').on('keypress', function(e) {
+          if (e.which === 13) {
+            handleAdminLogin();
+          }
+        });
+
+        $('#employee-username, #employee-password').on('keypress', function(e) {
+          if (e.which === 13) {
+            handleEmployeeLogin();
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -831,6 +831,71 @@ body {
   text-align: center;
 }
 
+/* User Info Styles */
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border-color);
+}
+
+.user-name {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.logout-btn {
+  color: var(--danger);
+  transition: all 0.3s ease;
+}
+
+.logout-btn:hover {
+  background: var(--danger);
+  color: white;
+  transform: scale(1.05);
+}
+
+.logout-btn i {
+  font-size: 0.9rem;
+}
+
+/* Role-based section visibility */
+.nav-section[data-admin-only] {
+  transition: all 0.3s ease;
+}
+
+.nav-section[data-admin-only].hidden {
+  display: none !important;
+  opacity: 0;
+  transform: translateX(-20px);
+}
+
+.nav-item[data-admin-only] {
+  transition: all 0.3s ease;
+}
+
+.nav-item[data-admin-only].hidden {
+  display: none !important;
+  opacity: 0;
+  transform: translateX(-20px);
+}
+
+/* Smooth transitions for role changes */
+.nav-menu {
+  transition: all 0.3s ease;
+}
+
+.nav-section {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
 .dark-theme .notification-header {
   background: rgba(255, 255, 255, 0.02);
   border-bottom-color: var(--border-color);

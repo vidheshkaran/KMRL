@@ -68,9 +68,14 @@ frontend_path = os.path.join(os.path.dirname(__file__), "..", "frontend")
 # Mount static files
 app.mount("/assets", StaticFiles(directory=os.path.join(frontend_path, "assets")), name="assets")
 
-# Root route to serve the main HTML file
+# Root route to serve the login page by default
 @app.get("/")
 async def read_root():
+    return FileResponse(os.path.join(frontend_path, "login.html"))
+
+# Route to serve the main dashboard (requires authentication)
+@app.get("/dashboard")
+async def read_dashboard():
     return FileResponse(os.path.join(frontend_path, "index.html"))
 
 # Data loading functions

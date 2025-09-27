@@ -17,6 +17,51 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
+  <!-- Authentication Check Script -->
+  <script>
+    // Check authentication before loading dashboard
+    function checkAuthentication() {
+      const isLoggedIn = sessionStorage.getItem('isLoggedIn');
+      const userRole = sessionStorage.getItem('userRole');
+      const username = sessionStorage.getItem('username');
+      
+      if (!isLoggedIn || !userRole || !username) {
+        // Redirect to login page if not authenticated
+        window.location.href = '/';
+        return false;
+      }
+      
+      // Set user info in the UI
+      document.addEventListener('DOMContentLoaded', function() {
+        const userInfoElement = document.getElementById('userInfo');
+        if (userInfoElement) {
+          userInfoElement.textContent = `${username} (${userRole})`;
+        }
+        
+        // Show/hide features based on role
+        const adminOnlyElements = document.querySelectorAll('[data-admin-only]');
+        const employeeOnlyElements = document.querySelectorAll('[data-employee-only]');
+        
+        if (userRole === 'admin') {
+          // Admin can see everything
+          adminOnlyElements.forEach(el => el.style.display = 'block');
+          employeeOnlyElements.forEach(el => el.style.display = 'block');
+        } else if (userRole === 'employee') {
+          // Employee can see employee features and some admin features
+          adminOnlyElements.forEach(el => el.style.display = 'none');
+          employeeOnlyElements.forEach(el => el.style.display = 'block');
+        }
+      });
+      
+      return true;
+    }
+    
+    // Run authentication check immediately
+    if (!checkAuthentication()) {
+      // Stop execution if not authenticated
+      document.body.innerHTML = '<div style="text-align: center; padding: 50px; font-family: Arial, sans-serif;"><h2>Redirecting to login...</h2></div>';
+    }
+  </script>
   <div class="app-container">
     <nav class="sidebar" id="sidebar">
       <div class="logo">
@@ -45,18 +90,18 @@
            <button class="nav-item" data-section="fleet"><i class="fas fa-train"></i><span>Fleet Management</span></button>
            <button class="nav-item" data-section="timetable"><i class="fas fa-clock"></i><span>Timetable</span></button>
            <button class="nav-item" data-section="train-tracking"><i class="fas fa-location-dot"></i><span>Live Tracking</span></button>
-           <button class="nav-item" data-section="passenger-demand"><i class="fas fa-users"></i><span>Demand Analysis</span></button>
+           <button class="nav-item" data-section="passenger-demand" data-admin-only="true"><i class="fas fa-users"></i><span>Demand Analysis</span></button>
          </div>
          
          <!-- MAINTENANCE Section -->
-         <div class="nav-section">
+         <div class="nav-section" data-admin-only="true">
            <div class="nav-section-title">MAINTENANCE</div>
            <button class="nav-item" data-section="maintenance"><i class="fas fa-wrench"></i><span>Predictive Maintenance</span></button>
            <button class="nav-item" data-section="maximo"><i class="fas fa-cogs"></i><span>IBM Maximo</span></button>
          </div>
          
          <!-- INTELLIGENCE Section -->
-         <div class="nav-section">
+         <div class="nav-section" data-admin-only="true">
            <div class="nav-section-title">INTELLIGENCE</div>
            <button class="nav-item" data-section="whatif"><i class="fas fa-question-circle"></i><span>What If Analysis</span></button>
            <button class="nav-item" data-section="weather"><i class="fas fa-cloud-sun"></i><span>Weather Integration</span></button>
@@ -64,7 +109,7 @@
          </div>
          
          <!-- BUSINESS Section -->
-         <div class="nav-section">
+         <div class="nav-section" data-admin-only="true">
            <div class="nav-section-title">BUSINESS</div>
            <button class="nav-item" data-section="branding"><i class="fas fa-bullhorn"></i><span>Branding & Revenue</span></button>
          </div>
@@ -101,6 +146,12 @@
             <span id="languageIndicator">EN</span>
           </button>
           <button id="themeToggle" class="icon-btn"><i class="fas fa-moon"></i></button>
+          <div class="user-info">
+            <span id="userInfo" class="user-name">User</span>
+            <button id="logoutBtn" class="icon-btn logout-btn" title="Logout">
+              <i class="fas fa-sign-out-alt"></i>
+            </button>
+          </div>
         </div>
       </header>
       <div class="content container">
