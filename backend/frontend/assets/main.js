@@ -1931,10 +1931,11 @@ function loadTopPerformers(topPerformers) {
   
   topPerformers.forEach(performer => {
     const row = document.createElement('tr');
+    const performanceScore = performer.performance_score || performer.performance || performer.score || 0;
     row.innerHTML = `
       <td><strong>${performer.trainset_id || performer.id}</strong></td>
-      <td><span style="color: #059669; font-weight: 600;">${performer.performance_score || performer.performance}%</span></td>
-      <td>${performer.depot}</td>
+      <td><span style="color: #059669; font-weight: 600;">${performanceScore}%</span></td>
+      <td>${performer.depot || 'N/A'}</td>
       <td><span class="status-badge status-${(performer.status || performer.recommendation || 'Service').toLowerCase()}">${performer.status || performer.recommendation || 'Service'}</span></td>
     `;
     tbody.appendChild(row);
@@ -1950,10 +1951,11 @@ function loadAnomalies(anomalies) {
   
   anomalies.forEach(anomaly => {
     const row = document.createElement('tr');
+    const performanceScore = anomaly.performance_score || anomaly.performance || anomaly.score || 0;
     row.innerHTML = `
       <td><strong>${anomaly.trainset_id || anomaly.id}</strong></td>
-      <td><span style="color: #dc2626; font-weight: 600;">${anomaly.performance_score || anomaly.performance}%</span></td>
-      <td>${anomaly.depot}</td>
+      <td><span style="color: #dc2626; font-weight: 600;">${performanceScore}%</span></td>
+      <td>${anomaly.depot || 'N/A'}</td>
       <td><span class="status-badge status-${(anomaly.status || anomaly.recommendation || 'Service').toLowerCase()}">${anomaly.status || anomaly.recommendation || 'Service'}</span></td>
     `;
     tbody.appendChild(row);
@@ -3512,8 +3514,8 @@ function generateFallbackTimetableData() {
         depot: depot,
         status: Math.random() > 0.1 ? 'Active' : 'Maintenance',
         passengers: isPeakHour ? 
-          Math.floor(Math.random() * 200) + 800 : // 800-1000 during peak
-          Math.floor(Math.random() * 300) + 300,  // 300-600 during off-peak
+          Math.floor(Math.random() * 100) + 300 : // 300-400 during peak (realistic)
+          Math.floor(Math.random() * 150) + 100,  // 100-250 during off-peak (realistic)
         efficiency: Math.floor(Math.random() * 20) + 80, // 80-100%
         delay_minutes: Math.random() > 0.9 ? Math.floor(Math.random() * 5) : 0
       });
@@ -6398,6 +6400,7 @@ async function loadMaintenance() {
     // Load efficiency metrics
     loadEfficiencyMetrics();
     
+    
   } catch (error) {
     console.error('Error loading maintenance data:', error);
   }
@@ -6667,8 +6670,12 @@ function loadTrainsetSelector(res) {
     selector.appendChild(option);
   });
   
+  // Remove existing event listeners to avoid duplicates
+  selector.replaceWith(selector.cloneNode(true));
+  const newSelector = document.getElementById('trainsetSelector');
+  
   // Add change event listener
-  selector.addEventListener('change', async (e) => {
+  newSelector.addEventListener('change', async (e) => {
     const trainsetId = e.target.value;
     if (trainsetId) {
       await loadTrainsetAnalysis(trainsetId);
@@ -6678,15 +6685,37 @@ function loadTrainsetSelector(res) {
   });
 }
 
+
 async function loadTrainsetAnalysis(trainsetId) {
+  console.log(`Loading trainset analysis for: ${trainsetId}`);
+  
+  const container = document.getElementById('trainsetAnalysis');
+  if (!container) {
+    console.error('trainsetAnalysis container not found');
+    return;
+  }
+  
+  // Show loading state
+  container.innerHTML = `
+    <div style="padding: 20px; text-align: center; color: var(--muted);">
+      <i class="fas fa-spinner fa-spin"></i>
+      <div style="margin-top: 8px;">Loading analysis...</div>
+    </div>
+  `;
+  
   try {
-    const res = await fetch(`${API_ROOT}/api/maintenance/trainset/${trainsetId}`).then(r=>r.json()).catch(()=>null);
+    const response = await fetch(`${API_ROOT}/api/maintenance/trainset/${trainsetId}`);
+    console.log(`API response status: ${response.status}`);
     
-    const container = document.getElementById('trainsetAnalysis');
-    if (!container) return;
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
     
-    // Provide fallback data if API call fails
-    if (!res) {
+    const res = await response.json();
+    console.log('API response data:', res);
+    
+    // Display the analysis data
+    if (res) {
       // Generate fallback data based on trainset ID
       const fallbackData = {
         predicted_cost: Math.floor(Math.random() * 150000) + 50000,

@@ -738,30 +738,30 @@ async def generate_timetable_with_config(config: dict):
                 health_score = max(0, min(100, health_score))  # Clamp between 0-100
                 
                 # Apply peak multiplier to capacity
-                base_capacity = 975  # Real KMRL 3-coach train capacity
+                base_capacity = 350  # Realistic capacity for 3-coach metro train
                 optimized_capacity = int(base_capacity * (peak_multiplier if is_peak_hour else 1.0))
                 
                 trains.append({
                     "trainset_id": train_row.get('train_id', f'KMRL-{train_idx+1:03d}'),
                     "route": route,
                     "depot": depot,
-                    "capacity": base_capacity,
+                    "capacity": 350,  # Base capacity for 3-coach metro train
                     "healthScore": round(health_score, 1),
                     "optimizedCapacity": optimized_capacity
                 })
             
-            # Calculate realistic predicted demand based on configuration
-            base_demand = 5500  # Base demand for regular hours
+            # Calculate realistic predicted demand for Kochi Metro
+            base_demand = 1200  # Base demand for regular hours (realistic for Kochi)
             
             if is_peak_hour:
-                # Peak hours: apply peak multiplier to demand
-                predicted_demand = int(base_demand * peak_multiplier * 2.3)  # ~12,500 for peak
+                # Peak hours: realistic peak demand for 30-min slot
+                predicted_demand = int(base_demand * 2.8)  # ~3,360 for peak
             elif time_slot in ["06:00-06:30", "06:30-07:00", "18:30-19:00", "19:00-19:30"]:
                 # Moderate hours
-                predicted_demand = int(base_demand * 1.45)  # ~8,000
+                predicted_demand = int(base_demand * 1.8)  # ~2,160
             elif time_slot in ["05:30-06:00", "22:00-22:30", "22:30-23:00"]:
                 # Early morning/late evening
-                predicted_demand = int(base_demand * 0.55)  # ~3,000
+                predicted_demand = int(base_demand * 0.4)  # ~480
             else:
                 # Regular off-peak hours
                 predicted_demand = base_demand
@@ -878,31 +878,31 @@ async def get_timetable():
                     "trainset_id": train_row.get('train_id', f'KMRL-{train_idx+1:03d}'),
                     "route": route,
                     "depot": depot,
-                    "capacity": 975,  # Real KMRL 3-coach train capacity
+                    "capacity": 350,  # Realistic KMRL 3-coach train capacity
                     "healthScore": round(health_score, 1),
-                    "optimizedCapacity": 975
+                    "optimizedCapacity": 350
                 })
             
-            # Calculate realistic predicted demand based on real KMRL data
+            # Calculate realistic predicted demand for Kochi Metro
             if is_peak_hour:
-                # Peak hours (7-9 AM, 6-8 PM): ~12,500 passengers per 30-min slot
-                predicted_demand = 12500
+                # Peak hours (7-9 AM, 6-8 PM): realistic peak demand
+                predicted_demand = 3360
             elif time_slot in ["06:00-06:30", "06:30-07:00", "18:30-19:00", "19:00-19:30"]:
-                # Moderate hours: ~8,000 passengers per 30-min slot
-                predicted_demand = 8000
+                # Moderate hours: realistic moderate demand
+                predicted_demand = 2160
             elif time_slot in ["05:30-06:00", "22:00-22:30", "22:30-23:00"]:
-                # Early morning/late evening: ~3,000 passengers per 30-min slot
-                predicted_demand = 3000
+                # Early morning/late evening: low demand
+                predicted_demand = 480
             else:
-                # Regular off-peak hours: ~5,500 passengers per 30-min slot
-                predicted_demand = 5500
+                # Regular off-peak hours: base demand
+                predicted_demand = 1200
             
             timetable_list.append({
                 "time_slot": time_slot,
                 "trains": trains,
                 "is_peak_hour": is_peak_hour,
                 "predicted_demand": round(predicted_demand),
-                "total_capacity": len(trains) * 975
+                "total_capacity": len(trains) * 350
             })
         
         return {"timetable": timetable_list}
