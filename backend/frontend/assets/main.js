@@ -3,8 +3,10 @@ const API_ROOT = 'http://127.0.0.1:8003'  // Backend server running on port 8003
 
 // Get recommendation class for styling
 function getRecommendationClass(recommendation) {
+  console.log(`Getting class for recommendation: "${recommendation}"`);
   switch(recommendation?.toLowerCase()) {
     case 'service':
+    case 'available':
       return 'recommendation-service';
     case 'standby':
       return 'recommendation-standby';
@@ -13,6 +15,7 @@ function getRecommendationClass(recommendation) {
     case 'maintenance':
       return 'recommendation-maintenance';
     default:
+      console.log(`Unknown recommendation: "${recommendation}", defaulting to service`);
       return 'recommendation-service';
   }
 }
