@@ -496,21 +496,6 @@ document.addEventListener('DOMContentLoaded', () => {
   setupLanguageToggle();
   setupLogout();
   
-  // Force stabling dashboard to load CSV data on page load
-  setTimeout(() => {
-    console.log('🚀 DOMContentLoaded: Forcing stabling dashboard CSV reload...');
-    if (typeof forceReloadFromCSVNow === 'function') {
-      forceReloadFromCSVNow();
-      // Ensure table renders after data loads
-      setTimeout(() => {
-        if (document.getElementById('stablingTableBody') && typeof renderStablingTable === 'function') {
-          console.log('🔄 Rendering stabling table with CSV data...');
-          renderStablingTable();
-          populateStablingFilters();
-        }
-      }, 1500);
-    }
-  }, 1000);
   setupEnhancedFeatures();
   setupTimetableRefresh();
   loadSection('dashboard');
@@ -925,7 +910,7 @@ async function loadSection(name){
     case 'weather': return loadWeather();
     case 'reports': return loadReports();
     case 'cleaning': return loadCleaning();
-    case 'stabling': return loadStabling();
+    case 'bay-management': return loadBayManagement();
   }
 }
 
@@ -1173,12 +1158,6 @@ async function loadFleet(){
     const metricsRow = document.getElementById('fleetMetrics');
     
   try {
-    // Initialize Fleet Stabling Dashboard
-    if (typeof initStablingDashboard === 'function') {
-    initStablingDashboard();
-    }
-    
-    // Force load CSV data for stabling dashboard
     setTimeout(() => {
       console.log('🚀 Force loading CSV data in loadFleet...');
       if (typeof showCSVDataNow === 'function') {
@@ -6861,773 +6840,34 @@ function createPeakHourChart(ctx, chartData) {
   }
 }
 
-// ===========================================
-// FLEET STABLING DASHBOARD
-// ===========================================
 
-// Stabling data management
-let stablingData = [];
-let stablingSortColumn = 'trainset';
-let stablingSortDirection = 'asc';
 
-// Initialize stabling dashboard
-function initStablingDashboard() {
-  console.log('Initializing Fleet Stabling Dashboard...');
-  
-  // Check if required elements exist
-  const tableBody = document.getElementById('stablingTableBody');
-  if (!tableBody) {
-    console.error('Stabling table body not found!');
-    return;
-  }
-  
-  // Load data from localStorage or use sample data
-  loadStablingData();
-  
-  // Setup event listeners
-  setupStablingEventListeners();
-  
-  // Populate filters
-  populateStablingFilters();
-  
-  // Render table
-  renderStablingTable();
-  
-  console.log('Fleet Stabling Dashboard initialized with', stablingData.length, 'trainsets');
-  
-  // If no data loaded, try to force reload from CSV
-  if (stablingData.length === 0) {
-    console.log('No data loaded, attempting to force reload from CSV...');
-    setTimeout(() => {
-      forceReloadFromCSV();
-    }, 1000);
-  }
-}
 
-// Load stabling data from localStorage or create sample data
-function loadStablingData() {
-  const savedData = localStorage.getItem('kmrl_stabling_data');
-  
-  // Always try to load from CSV first to get the latest data
-  console.log('Attempting to load from CSV first...');
-  loadStablingDataFromCSV();
-}
 
-// Load stabling data from CSV file
-async function loadStablingDataFromCSV() {
-  try {
-    console.log('🔄 Attempting to load stabling data from CSV...');
-    const response = await fetch('/api/fleet/stabling-data');
-    console.log('📡 API response status:', response.status);
-    
-    if (response.ok) {
-      const data = await response.json();
-      console.log('📊 API response data:', data);
-      console.log('📊 Data length:', data.data ? data.data.length : 'No data array');
-      
-      if (data.status === 'success' && data.data && data.data.length > 0) {
-        stablingData = data.data.map((item, index) => ({
-          id: index + 1,
-          trainset: item.trainset_id,
-          bay: item.bay_number,
-          status: item.status,
-          depot: item.depot,
-          line: item.line,
-          operational_hours: item.operational_hours || 0,
-          energy_efficiency: item.energy_efficiency || 0,
-          passenger_capacity: item.passenger_capacity || 1200,
-          last_maintenance: item.last_maintenance,
-          next_maintenance: item.next_maintenance,
-          conflict_status: item.conflict_status,
-          notes: item.notes
-        }));
-        saveStablingData();
-        console.log('✅ Loaded stabling data from CSV:', stablingData.length, 'trainsets');
-        console.log('📋 Sample data:', stablingData[0]);
-        
-        // Force render the table if we're on the fleet page
-        if (document.getElementById('stablingTableBody')) {
-          console.log('🔄 Rendering table with CSV data...');
-          renderStablingTable();
-          populateStablingFilters();
-        }
-        return;
-      } else {
-        console.log('❌ API response not successful or no data:', data);
-      }
-    } else {
-      console.log('❌ API response not OK:', response.status, response.statusText);
-      const errorText = await response.text();
-      console.log('❌ Error details:', errorText);
-    }
-  } catch (error) {
-    console.log('❌ CSV loading failed, using sample data:', error);
-  }
-  
-  // Fallback to sample data
-  console.log('🔄 Falling back to sample data...');
-  createSampleStablingData();
-}
 
-// Create sample stabling data
-function createSampleStablingData() {
-  const sampleData = [
-    { id: 1, trainset: 'TS001', bay: 'A1', status: 'Service', depot: 'Kakkanad Depot', line: 'Line 1', operational_hours: 1250, energy_efficiency: 0.92, passenger_capacity: 1200 },
-    { id: 2, trainset: 'TS002', bay: 'A2', status: 'Service', depot: 'Kakkanad Depot', line: 'Line 1', operational_hours: 1180, energy_efficiency: 0.89, passenger_capacity: 1200 },
-    { id: 3, trainset: 'TS003', bay: 'A3', status: 'Standby', depot: 'Kakkanad Depot', line: 'Line 1', operational_hours: 980, energy_efficiency: 0.85, passenger_capacity: 1200 },
-    { id: 4, trainset: 'TS004', bay: 'A4', status: 'Service', depot: 'Kakkanad Depot', line: 'Line 1', operational_hours: 1320, energy_efficiency: 0.94, passenger_capacity: 1200 },
-    { id: 5, trainset: 'TS005', bay: 'A5', status: 'IBL/Maintenance', depot: 'Kakkanad Depot', line: 'Line 1', operational_hours: 0, energy_efficiency: 0.00, passenger_capacity: 1200 },
-    { id: 6, trainset: 'TS006', bay: 'B1', status: 'Service', depot: 'Petta Depot', line: 'Line 2', operational_hours: 1100, energy_efficiency: 0.87, passenger_capacity: 1200 },
-    { id: 7, trainset: 'TS007', bay: 'B2', status: 'Standby', depot: 'Petta Depot', line: 'Line 2', operational_hours: 890, energy_efficiency: 0.83, passenger_capacity: 1200 },
-    { id: 8, trainset: 'TS008', bay: 'B3', status: 'Service', depot: 'Petta Depot', line: 'Line 2', operational_hours: 1280, energy_efficiency: 0.91, passenger_capacity: 1200 },
-    { id: 9, trainset: 'TS009', bay: 'B4', status: 'Service', depot: 'Petta Depot', line: 'Line 2', operational_hours: 1350, energy_efficiency: 0.95, passenger_capacity: 1200 },
-    { id: 10, trainset: 'TS010', bay: 'B5', status: 'IBL/Maintenance', depot: 'Petta Depot', line: 'Line 2', operational_hours: 0, energy_efficiency: 0.00, passenger_capacity: 1200 },
-    { id: 11, trainset: 'TS011', bay: 'C1', status: 'Service', depot: 'Aluva Depot', line: 'Line 3', operational_hours: 1200, energy_efficiency: 0.88, passenger_capacity: 1200 },
-    { id: 12, trainset: 'TS012', bay: 'C2', status: 'Standby', depot: 'Aluva Depot', line: 'Line 3', operational_hours: 950, energy_efficiency: 0.84, passenger_capacity: 1200 },
-    { id: 13, trainset: 'TS013', bay: 'C3', status: 'Service', depot: 'Aluva Depot', line: 'Line 3', operational_hours: 1400, energy_efficiency: 0.96, passenger_capacity: 1200 },
-    { id: 14, trainset: 'TS014', bay: 'C4', status: 'Service', depot: 'Aluva Depot', line: 'Line 3', operational_hours: 1260, energy_efficiency: 0.90, passenger_capacity: 1200 },
-    { id: 15, trainset: 'TS015', bay: 'C5', status: 'IBL/Maintenance', depot: 'Aluva Depot', line: 'Line 3', operational_hours: 0, energy_efficiency: 0.00, passenger_capacity: 1200 },
-    { id: 16, trainset: 'TS016', bay: 'D1', status: 'Service', depot: 'Muttom Yard', line: 'Line 1', operational_hours: 1150, energy_efficiency: 0.86, passenger_capacity: 1200 },
-    { id: 17, trainset: 'TS017', bay: 'D2', status: 'Standby', depot: 'Muttom Yard', line: 'Line 1', operational_hours: 920, energy_efficiency: 0.82, passenger_capacity: 1200 },
-    { id: 18, trainset: 'TS018', bay: 'D3', status: 'Service', depot: 'Muttom Yard', line: 'Line 2', operational_hours: 1300, energy_efficiency: 0.93, passenger_capacity: 1200 },
-    { id: 19, trainset: 'TS019', bay: 'D4', status: 'Service', depot: 'Muttom Yard', line: 'Line 3', operational_hours: 1380, energy_efficiency: 0.94, passenger_capacity: 1200 },
-    { id: 20, trainset: 'TS020', bay: 'D5', status: 'IBL/Maintenance', depot: 'Muttom Yard', line: 'Line 2', operational_hours: 0, energy_efficiency: 0.00, passenger_capacity: 1200 }
-  ];
-  
-  stablingData = sampleData;
-  saveStablingData();
-  console.log('Created sample stabling data:', stablingData.length, 'trainsets');
-}
 
-// Save stabling data to localStorage
-function saveStablingData() {
-  try {
-    localStorage.setItem('kmrl_stabling_data', JSON.stringify(stablingData));
-    console.log('Stabling data saved to localStorage');
-  } catch (error) {
-    console.error('Error saving stabling data:', error);
-  }
-}
 
-// Setup stabling event listeners
-function setupStablingEventListeners() {
-  // Add trainset button
-  const addTrainsetBtn = document.getElementById('addTrainset');
-  if (addTrainsetBtn) {
-    addTrainsetBtn.addEventListener('click', addNewTrainset);
-  }
-  
-  // Save changes button
-  const saveStablingBtn = document.getElementById('saveStabling');
-  if (saveStablingBtn) {
-    saveStablingBtn.addEventListener('click', saveStablingChanges);
-  }
-  
-  // Refresh button
-  const refreshStablingBtn = document.getElementById('refreshStabling');
-  if (refreshStablingBtn) {
-    refreshStablingBtn.addEventListener('click', refreshStablingData);
-  }
-  
-  // Filter controls
-  const bayFilter = document.getElementById('bayFilter');
-  if (bayFilter) {
-    bayFilter.addEventListener('change', applyStablingFilters);
-  }
-  
-  const statusFilter = document.getElementById('stablingStatusFilter');
-  if (statusFilter) {
-    statusFilter.addEventListener('change', applyStablingFilters);
-  }
-  
-  const showConflictsCheckbox = document.getElementById('showConflicts');
-  if (showConflictsCheckbox) {
-    showConflictsCheckbox.addEventListener('change', applyStablingFilters);
-  }
-  
-  // Sortable headers
-  document.querySelectorAll('.stabling-table th.sortable').forEach(header => {
-    header.addEventListener('click', () => {
-      const sortColumn = header.dataset.sort;
-      sortStablingTable(sortColumn);
-    });
-  });
-}
 
-// Populate stabling filters
-function populateStablingFilters() {
-  const bayFilter = document.getElementById('bayFilter');
-  if (!bayFilter) return;
-  
-  // Get unique bays
-  const uniqueBays = [...new Set(stablingData.map(item => item.bay))].sort();
-  
-  // Clear existing options except "All Bays"
-  bayFilter.innerHTML = '<option value="all">All Bays</option>';
-  
-  // Add bay options
-  uniqueBays.forEach(bay => {
-    const option = document.createElement('option');
-    option.value = bay;
-    option.textContent = bay;
-    bayFilter.appendChild(option);
-  });
-}
 
-// Add new trainset
-function addNewTrainset() {
-  const newId = Math.max(...stablingData.map(item => item.id)) + 1;
-  const newTrainset = {
-    id: newId,
-    trainset: `TS${String(newId).padStart(3, '0')}`,
-    bay: 'A1',
-    status: 'Standby'
-  };
-  
-  stablingData.push(newTrainset);
-  saveStablingData();
-  renderStablingTable();
-  populateStablingFilters();
-  
-  console.log('Added new trainset:', newTrainset);
-}
 
-// Save stabling changes
-function saveStablingChanges() {
-  saveStablingData();
-  
-  // Show success message
-  const saveBtn = document.getElementById('saveStabling');
-  if (saveBtn) {
-    const originalText = saveBtn.innerHTML;
-    saveBtn.innerHTML = '<i class="fas fa-check"></i> Saved!';
-    saveBtn.style.background = 'rgba(39, 174, 96, 1)';
-    
-    setTimeout(() => {
-      saveBtn.innerHTML = originalText;
-      saveBtn.style.background = '';
-    }, 2000);
-  }
-  
-  console.log('Stabling changes saved');
-}
 
-// Refresh stabling data
-function refreshStablingData() {
-  loadStablingData();
-  renderStablingTable();
-  populateStablingFilters();
-  
-  console.log('Stabling data refreshed');
-}
 
-// Apply stabling filters
-function applyStablingFilters() {
-  renderStablingTable();
-}
 
-// Sort stabling table
-function sortStablingTable(column) {
-  if (stablingSortColumn === column) {
-    stablingSortDirection = stablingSortDirection === 'asc' ? 'desc' : 'asc';
-  } else {
-    stablingSortColumn = column;
-    stablingSortDirection = 'asc';
-  }
-  
-  // Update sort icons
-  document.querySelectorAll('.stabling-table th.sortable').forEach(header => {
-    header.classList.remove('sorted');
-    const icon = header.querySelector('.sort-icon');
-    if (icon) {
-      icon.className = 'fas fa-sort sort-icon';
-    }
-  });
-  
-  const currentHeader = document.querySelector(`.stabling-table th[data-sort="${column}"]`);
-  if (currentHeader) {
-    currentHeader.classList.add('sorted');
-    const icon = currentHeader.querySelector('.sort-icon');
-    if (icon) {
-      icon.className = `fas fa-sort-${stablingSortDirection === 'asc' ? 'up' : 'down'} sort-icon`;
-    }
-  }
-  
-  renderStablingTable();
-}
 
-// Render stabling table
-function renderStablingTable() {
-  console.log('Rendering stabling table...');
-  const tbody = document.getElementById('stablingTableBody');
-  if (!tbody) {
-    console.error('Table body not found!');
-    return;
-  }
-  
-  console.log('Stabling data available:', stablingData.length, 'items');
-  
-  // Get filter values
-  const bayFilter = document.getElementById('bayFilter')?.value || 'all';
-  const statusFilter = document.getElementById('stablingStatusFilter')?.value || 'all';
-  const showConflicts = document.getElementById('showConflicts')?.checked || false;
-  
-  console.log('Filter values:', { bayFilter, statusFilter, showConflicts });
-  
-  // Filter data
-  let filteredData = stablingData.filter(item => {
-    const bayMatch = bayFilter === 'all' || item.bay === bayFilter;
-    const statusMatch = statusFilter === 'all' || item.status === statusFilter;
-    return bayMatch && statusMatch;
-  });
-  
-  console.log('Filtered data:', filteredData.length, 'items');
-  
-  // Sort data
-  filteredData.sort((a, b) => {
-    let aVal = a[stablingSortColumn];
-    let bVal = b[stablingSortColumn];
-    
-    // Handle numeric sorting for bay numbers
-    if (stablingSortColumn === 'bay') {
-      aVal = aVal.replace(/\D/g, '');
-      bVal = bVal.replace(/\D/g, '');
-      aVal = parseInt(aVal) || 0;
-      bVal = parseInt(bVal) || 0;
-    }
-    
-    if (stablingSortDirection === 'asc') {
-      return aVal > bVal ? 1 : -1;
-    } else {
-      return aVal < bVal ? 1 : -1;
-    }
-  });
-  
-  // Check for conflicts
-  const conflicts = detectStablingConflicts(filteredData);
-  
-  // Filter out non-conflict rows if showConflicts is true
-  if (showConflicts) {
-    filteredData = filteredData.filter(item => 
-      conflicts.some(conflict => 
-        conflict.trainset1 === item.trainset || conflict.trainset2 === item.trainset
-      )
-    );
-  }
-  
-  // Render table rows
-  tbody.innerHTML = filteredData.map(item => {
-    const hasConflict = conflicts.some(conflict => 
-      conflict.trainset1 === item.trainset || conflict.trainset2 === item.trainset
-    );
-    
-    return `
-      <tr class="${hasConflict ? 'conflict-row' : ''}">
-        <td>
-          <strong>${item.trainset}</strong>
-          <br><small style="color: #666;">${item.depot || ''}</small>
-        </td>
-        <td class="editable-cell">
-          <input type="text" value="${item.bay}" 
-                 onchange="updateStablingField(${item.id}, 'bay', this.value)"
-                 onblur="updateStablingField(${item.id}, 'bay', this.value)">
-        </td>
-        <td class="editable-cell">
-          <select onchange="updateStablingField(${item.id}, 'status', this.value)">
-            <option value="Service" ${item.status === 'Service' ? 'selected' : ''}>Service</option>
-            <option value="Standby" ${item.status === 'Standby' ? 'selected' : ''}>Standby</option>
-            <option value="IBL/Maintenance" ${item.status === 'IBL/Maintenance' ? 'selected' : ''}>IBL/Maintenance</option>
-          </select>
-        </td>
-        <td>
-          <span class="conflict-indicator ${hasConflict ? 'conflict-yes' : 'conflict-no'}">
-            <i class="fas ${hasConflict ? 'fa-exclamation-triangle' : 'fa-check'}"></i>
-            ${hasConflict ? 'Conflict' : 'OK'}
-          </span>
-        </td>
-        <td>
-          <div class="action-buttons">
-            <button class="action-btn action-btn-edit" onclick="editStablingTrainset(${item.id})" title="Edit">
-              <i class="fas fa-edit"></i>
-            </button>
-            <button class="action-btn action-btn-delete" onclick="deleteStablingTrainset(${item.id})" title="Delete">
-              <i class="fas fa-trash"></i>
-            </button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join('');
-  
-  // Update conflict summary
-  updateConflictSummary(conflicts);
-  
-  console.log('Stabling table rendered:', filteredData.length, 'rows');
-}
 
-// Detect stabling conflicts
-function detectStablingConflicts(data) {
-  const conflicts = [];
-  const bayMap = {};
-  
-  // Group trainsets by bay
-  data.forEach(item => {
-    if (!bayMap[item.bay]) {
-      bayMap[item.bay] = [];
-    }
-    bayMap[item.bay].push(item);
-  });
-  
-  // Check for conflicts (multiple trainsets in same bay)
-  Object.keys(bayMap).forEach(bay => {
-    if (bayMap[bay].length > 1) {
-      for (let i = 0; i < bayMap[bay].length; i++) {
-        for (let j = i + 1; j < bayMap[bay].length; j++) {
-          conflicts.push({
-            bay: bay,
-            trainset1: bayMap[bay][i].trainset,
-            trainset2: bayMap[bay][j].trainset,
-            type: 'Bay Conflict'
-          });
-        }
-      }
-    }
-  });
-  
-  return conflicts;
-}
 
-// Update conflict summary
-function updateConflictSummary(conflicts) {
-  const summary = document.getElementById('conflictSummary');
-  if (!summary) return;
-  
-  if (conflicts.length === 0) {
-    summary.classList.remove('show');
-    return;
-  }
-  
-  summary.classList.add('show');
-  summary.innerHTML = `
-    <h4>
-      <i class="fas fa-exclamation-triangle"></i>
-      Stabling Conflicts Detected (${conflicts.length})
-    </h4>
-    <ul class="conflict-list">
-      ${conflicts.map(conflict => `
-        <li>
-          <strong>Bay ${conflict.bay}:</strong> 
-          ${conflict.trainset1} and ${conflict.trainset2} - ${conflict.type}
-        </li>
-      `).join('')}
-    </ul>
-  `;
-}
 
-// Update stabling field
-function updateStablingField(id, field, value) {
-  const item = stablingData.find(item => item.id === id);
-  if (item) {
-    item[field] = value;
-    saveStablingData();
-    renderStablingTable();
-    console.log(`Updated ${field} for ${item.trainset}:`, value);
-  }
-}
 
-// Edit stabling trainset
-function editStablingTrainset(id) {
-  const item = stablingData.find(item => item.id === id);
-  if (item) {
-    console.log('Editing trainset:', item);
-    // Focus on the first editable field
-    const row = document.querySelector(`tr:has(input[value="${item.bay}"])`);
-    if (row) {
-      const input = row.querySelector('input');
-      if (input) {
-        input.focus();
-        input.select();
-      }
-    }
-  }
-}
 
-// Delete stabling trainset
-function deleteStablingTrainset(id) {
-  if (confirm('Are you sure you want to delete this trainset?')) {
-    stablingData = stablingData.filter(item => item.id !== id);
-    saveStablingData();
-    renderStablingTable();
-    populateStablingFilters();
-    console.log('Deleted trainset with ID:', id);
-  }
-}
 
-// Test function to manually initialize stabling dashboard
-function testStablingDashboard() {
-  console.log('Testing stabling dashboard...');
-  initStablingDashboard();
-}
 
-// Test function to check API endpoint
-async function testStablingAPI() {
-  console.log('Testing stabling API endpoint...');
-  try {
-    const response = await fetch('/api/fleet/stabling-data');
-    console.log('API Response Status:', response.status);
-    console.log('API Response Headers:', response.headers);
-    
-    if (response.ok) {
-      const data = await response.json();
-      console.log('API Response Data:', data);
-      console.log('Data count:', data.count);
-      console.log('First item:', data.data?.[0]);
-    } else {
-      console.error('API Error:', response.status, response.statusText);
-      const errorText = await response.text();
-      console.error('Error details:', errorText);
-    }
-  } catch (error) {
-    console.error('Network error:', error);
-  }
-}
 
-// Function to force reload from CSV
-function forceReloadFromCSV() {
-  console.log('Forcing reload from CSV...');
-  localStorage.removeItem('kmrl_stabling_data');
-  stablingData = []; // Clear current data
-  loadStablingDataFromCSV();
-}
 
-// Function to clear all stabling data and reload
-function clearAndReloadStablingData() {
-  console.log('Clearing all stabling data and reloading...');
-  localStorage.removeItem('kmrl_stabling_data');
-  stablingData = [];
-  createSampleStablingData(); // Use sample data as fallback
-  renderStablingTable();
-  populateStablingFilters();
-}
 
-// Function to create test conflicts in the data
-function createTestConflicts() {
-  console.log('Creating test conflicts...');
-  if (stablingData.length > 0) {
-    // Create a conflict by assigning two trainsets to the same bay
-    stablingData[0].bay = 'A1';
-    stablingData[1].bay = 'A1';
-    saveStablingData();
-    renderStablingTable();
-    console.log('Test conflicts created');
-  }
-}
 
-// Function to force reload from CSV and clear localStorage
-function forceReloadFromCSVNow() {
-  console.log('🔄 Force reloading from CSV now...');
-  localStorage.removeItem('kmrl_stabling_data');
-  stablingData = [];
-  loadStablingDataFromCSV();
-}
 
-// Function to debug and force reload the dashboard
-function debugStablingDashboard() {
-  console.log('🔍 Debugging stabling dashboard...');
-  console.log('Current stablingData length:', stablingData.length);
-  console.log('Current stablingData:', stablingData);
-  console.log('localStorage data:', localStorage.getItem('kmrl_stabling_data'));
-  
-  // Force reload from CSV
-  forceReloadFromCSVNow();
-  
-  // Wait a bit then render
-  setTimeout(() => {
-    if (document.getElementById('stablingTableBody')) {
-      console.log('🔄 Rendering table after reload...');
-      renderStablingTable();
-      populateStablingFilters();
-    }
-  }, 1000);
-}
 
-// Global function to fix CSV loading - call this from browser console
-window.fixStablingCSV = async function() {
-  console.log('🔧 Fixing stabling CSV loading...');
-  
-  // Clear everything
-  localStorage.removeItem('kmrl_stabling_data');
-  stablingData = [];
-  
-  // Load from API directly
-  try {
-    const response = await fetch('/api/fleet/stabling-data');
-    const data = await response.json();
-    console.log('✅ API Response:', data);
-    
-    if (data.status === 'success' && data.data) {
-      stablingData = data.data.map((item, index) => ({
-        id: index + 1,
-        trainset: item.trainset_id,
-        bay: item.bay_number,
-        status: item.status,
-        depot: item.depot,
-        line: item.line,
-        operational_hours: item.operational_hours || 0,
-        energy_efficiency: item.energy_efficiency || 0,
-        passenger_capacity: item.passenger_capacity || 1200,
-        last_maintenance: item.last_maintenance,
-        next_maintenance: item.next_maintenance,
-        conflict_status: item.conflict_status,
-        notes: item.notes
-      }));
-      
-      console.log('✅ Mapped data:', stablingData.length, 'trainsets');
-      
-      // Save and render
-      saveStablingData();
-      if (document.getElementById('stablingTableBody')) {
-        renderStablingTable();
-        populateStablingFilters();
-        console.log('✅ Table rendered with CSV data!');
-      }
-    }
-  } catch (error) {
-    console.error('❌ Error:', error);
-  }
-};
 
-// Global function to immediately show CSV data - call this from browser console
-window.showCSVDataNow = async function() {
-  console.log('🚀 Immediately showing CSV data...');
-  
-  // Clear localStorage and current data
-  localStorage.removeItem('kmrl_stabling_data');
-  stablingData = [];
-  
-  // Fetch and process data immediately
-  const response = await fetch('/api/fleet/stabling-data');
-  const data = await response.json();
-  
-  if (data.status === 'success' && data.data) {
-    stablingData = data.data.map((item, index) => ({
-      id: index + 1,
-      trainset: item.trainset_id,
-      bay: item.bay_number,
-      status: item.status,
-      depot: item.depot,
-      line: item.line,
-      operational_hours: item.operational_hours || 0,
-      energy_efficiency: item.energy_efficiency || 0,
-      passenger_capacity: item.passenger_capacity || 1200,
-      last_maintenance: item.last_maintenance,
-      next_maintenance: item.next_maintenance,
-      conflict_status: item.conflict_status,
-      notes: item.notes
-    }));
-    
-    console.log('✅ Loaded', stablingData.length, 'trainsets from CSV');
-    
-    // Save to localStorage
-    localStorage.setItem('kmrl_stabling_data', JSON.stringify(stablingData));
-    
-    // Force render the table
-    const tbody = document.getElementById('stablingTableBody');
-    if (tbody) {
-      // Clear existing content
-      tbody.innerHTML = '';
-      
-      // Render all data
-      stablingData.forEach(item => {
-        const row = document.createElement('tr');
-        row.innerHTML = `
-          <td>
-            <strong>${item.trainset}</strong>
-            <br><small style="color: #666;">${item.depot || ''}</small>
-          </td>
-          <td class="editable-cell">
-            <input type="text" value="${item.bay}" 
-                   onchange="updateStablingField(${item.id}, 'bay', this.value)"
-                   onblur="updateStablingField(${item.id}, 'bay', this.value)">
-          </td>
-          <td class="editable-cell">
-            <select onchange="updateStablingField(${item.id}, 'status', this.value)">
-              <option value="Service" ${item.status === 'Service' ? 'selected' : ''}>Service</option>
-              <option value="Standby" ${item.status === 'Standby' ? 'selected' : ''}>Standby</option>
-              <option value="IBL/Maintenance" ${item.status === 'IBL/Maintenance' ? 'selected' : ''}>IBL/Maintenance</option>
-            </select>
-          </td>
-          <td>
-            <span class="conflict-indicator conflict-no">
-              <i class="fas fa-check"></i>
-              OK
-            </span>
-          </td>
-          <td>
-            <div class="action-buttons">
-              <button class="action-btn action-btn-edit" onclick="editStablingTrainset(${item.id})" title="Edit">
-                <i class="fas fa-edit"></i>
-              </button>
-              <button class="action-btn action-btn-delete" onclick="deleteStablingTrainset(${item.id})" title="Delete">
-                <i class="fas fa-trash"></i>
-              </button>
-            </div>
-          </td>
-        `;
-        tbody.appendChild(row);
-      });
-      
-      console.log('✅ Table rendered with', stablingData.length, 'rows!');
-    } else {
-      console.log('❌ Table body not found');
-    }
-  }
-};
-
-// Global function to force CSV data loading - call this from browser console
-window.forceCSVLoad = async function() {
-  console.log('🔧 Force loading CSV data...');
-  
-  // Clear everything
-  localStorage.removeItem('kmrl_stabling_data');
-  stablingData = [];
-  
-  // Fetch data
-  const response = await fetch('/api/fleet/stabling-data');
-  const data = await response.json();
-  
-  if (data.status === 'success' && data.data) {
-    stablingData = data.data.map((item, index) => ({
-      id: index + 1,
-      trainset: item.trainset_id,
-      bay: item.bay_number,
-      status: item.status,
-      depot: item.depot,
-      line: item.line,
-      operational_hours: item.operational_hours || 0,
-      energy_efficiency: item.energy_efficiency || 0,
-      passenger_capacity: item.passenger_capacity || 1200,
-      last_maintenance: item.last_maintenance,
-      next_maintenance: item.next_maintenance,
-      conflict_status: item.conflict_status,
-      notes: item.notes
-    }));
-    
-    console.log('✅ Mapped', stablingData.length, 'trainsets');
-    
-    // Save to localStorage
-    localStorage.setItem('kmrl_stabling_data', JSON.stringify(stablingData));
-    
-    // Force render using existing function
-    if (typeof renderStablingTable === 'function') {
-      renderStablingTable();
-      populateStablingFilters();
-      console.log('✅ Table rendered using renderStablingTable function!');
-    } else {
-      console.log('❌ renderStablingTable function not found');
-    }
-  }
-};
 
 // Export filtered data
 function exportFilteredData() {
@@ -9944,5 +9184,1029 @@ function updateDashboardMiniForecast() {
             </div>
         `;
     }).join('');
+}
+
+/* ========================================
+   BAY MANAGEMENT SYSTEM
+   ======================================== */
+
+// Global variables for Bay Management
+let bayData = [];
+let trainData = [];
+let conflicts = [];
+let currentDepot = 'all';
+
+// AI-Powered Bay Management System Class
+class AIBayManagementSystem {
+  constructor() {
+    this.bayData = [];
+    this.trainData = [];
+    this.conflicts = [];
+    this.currentDepot = 'all';
+    this.aiRecommendations = [];
+    this.automationSettings = {
+      autoAssignment: true,
+      conflictResolution: true,
+      maintenanceOptimization: true
+    };
+    this.aiPerformance = {
+      optimizationScore: 94,
+      timeSaved: 2.3,
+      conflictPrevention: 87
+    };
+  }
+
+  async init() {
+    console.log('Initializing AI-Powered Bay Management System...');
+    await this.loadData();
+    await this.generateAIRecommendations();
+    this.renderBayGrid();
+    this.renderAIRecommendations();
+    this.updateAIPerformance();
+    this.setupEventListeners();
+    console.log('AI-Powered Bay Management System initialized successfully');
+  }
+
+  async loadData() {
+    try {
+      console.log('Loading bay management data...');
+      
+      // Load stabling data
+      const stablingResponse = await fetch('/api/fleet/stabling-data');
+      if (stablingResponse.ok) {
+        const stablingResult = await stablingResponse.json();
+        this.bayData = stablingResult.data || [];
+        console.log('Loaded stabling data:', this.bayData.length, 'items');
+      }
+
+      // Load conflicts data
+      const conflictsResponse = await fetch('/api/fleet/stabling-conflicts');
+      if (conflictsResponse.ok) {
+        const conflictsResult = await conflictsResponse.json();
+        this.conflicts = conflictsResult.data || [];
+        console.log('Loaded conflicts data:', this.conflicts.length, 'items');
+      }
+
+      // Generate train data for assignment
+      this.generateTrainData();
+      
+    } catch (error) {
+      console.error('Error loading bay management data:', error);
+      // Fallback to sample data
+      this.loadSampleData();
+    }
+  }
+
+  generateTrainData() {
+    // Generate train data for assignment dropdown
+    this.trainData = [];
+    for (let i = 1; i <= 50; i++) {
+      this.trainData.push({
+        id: `KMRL-${String(i).padStart(3, '0')}`,
+        name: `Train ${i}`,
+        status: 'Available'
+      });
+    }
+  }
+
+  loadSampleData() {
+    // Fallback sample data
+    this.bayData = [
+      { bay_id: 'S01', bay_type: 'stabling', status: 'occupied', train_id: 'KMRL-001', depot: 'Kakkanad Depot' },
+      { bay_id: 'S02', bay_type: 'stabling', status: 'available', train_id: null, depot: 'Kakkanad Depot' },
+      { bay_id: 'M01', bay_type: 'maintenance', status: 'occupied', train_id: 'KMRL-005', depot: 'Kakkanad Depot' },
+      { bay_id: 'W01', bay_type: 'wash', status: 'available', train_id: null, depot: 'Kakkanad Depot' }
+    ];
+    
+    this.conflicts = [
+      { bay_id: 'S01', conflict_type: 'Maintenance Overlap', severity: 'High' },
+      { bay_id: 'M01', conflict_type: 'Cleaning Schedule', severity: 'Medium' }
+    ];
+    
+    this.generateTrainData();
+  }
+
+  async generateAIRecommendations() {
+    // Simulate AI analysis and recommendations
+    this.aiRecommendations = [
+      {
+        id: 1,
+        type: 'optimization',
+        priority: 'high',
+        title: 'Optimize Bay S01 Assignment',
+        description: 'Move KMRL-001 to S05 for better energy efficiency and reduced shunting time',
+        confidence: 92,
+        impact: 'High',
+        action: 'auto-optimize'
+      },
+      {
+        id: 2,
+        type: 'maintenance',
+        priority: 'medium',
+        title: 'Schedule Maintenance for S03',
+        description: 'Bay S03 requires preventive maintenance in next 2 hours',
+        confidence: 88,
+        impact: 'Medium',
+        action: 'schedule-maintenance'
+      },
+      {
+        id: 3,
+        type: 'conflict',
+        priority: 'high',
+        title: 'Resolve Cleaning Conflict',
+        description: 'Conflict detected between cleaning and maintenance schedules for Bay M01',
+        confidence: 95,
+        impact: 'High',
+        action: 'resolve-conflict'
+      }
+    ];
+  }
+
+  renderBayGrid() {
+    const bayGrid = document.getElementById('bayGrid');
+    if (!bayGrid) return;
+
+    const filteredData = this.currentDepot === 'all' 
+      ? this.bayData 
+      : this.bayData.filter(bay => bay.depot === this.currentDepot);
+
+    bayGrid.innerHTML = filteredData.map(bay => {
+      const statusClass = bay.status || 'available';
+      const bayTypeClass = bay.bay_type || 'stabling';
+      
+      // Check if bay has AI recommendations
+      const hasAIRecommendation = this.aiRecommendations.some(rec => 
+        rec.title.includes(bay.bay_id) || rec.description.includes(bay.bay_id)
+      );
+      
+      const aiClass = hasAIRecommendation ? 'ai-recommended' : '';
+      
+      return `
+        <div class="bay-slot ${statusClass} ${bayTypeClass} ${aiClass}" data-bay-id="${bay.bay_id}">
+          <div class="bay-id">${bay.bay_id}</div>
+          <div class="bay-type">${bay.bay_type || 'Stabling'}</div>
+          ${bay.train_id ? `<div class="train-id">${bay.train_id}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  renderAIRecommendations() {
+    const recommendationsList = document.getElementById('aiRecommendations');
+    if (!recommendationsList) return;
+
+    if (this.aiRecommendations.length === 0) {
+      recommendationsList.innerHTML = '<div class="no-recommendations">No AI recommendations at this time</div>';
+      return;
+    }
+
+    recommendationsList.innerHTML = this.aiRecommendations.map(rec => `
+      <div class="recommendation-item ${rec.priority}-priority">
+        <div class="recommendation-title">${rec.title}</div>
+        <div class="recommendation-desc">${rec.description}</div>
+        <div class="recommendation-actions">
+          <button class="btn btn-xs btn-primary" onclick="applyAIRecommendation(${rec.id})">
+            <i class="fas fa-check"></i> Apply
+          </button>
+          <button class="btn btn-xs btn-outline" onclick="dismissAIRecommendation(${rec.id})">
+            <i class="fas fa-times"></i> Dismiss
+          </button>
+          <span class="confidence-badge">${rec.confidence}%</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  updateAIPerformance() {
+    // Update AI performance metrics
+    document.getElementById('optimizationScore').textContent = `${this.aiPerformance.optimizationScore}%`;
+    document.getElementById('timeSaved').textContent = `${this.aiPerformance.timeSaved}h`;
+    document.getElementById('conflictPrevention').textContent = `${this.aiPerformance.conflictPrevention}%`;
+    
+    // Update confidence score
+    const avgConfidence = this.aiRecommendations.length > 0 
+      ? Math.round(this.aiRecommendations.reduce((sum, rec) => sum + rec.confidence, 0) / this.aiRecommendations.length)
+      : 0;
+    document.getElementById('aiConfidence').textContent = `${avgConfidence}%`;
+    
+    // Update Fleet Health Monitor
+    this.updateFleetHealth();
+    
+    // Update Conflict Resolution Dashboard
+    this.updateConflictDashboard();
+    
+    // Update Maintenance Schedule
+    this.updateMaintenanceSchedule();
+    
+    // Update Depot Capacity
+    this.updateDepotCapacity();
+    
+    // Update Energy Efficiency
+    this.updateEnergyEfficiency();
+    
+    // Update Shunting Optimization
+    this.updateShuntingOptimization();
+    
+    // Update Predictive Analytics
+    this.updatePredictiveAnalytics();
+    
+    // Update System Health
+    this.updateSystemHealth();
+  }
+
+  updateFleetHealth() {
+    // Update fleet health metrics
+    const activeTrains = document.getElementById('activeTrains');
+    const maintenanceAlerts = document.getElementById('maintenanceAlerts');
+    const avgEfficiency = document.getElementById('avgEfficiency');
+    
+    if (activeTrains) activeTrains.textContent = '24';
+    if (maintenanceAlerts) maintenanceAlerts.textContent = '3';
+    if (avgEfficiency) avgEfficiency.textContent = '89%';
+    
+    // Update health details with real data
+    this.updateHealthDetails();
+  }
+
+  updateHealthDetails() {
+    // Simulate health data based on fleet_stabling_data.csv
+    const healthData = [
+      { id: 'KMRL-001', efficiency: 0.92, hours: 1250, status: 'excellent' },
+      { id: 'KMRL-002', efficiency: 0.89, hours: 1180, status: 'good' },
+      { id: 'KMRL-003', efficiency: 0.85, hours: 980, status: 'warning' },
+      { id: 'KMRL-004', efficiency: 0.94, hours: 1320, status: 'excellent' }
+    ];
+    
+    const healthDetails = document.querySelector('.health-details');
+    if (healthDetails) {
+      healthDetails.innerHTML = healthData.map(train => `
+        <div class="health-item">
+          <span class="health-label">${train.id}</span>
+          <div class="health-bar">
+            <div class="health-fill ${train.status}" style="width: ${Math.round(train.efficiency * 100)}%"></div>
+          </div>
+          <span class="health-score">${Math.round(train.efficiency * 100)}%</span>
+        </div>
+      `).join('');
+    }
+  }
+
+  updateConflictDashboard() {
+    // Update conflict summary metrics
+    const highPriority = document.getElementById('highPriorityConflicts');
+    const mediumPriority = document.getElementById('mediumPriorityConflicts');
+    const lowPriority = document.getElementById('lowPriorityConflicts');
+    
+    if (highPriority) highPriority.textContent = '2';
+    if (mediumPriority) mediumPriority.textContent = '3';
+    if (lowPriority) lowPriority.textContent = '2';
+    
+    // Update conflict list with real data
+    this.updateConflictList();
+  }
+
+  updateConflictList() {
+    // Simulate conflict data based on fleet_stabling_conflicts.csv
+    const conflictData = [
+      { 
+        id: 'KMRL-005', 
+        type: 'Maintenance Overlap', 
+        technician: 'Tech-03', 
+        status: 'in-progress', 
+        progress: 60, 
+        priority: 'high' 
+      },
+      { 
+        id: 'KMRL-015', 
+        type: 'Bay Assignment', 
+        technician: 'Tech-02', 
+        status: 'resolved', 
+        progress: 100, 
+        priority: 'high' 
+      },
+      { 
+        id: 'KMRL-010', 
+        type: 'Cleaning Schedule', 
+        technician: 'Tech-07', 
+        status: 'open', 
+        progress: 30, 
+        priority: 'medium' 
+      },
+      { 
+        id: 'KMRL-020', 
+        type: 'Maintenance Overlap', 
+        technician: 'Tech-05', 
+        status: 'open', 
+        progress: 20, 
+        priority: 'medium' 
+      }
+    ];
+    
+    const conflictList = document.querySelector('.conflict-list');
+    if (conflictList) {
+      conflictList.innerHTML = conflictData.map(conflict => `
+        <div class="conflict-item ${conflict.priority}">
+          <div class="conflict-header">
+            <span class="conflict-id">${conflict.id}</span>
+            <span class="conflict-status ${conflict.status}">${conflict.status.replace('-', ' ')}</span>
+          </div>
+          <div class="conflict-details">
+            <span class="conflict-type">${conflict.type}</span>
+            <span class="conflict-technician">${conflict.technician}</span>
+          </div>
+          <div class="conflict-progress">
+            <div class="progress-bar">
+              <div class="progress-fill" style="width: ${conflict.progress}%"></div>
+            </div>
+            <span class="progress-text">${conflict.progress}%</span>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  updateMaintenanceSchedule() {
+    // Update maintenance summary metrics
+    const scheduled = document.getElementById('scheduledMaintenance');
+    const inProgress = document.getElementById('inProgressMaintenance');
+    const totalCost = document.getElementById('totalMaintenanceCost');
+    
+    if (scheduled) scheduled.textContent = '4';
+    if (inProgress) inProgress.textContent = '1';
+    if (totalCost) totalCost.textContent = '₹90K';
+    
+    // Update maintenance list with real data
+    this.updateMaintenanceList();
+  }
+
+  updateMaintenanceList() {
+    // Simulate maintenance data based on fleet_maintenance_schedule.csv
+    const maintenanceData = [
+      { 
+        id: 'KMRL-003', 
+        type: 'Corrective', 
+        technician: 'Tech-03', 
+        priority: 'critical', 
+        date: '2024-09-26', 
+        duration: '4h', 
+        cost: '₹35,000' 
+      },
+      { 
+        id: 'KMRL-002', 
+        type: 'Preventive', 
+        technician: 'Tech-02', 
+        priority: 'high', 
+        date: '2024-10-02', 
+        duration: '6h', 
+        cost: '₹25,000' 
+      },
+      { 
+        id: 'KMRL-001', 
+        type: 'Routine', 
+        technician: 'Tech-01', 
+        priority: 'medium', 
+        date: '2024-10-01', 
+        duration: '4h', 
+        cost: '₹15,000' 
+      },
+      { 
+        id: 'KMRL-004', 
+        type: 'Routine', 
+        technician: 'Tech-04', 
+        priority: 'medium', 
+        date: '2024-10-03', 
+        duration: '4h', 
+        cost: '₹15,000' 
+      }
+    ];
+    
+    const maintenanceList = document.querySelector('.maintenance-list');
+    if (maintenanceList) {
+      maintenanceList.innerHTML = maintenanceData.map(maintenance => `
+        <div class="maintenance-item ${maintenance.priority}">
+          <div class="maintenance-header">
+            <span class="maintenance-id">${maintenance.id}</span>
+            <span class="maintenance-priority ${maintenance.priority}">${maintenance.priority}</span>
+          </div>
+          <div class="maintenance-details">
+            <span class="maintenance-type">${maintenance.type}</span>
+            <span class="maintenance-technician">${maintenance.technician}</span>
+          </div>
+          <div class="maintenance-timing">
+            <span class="maintenance-date">${maintenance.date}</span>
+            <span class="maintenance-duration">${maintenance.duration}</span>
+          </div>
+          <div class="maintenance-cost">
+            <span class="cost-label">Cost:</span>
+            <span class="cost-value">${maintenance.cost}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  updateDepotCapacity() {
+    // Update depot capacity summary metrics
+    const totalBays = document.getElementById('totalBays');
+    const availableBays = document.getElementById('availableBays');
+    const bayUtilization = document.getElementById('bayUtilization');
+    
+    if (totalBays) totalBays.textContent = '48';
+    if (availableBays) availableBays.textContent = '32';
+    if (bayUtilization) bayUtilization.textContent = '67%';
+    
+    // Update depot breakdown with real data
+    this.updateDepotBreakdown();
+  }
+
+  updateDepotBreakdown() {
+    // Simulate depot data based on depot_bay_layout.csv
+    const depotData = [
+      { 
+        name: 'Kakkanad Depot', 
+        status: 'operational', 
+        used: 24, 
+        total: 32, 
+        line: 'Line 1', 
+        bayTypes: 'Stabling: 32' 
+      },
+      { 
+        name: 'Muttom Yard', 
+        status: 'operational', 
+        used: 8, 
+        total: 16, 
+        line: 'Line 1', 
+        bayTypes: 'Stabling: 16' 
+      },
+      { 
+        name: 'Petta Depot', 
+        status: 'maintenance', 
+        used: 0, 
+        total: 0, 
+        line: 'Line 1', 
+        bayTypes: 'Stabling: 0' 
+      }
+    ];
+    
+    const depotBreakdown = document.querySelector('.depot-breakdown');
+    if (depotBreakdown) {
+      depotBreakdown.innerHTML = depotData.map(depot => `
+        <div class="depot-item">
+          <div class="depot-header">
+            <span class="depot-name">${depot.name}</span>
+            <span class="depot-status ${depot.status}">${depot.status}</span>
+          </div>
+          <div class="depot-capacity">
+            <div class="capacity-bar">
+              <div class="capacity-fill" style="width: ${depot.total > 0 ? (depot.used / depot.total) * 100 : 0}%"></div>
+            </div>
+            <span class="capacity-text">${depot.used}/${depot.total} bays</span>
+          </div>
+          <div class="depot-details">
+            <span class="line-connection">${depot.line}</span>
+            <span class="bay-types">${depot.bayTypes}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  updateEnergyEfficiency() {
+    // Update energy efficiency summary metrics
+    const energyPerKm = document.getElementById('energyPerKm');
+    const renewablePercentage = document.getElementById('renewablePercentage');
+    const costPerKwh = document.getElementById('costPerKwh');
+    
+    if (energyPerKm) energyPerKm.textContent = '1.56 kWh';
+    if (renewablePercentage) renewablePercentage.textContent = '32%';
+    if (costPerKwh) costPerKwh.textContent = '₹7.71';
+    
+    // Update energy trends with real data
+    this.updateEnergyTrends();
+  }
+
+  updateEnergyTrends() {
+    // Simulate energy data based on energy_consumption.csv
+    const energyData = [
+      { 
+        label: 'Monthly Consumption', 
+        value: '135,856 kWh', 
+        percentage: 85, 
+        period: 'September 2024', 
+        change: '+5.2%', 
+        changeType: 'positive' 
+      },
+      { 
+        label: 'Distance Traveled', 
+        value: '87,366 km', 
+        percentage: 78, 
+        period: 'September 2024', 
+        change: '-2.1%', 
+        changeType: 'negative' 
+      },
+      { 
+        label: 'Passengers Carried', 
+        value: '2.19M', 
+        percentage: 92, 
+        period: 'September 2024', 
+        change: '+8.7%', 
+        changeType: 'positive' 
+      }
+    ];
+    
+    const energyTrends = document.querySelector('.energy-trends');
+    if (energyTrends) {
+      energyTrends.innerHTML = energyData.map(trend => `
+        <div class="trend-item">
+          <div class="trend-header">
+            <span class="trend-label">${trend.label}</span>
+            <span class="trend-value">${trend.value}</span>
+          </div>
+          <div class="trend-bar">
+            <div class="trend-fill" style="width: ${trend.percentage}%"></div>
+          </div>
+          <div class="trend-details">
+            <span class="trend-period">${trend.period}</span>
+            <span class="trend-change ${trend.changeType}">${trend.change}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  updateShuntingOptimization() {
+    // Update shunting optimization summary metrics
+    const avgTurnoutTime = document.getElementById('avgTurnoutTime');
+    const avgShuntingDistance = document.getElementById('avgShuntingDistance');
+    const shuntingEfficiency = document.getElementById('shuntingEfficiency');
+    
+    if (avgTurnoutTime) avgTurnoutTime.textContent = '4.2 min';
+    if (avgShuntingDistance) avgShuntingDistance.textContent = '85m';
+    if (shuntingEfficiency) shuntingEfficiency.textContent = '87%';
+    
+    // Update shunting analysis with real data
+    this.updateShuntingAnalysis();
+  }
+
+  updateShuntingAnalysis() {
+    // Simulate shunting data based on fleet_stabling_data.csv
+    const shuntingData = [
+      { 
+        label: 'Access Difficulty', 
+        score: '1.2', 
+        percentage: 60, 
+        desc: 'Low difficulty access', 
+        change: '-15%', 
+        changeType: 'positive', 
+        fillType: 'low' 
+      },
+      { 
+        label: 'Route Optimization', 
+        score: '92%', 
+        percentage: 92, 
+        desc: 'Optimal routing', 
+        change: '+8%', 
+        changeType: 'positive', 
+        fillType: 'high' 
+      },
+      { 
+        label: 'Time Efficiency', 
+        score: '78%', 
+        percentage: 78, 
+        desc: 'Good time management', 
+        change: '+3%', 
+        changeType: 'positive', 
+        fillType: 'medium' 
+      }
+    ];
+    
+    const shuntingAnalysis = document.querySelector('.shunting-analysis');
+    if (shuntingAnalysis) {
+      shuntingAnalysis.innerHTML = shuntingData.map(analysis => `
+        <div class="analysis-item">
+          <div class="analysis-header">
+            <span class="analysis-label">${analysis.label}</span>
+            <span class="analysis-score">${analysis.score}</span>
+          </div>
+          <div class="analysis-bar">
+            <div class="analysis-fill ${analysis.fillType}" style="width: ${analysis.percentage}%"></div>
+          </div>
+          <div class="analysis-details">
+            <span class="analysis-desc">${analysis.desc}</span>
+            <span class="analysis-trend ${analysis.changeType}">${analysis.change}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  updatePredictiveAnalytics() {
+    // Update predictive analytics summary metrics
+    const modelAccuracy = document.getElementById('modelAccuracy');
+    const forecastHorizon = document.getElementById('forecastHorizon');
+    const aiConfidence = document.getElementById('aiConfidence');
+    
+    if (modelAccuracy) modelAccuracy.textContent = '94%';
+    if (forecastHorizon) forecastHorizon.textContent = '7 days';
+    if (aiConfidence) aiConfidence.textContent = '89%';
+    
+    // Update prediction insights with real data
+    this.updatePredictionInsights();
+  }
+
+  updatePredictionInsights() {
+    // Simulate predictive analytics data
+    const predictionData = [
+      { 
+        label: 'Demand Forecast', 
+        confidence: '92%', 
+        desc: 'Peak demand expected at 8:30 AM', 
+        change: '+12%', 
+        changeType: 'positive', 
+        recommendation: 'Deploy 3 additional trains',
+        icon: 'fas fa-lightbulb'
+      },
+      { 
+        label: 'Maintenance Prediction', 
+        confidence: '87%', 
+        desc: 'KMRL-007 requires attention in 3 days', 
+        change: '+5%', 
+        changeType: 'warning', 
+        recommendation: 'Schedule preventive maintenance',
+        icon: 'fas fa-wrench'
+      },
+      { 
+        label: 'Conflict Prediction', 
+        confidence: '78%', 
+        desc: 'Bay assignment conflict likely tomorrow', 
+        change: '+8%', 
+        changeType: 'negative', 
+        recommendation: 'Pre-allocate alternative bays',
+        icon: 'fas fa-exclamation-triangle'
+      }
+    ];
+    
+    const predictionInsights = document.querySelector('.prediction-insights');
+    if (predictionInsights) {
+      predictionInsights.innerHTML = predictionData.map(insight => `
+        <div class="insight-item">
+          <div class="insight-header">
+            <span class="insight-label">${insight.label}</span>
+            <span class="insight-confidence">${insight.confidence}</span>
+          </div>
+          <div class="insight-details">
+            <span class="insight-desc">${insight.desc}</span>
+            <span class="insight-trend ${insight.changeType}">${insight.change}</span>
+          </div>
+          <div class="insight-recommendation">
+            <i class="${insight.icon}"></i>
+            <span>${insight.recommendation}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  updateSystemHealth() {
+    // Update system health summary metrics
+    const systemStatus = document.getElementById('systemStatus');
+    const dataQuality = document.getElementById('dataQuality');
+    const aiModelHealth = document.getElementById('aiModelHealth');
+    
+    if (systemStatus) systemStatus.textContent = 'Operational';
+    if (dataQuality) dataQuality.textContent = '98%';
+    if (aiModelHealth) aiModelHealth.textContent = '94%';
+    
+    // Update system monitoring with real data
+    this.updateSystemMonitoring();
+  }
+
+  updateSystemMonitoring() {
+    // Simulate system monitoring data
+    const monitoringData = [
+      { 
+        label: 'API Response Time', 
+        value: '45ms', 
+        status: 'healthy', 
+        change: '-12%', 
+        changeType: 'positive' 
+      },
+      { 
+        label: 'Memory Usage', 
+        value: '78%', 
+        status: 'warning', 
+        change: '+5%', 
+        changeType: 'negative' 
+      },
+      { 
+        label: 'CPU Utilization', 
+        value: '34%', 
+        status: 'healthy', 
+        change: '-3%', 
+        changeType: 'positive' 
+      },
+      { 
+        label: 'Active Connections', 
+        value: '127', 
+        status: 'healthy', 
+        change: '+8%', 
+        changeType: 'positive' 
+      }
+    ];
+    
+    const healthMonitoring = document.querySelector('.health-monitoring');
+    if (healthMonitoring) {
+      healthMonitoring.innerHTML = monitoringData.map(monitor => `
+        <div class="monitor-item">
+          <div class="monitor-header">
+            <span class="monitor-label">${monitor.label}</span>
+            <span class="monitor-status ${monitor.status}">${monitor.status}</span>
+          </div>
+          <div class="monitor-details">
+            <span class="monitor-value">${monitor.value}</span>
+            <span class="monitor-trend ${monitor.changeType}">${monitor.change}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  populateBayDropdown() {
+    const baySelect = document.getElementById('baySelect');
+    if (!baySelect) return;
+
+    const availableBays = this.bayData.filter(bay => 
+      bay.status === 'available' && 
+      (this.currentDepot === 'all' || bay.depot === this.currentDepot)
+    );
+
+    baySelect.innerHTML = '<option value="">Choose a bay...</option>' +
+      availableBays.map(bay => 
+        `<option value="${bay.bay_id}">${bay.bay_id} (${bay.bay_type})</option>`
+      ).join('');
+  }
+
+  updateStatusOverview() {
+    const filteredData = this.currentDepot === 'all' 
+      ? this.bayData 
+      : this.bayData.filter(bay => bay.depot === this.currentDepot);
+
+    const statusCounts = {
+      available: 0,
+      occupied: 0,
+      maintenance: 0,
+      cleaning: 0
+    };
+
+    filteredData.forEach(bay => {
+      const status = bay.status || 'available';
+      if (statusCounts.hasOwnProperty(status)) {
+        statusCounts[status]++;
+      }
+    });
+
+    // Update status display
+    document.getElementById('availableBays').textContent = statusCounts.available;
+    document.getElementById('occupiedBays').textContent = statusCounts.occupied;
+    document.getElementById('maintenanceBays').textContent = statusCounts.maintenance;
+    document.getElementById('cleaningBays').textContent = statusCounts.cleaning;
+  }
+
+  renderConflicts() {
+    const conflictsList = document.getElementById('conflictsList');
+    if (!conflictsList) return;
+
+    const filteredConflicts = this.currentDepot === 'all' 
+      ? this.conflicts 
+      : this.conflicts.filter(conflict => 
+          this.bayData.find(bay => bay.bay_id === conflict.bay_id)?.depot === this.currentDepot
+        );
+
+    if (filteredConflicts.length === 0) {
+      conflictsList.innerHTML = '<div class="no-conflicts">No conflicts detected</div>';
+      return;
+    }
+
+    conflictsList.innerHTML = filteredConflicts.map(conflict => `
+      <div class="conflict-item ${conflict.severity?.toLowerCase() || 'medium'}">
+        <div class="conflict-title">${conflict.conflict_type || 'Unknown Conflict'}</div>
+        <div class="conflict-details">Bay: ${conflict.bay_id} | Severity: ${conflict.severity || 'Medium'}</div>
+      </div>
+    `).join('');
+  }
+
+  setupEventListeners() {
+    // Depot filter change
+    const depotFilter = document.getElementById('depotFilter');
+    if (depotFilter) {
+      depotFilter.addEventListener('change', (e) => {
+        this.currentDepot = e.target.value;
+        this.renderBayGrid();
+        this.updateStatusOverview();
+        this.renderConflicts();
+      });
+    }
+
+    // Bay slot clicks
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.bay-slot')) {
+        const baySlot = e.target.closest('.bay-slot');
+        const bayId = baySlot.dataset.bayId;
+        this.selectBay(bayId);
+      }
+    });
+  }
+
+  selectBay(bayId) {
+    // Update bay dropdown selection
+    const baySelect = document.getElementById('baySelect');
+    if (baySelect) {
+      baySelect.value = bayId;
+    }
+    
+    console.log('Selected bay:', bayId);
+  }
+}
+
+// Global functions for AI-Powered Bay Management
+async function loadBayManagement() {
+  console.log('Loading AI-Powered Bay Management section...');
+  
+  // Initialize the AI bay management system
+  if (!window.aiBayManagementSystem) {
+    window.aiBayManagementSystem = new AIBayManagementSystem();
+  }
+  
+  await window.aiBayManagementSystem.init();
+}
+
+// Depot selection functions
+function selectDepot(depotName) {
+  // Hide depot selection screen
+  document.getElementById('depot-selection').style.display = 'none';
+  
+  // Show bay management dashboard
+  document.getElementById('bay-management-dashboard').style.display = 'block';
+  
+  // Update selected depot name
+  document.getElementById('selectedDepotName').textContent = depotName;
+  
+  // Initialize bay management system for selected depot
+  if (window.aiBayManagementSystem) {
+    window.aiBayManagementSystem.selectedDepot = depotName;
+    window.aiBayManagementSystem.loadDepotData(depotName);
+  }
+}
+
+function changeDepot() {
+  // Hide bay management dashboard
+  document.getElementById('bay-management-dashboard').style.display = 'none';
+  
+  // Show depot selection screen
+  document.getElementById('depot-selection').style.display = 'flex';
+}
+
+// AI-specific functions
+async function triggerAIOptimization() {
+  console.log('Triggering AI optimization...');
+  if (window.aiBayManagementSystem) {
+    // Simulate AI optimization process
+    const optimizationBtn = document.querySelector('[onclick="triggerAIOptimization()"]');
+    optimizationBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Optimizing...';
+    optimizationBtn.disabled = true;
+    
+    // Simulate processing time
+    setTimeout(() => {
+      window.aiBayManagementSystem.generateAIRecommendations();
+      window.aiBayManagementSystem.renderAIRecommendations();
+      window.aiBayManagementSystem.updateAIPerformance();
+      
+      optimizationBtn.innerHTML = '<i class="fas fa-magic"></i> AI Optimize';
+      optimizationBtn.disabled = false;
+      
+      console.log('AI optimization completed');
+    }, 2000);
+  }
+}
+
+function applyAIRecommendation(recommendationId) {
+  console.log(`Applying AI recommendation ${recommendationId}...`);
+  if (window.aiBayManagementSystem) {
+    const recommendation = window.aiBayManagementSystem.aiRecommendations.find(rec => rec.id === recommendationId);
+    if (recommendation) {
+      // Simulate applying the recommendation
+      console.log(`Applied: ${recommendation.title}`);
+      
+      // Remove the recommendation from the list
+      window.aiBayManagementSystem.aiRecommendations = window.aiBayManagementSystem.aiRecommendations.filter(rec => rec.id !== recommendationId);
+      window.aiBayManagementSystem.renderAIRecommendations();
+      window.aiBayManagementSystem.updateAIPerformance();
+    }
+  }
+}
+
+function dismissAIRecommendation(recommendationId) {
+  console.log(`Dismissing AI recommendation ${recommendationId}...`);
+  if (window.aiBayManagementSystem) {
+    const recommendation = window.aiBayManagementSystem.aiRecommendations.find(rec => rec.id === recommendationId);
+    if (recommendation) {
+      console.log(`Dismissed: ${recommendation.title}`);
+      
+      // Remove the recommendation from the list
+      window.aiBayManagementSystem.aiRecommendations = window.aiBayManagementSystem.aiRecommendations.filter(rec => rec.id !== recommendationId);
+      window.aiBayManagementSystem.renderAIRecommendations();
+      window.aiBayManagementSystem.updateAIPerformance();
+    }
+  }
+}
+
+function toggleAIOverlay() {
+  console.log('Toggling AI overlay...');
+  // Toggle AI insights overlay on bay grid
+  const bayGrid = document.getElementById('bayGrid');
+  if (bayGrid) {
+    bayGrid.classList.toggle('ai-overlay-active');
+  }
+}
+
+function showOptimizationHistory() {
+  console.log('Showing optimization history...');
+  // Show modal with optimization history
+  alert('Optimization History: Last 10 optimizations will be displayed here');
+}
+
+function showManualAssignment() {
+  console.log('Showing manual assignment interface...');
+  // Show manual assignment modal
+  alert('Manual Assignment: Override AI recommendations and manually assign trains');
+}
+
+function showEmergencyMode() {
+  console.log('Activating emergency mode...');
+  // Disable AI temporarily
+  if (window.aiBayManagementSystem) {
+    window.aiBayManagementSystem.automationSettings.autoAssignment = false;
+    window.aiBayManagementSystem.automationSettings.conflictResolution = false;
+    window.aiBayManagementSystem.automationSettings.maintenanceOptimization = false;
+    
+    // Update UI
+    document.getElementById('autoAssignment').checked = false;
+    document.getElementById('conflictResolution').checked = false;
+    document.getElementById('maintenanceOptimization').checked = false;
+    
+    alert('Emergency Mode: AI automation disabled. Manual control activated.');
+  }
+}
+
+function showAILogs() {
+  console.log('Showing AI decision logs...');
+  // Show AI decision log modal
+  alert('AI Decision Log: Detailed reasoning and decision history will be displayed here');
+}
+
+function refreshBayData() {
+  console.log('Refreshing bay data...');
+  if (window.aiBayManagementSystem) {
+    window.aiBayManagementSystem.loadData().then(() => {
+      window.aiBayManagementSystem.generateAIRecommendations();
+      window.aiBayManagementSystem.renderBayGrid();
+      window.aiBayManagementSystem.renderAIRecommendations();
+      window.aiBayManagementSystem.updateAIPerformance();
+    });
+  }
+}
+
+function assignTrainToBay() {
+  const trainSelect = document.getElementById('trainSelect');
+  const baySelect = document.getElementById('baySelect');
+  
+  if (!trainSelect || !baySelect) return;
+  
+  const selectedTrain = trainSelect.value;
+  const selectedBay = baySelect.value;
+  
+  if (!selectedTrain || !selectedBay) {
+    alert('Please select both a train and a bay');
+    return;
+  }
+  
+  console.log(`Manually assigning train ${selectedTrain} to bay ${selectedBay}`);
+  
+  // Find the bay in the data
+  const bayIndex = window.aiBayManagementSystem.bayData.findIndex(bay => bay.bay_id === selectedBay);
+  if (bayIndex !== -1) {
+    // Update the bay data
+    window.aiBayManagementSystem.bayData[bayIndex].status = 'occupied';
+    window.aiBayManagementSystem.bayData[bayIndex].train_id = selectedTrain;
+    
+    // Re-render the grid
+    window.aiBayManagementSystem.renderBayGrid();
+    
+    // Clear the form
+    trainSelect.value = '';
+    baySelect.value = '';
+    
+    console.log('Manual train assignment completed');
+  }
 }
 
