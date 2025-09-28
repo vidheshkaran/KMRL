@@ -1,9 +1,9 @@
-trainset_id,conflict_type,conflict_start,conflict_end,severity,resolution_status,assigned_technician,notes
-KMRL-005,Maintenance Overlap,2024-09-25 08:00:00,2024-09-25 12:00:00,Medium,In Progress,Tech-03,Scheduled maintenance conflict
-KMRL-010,Cleaning Schedule,2024-09-25 14:00:00,2024-09-25 16:00:00,Low,Open,Tech-07,Cleaning schedule overlap
-KMRL-015,Bay Assignment,2024-09-25 10:00:00,2024-09-25 14:00:00,High,Resolved,Tech-02,Bay assignment conflict resolved
-KMRL-020,Maintenance Overlap,2024-09-25 16:00:00,2024-09-25 20:00:00,Medium,Open,Tech-05,Maintenance schedule conflict
-KMRL-025,Cleaning Schedule,2024-09-25 18:00:00,2024-09-25 22:00:00,Low,In Progress,Tech-08,Cleaning conflict
-KMRL-030,Bay Assignment,2024-09-25 12:00:00,2024-09-25 16:00:00,High,Resolved,Tech-01,Bay conflict resolved
-KMRL-035,Maintenance Overlap,2024-09-25 20:00:00,2024-09-26 00:00:00,Medium,Open,Tech-04,Maintenance overlap
-KMRL-040,Cleaning Schedule,2024-09-25 22:00:00,2024-09-26 02:00:00,Low,In Progress,Tech-09,Cleaning schedule conflict
+trainset_id,depot,conflict_type,conflict_start,conflict_end,severity,resolution_status,assigned_technician,notes,conflict_x_coord,conflict_y_coord,resolution_time_minutes,impact_score
+KMRL-005,Kakkanad Depot,Maintenance Overlap,2024-09-25 08:00:00,2024-09-25 12:00:00,Medium,In Progress,Tech-03,Scheduled maintenance conflict,225,15,45,7
+KMRL-010,Kakkanad Depot,Cleaning Schedule,2024-09-25 14:00:00,2024-09-25 16:00:00,Low,Open,Tech-07,Cleaning schedule overlap,75,45,30,4
+KMRL-015,Kakkanad Depot,Bay Assignment,2024-09-25 10:00:00,2024-09-25 14:00:00,High,Resolved,Tech-02,Bay assignment conflict resolved,325,45,60,9
+KMRL-020,Muttom Yard,Maintenance Overlap,2024-09-25 16:00:00,2024-09-25 20:00:00,Medium,Open,Tech-05,Maintenance schedule conflict,25,75,50,6
+KMRL-025,Kakkanad Depot,Cleaning Schedule,2024-09-25 18:00:00,2024-09-25 22:00:00,Low,In Progress,Tech-08,Cleaning conflict,25,135,35,5
+KMRL-030,Muttom Yard,Bay Assignment,2024-09-25 12:00:00,2024-09-25 16:00:00,High,Resolved,Tech-01,Bay conflict resolved,225,15,55,8
+KMRL-035,Kakkanad Depot,Maintenance Overlap,2024-09-25 20:00:00,2024-09-26 00:00:00,Medium,Open,Tech-04,Maintenance overlap,25,165,40,6
+KMRL-040,Muttom Yard,Cleaning Schedule,2024-09-25 22:00:00,2024-09-26 02:00:00,Low,In Progress,Tech-09,Cleaning schedule conflict,75,75,25,3

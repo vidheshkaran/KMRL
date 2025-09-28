@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <link rel="stylesheet" href="/assets/styles.css?v=1008">
   <script src="/assets/main.js?v=1008" defer></script>
+  <script src="/assets/cleaning-stabling-functions.js?v=1008" defer></script>
   <script src="/assets/whatif-functions.js?v=1008" defer></script>
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -98,6 +99,8 @@
            <div class="nav-section-title">MAINTENANCE</div>
            <button class="nav-item" data-section="maintenance"><i class="fas fa-wrench"></i><span>Predictive Maintenance</span></button>
            <button class="nav-item" data-section="maximo"><i class="fas fa-cogs"></i><span>IBM Maximo</span></button>
+          <button class="nav-item" data-section="cleaning"><i class="fas fa-broom"></i><span>Cleaning & Detailing</span></button>
+          <button class="nav-item" data-section="stabling"><i class="fas fa-warehouse"></i><span>Bay Management</span></button>
          </div>
          
          <!-- INTELLIGENCE Section -->
@@ -250,8 +253,6 @@
               <select id="depotFilter">
                 <option value="all">All</option>
                 <option value="Kakkanad Depot">Kakkanad Depot</option>
-                <option value="Petta Depot">Petta Depot</option>
-                <option value="Aluva Depot">Aluva Depot</option>
                 <option value="Muttom Yard">Muttom Yard</option>
               </select>
             </div>
@@ -641,6 +642,270 @@
               <button id="exportWeatherReport" class="btn btn-secondary">
                 <i class="fas fa-file-alt"></i> Export Weather Report
               </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Cleaning Management Section -->
+        <section id="cleaning" class="section">
+          <div class="section-header">
+            <h2><i class="fas fa-broom"></i> Cleaning & Detailing Management</h2>
+            <div class="section-actions">
+              <button class="btn btn-primary" onclick="refreshCleaningData()">
+                <i class="fas fa-sync-alt"></i> Refresh
+              </button>
+            </div>
+          </div>
+          
+          <!-- Cleaning Dashboard -->
+          <div class="metrics-row">
+            <div class="metric-card">
+              <div class="metric-icon"><i class="fas fa-users"></i></div>
+              <div class="metric-content">
+                <div class="metric-label">Available Staff</div>
+                <div class="metric-value" id="availableStaff">0</div>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon"><i class="fas fa-warehouse"></i></div>
+              <div class="metric-content">
+                <div class="metric-label">Cleaning Bays</div>
+                <div class="metric-value" id="cleaningBays">0</div>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon"><i class="fas fa-clock"></i></div>
+              <div class="metric-content">
+                <div class="metric-label">Avg Cleaning Time</div>
+                <div class="metric-value" id="avgCleaningTime">0 min</div>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon"><i class="fas fa-check-circle"></i></div>
+              <div class="metric-content">
+                <div class="metric-label">Quality Score</div>
+                <div class="metric-value" id="qualityScore">0%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cleaning Schedule and Bay Status -->
+          <div class="charts-row">
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fas fa-calendar-alt"></i> Cleaning Schedule</h3>
+              </div>
+              <div class="card-content">
+                <div id="cleaningSchedule"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fas fa-warehouse"></i> Bay Occupancy Status</h3>
+              </div>
+              <div class="card-content">
+                <div id="bayOccupancy"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cleaning Resource Management -->
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fas fa-users-cog"></i> Resource Management</h3>
+            </div>
+            <div class="card-content">
+              <div id="resourceManagement"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- AI-Powered Bay Management System -->
+        <section id="stabling" class="section">
+          <div class="section-header">
+            <h2><i class="fas fa-warehouse"></i> 🚀 AI-Powered Bay Management System</h2>
+            <div class="section-actions">
+              <div class="depot-selector">
+                <label for="depotSelect">Select Depot:</label>
+                <select id="depotSelect" onchange="loadDepotData()">
+                  <option value="all">All Depots</option>
+                  <option value="Kakkanad Depot">Kakkanad Depot</option>
+                  <option value="Muttom Yard">Muttom Yard</option>
+                </select>
+              </div>
+              <button class="btn btn-primary" onclick="optimizeStabling()">
+                <i class="fas fa-brain"></i> AI Optimize
+              </button>
+              <button class="btn btn-secondary" onclick="refreshBayData()">
+                <i class="fas fa-sync-alt"></i> Refresh
+              </button>
+            </div>
+          </div>
+          
+          <!-- Real-time Dashboard Metrics -->
+          <div class="metrics-row">
+            <div class="metric-card ai-enhanced">
+              <div class="metric-icon"><i class="fas fa-route"></i></div>
+              <div class="metric-content">
+                <div class="metric-label">Avg Shunting Distance</div>
+                <div class="metric-value" id="shuntingDistance">0 m</div>
+                <div class="metric-trend" id="shuntingTrend">↗ +5%</div>
+              </div>
+            </div>
+            <div class="metric-card ai-enhanced">
+              <div class="metric-icon"><i class="fas fa-stopwatch"></i></div>
+              <div class="metric-content">
+                <div class="metric-label">Turn-out Time</div>
+                <div class="metric-value" id="turnOutTime">0 min</div>
+                <div class="metric-trend" id="turnoutTrend">↘ -12%</div>
+              </div>
+            </div>
+            <div class="metric-card ai-enhanced">
+              <div class="metric-icon"><i class="fas fa-percentage"></i></div>
+              <div class="metric-content">
+                <div class="metric-label">AI Efficiency Score</div>
+                <div class="metric-value" id="stablingEfficiency">0%</div>
+                <div class="metric-trend" id="efficiencyTrend">↗ +8%</div>
+              </div>
+            </div>
+            <div class="metric-card ai-enhanced">
+              <div class="metric-icon"><i class="fas fa-gas-pump"></i></div>
+              <div class="metric-content">
+                <div class="metric-label">Fuel Savings</div>
+                <div class="metric-value" id="fuelSavings">0 L</div>
+                <div class="metric-trend" id="fuelTrend">↗ +15%</div>
+              </div>
+            </div>
+            <div class="metric-card ai-enhanced">
+              <div class="metric-icon"><i class="fas fa-robot"></i></div>
+              <div class="metric-content">
+                <div class="metric-label">AI Predictions</div>
+                <div class="metric-value" id="aiPredictions">0</div>
+                <div class="metric-trend" id="predictionTrend">Active</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Depot Overview Dashboard -->
+          <div class="depot-overview" id="depotInfo" style="display: none;">
+            <div class="card ai-card">
+              <div class="card-header">
+                <h3><i class="fas fa-building"></i> Depot Intelligence Dashboard</h3>
+                <div class="ai-status">
+                  <span class="ai-indicator active"></span>
+                  <span>AI Active</span>
+                </div>
+              </div>
+              <div class="card-content">
+                <div id="depotSummary"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Bay Management Grid -->
+          <div class="bay-management-grid">
+            <!-- Bay Layout Visualization -->
+            <div class="card ai-card bay-layout-card">
+              <div class="card-header">
+                <h3><i class="fas fa-map-marked-alt"></i> Interactive Bay Layout</h3>
+                <div class="layout-controls">
+                  <button class="btn btn-sm" onclick="toggleBayLabels()">
+                    <i class="fas fa-tags"></i> Labels
+                  </button>
+                  <button class="btn btn-sm" onclick="toggleBayTypes()">
+                    <i class="fas fa-layer-group"></i> Types
+                  </button>
+                  <button class="btn btn-sm" onclick="toggleRealTime()">
+                    <i class="fas fa-broadcast-tower"></i> Live
+                  </button>
+                </div>
+              </div>
+              <div class="card-content">
+                <div class="bay-legend">
+                  <div class="legend-item">
+                    <span class="legend-color stabling"></span>
+                    <span>Stabling (S01-S16)</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-color maintenance"></span>
+                    <span>Maintenance (M01-M04)</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-color wash"></span>
+                    <span>Wash (W01-W02)</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-color headshunt"></span>
+                    <span>Headshunt (HT01)</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-color service-track"></span>
+                    <span>Service Track (ST01-ST02)</span>
+                  </div>
+                </div>
+                <div id="bayLayoutVisualization" class="interactive-bay-layout"></div>
+              </div>
+            </div>
+
+            <!-- AI Optimization Results -->
+            <div class="card ai-card">
+              <div class="card-header">
+                <h3><i class="fas fa-brain"></i> AI Optimization Engine</h3>
+                <div class="ai-status">
+                  <span class="ai-indicator optimizing"></span>
+                  <span>Optimizing...</span>
+                </div>
+              </div>
+              <div class="card-content">
+                <div id="optimizationResults"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real-time Intelligence Panel -->
+          <div class="intelligence-panel">
+            <!-- Smart Routing & Conflict Detection -->
+            <div class="card ai-card">
+              <div class="card-header">
+                <h3><i class="fas fa-route"></i> Smart Routing & Conflict Detection</h3>
+                <div class="ai-status">
+                  <span class="ai-indicator monitoring"></span>
+                  <span>Monitoring</span>
+                </div>
+              </div>
+              <div class="card-content">
+                <div id="shuntingRoutes"></div>
+              </div>
+            </div>
+
+            <!-- Predictive Analytics -->
+            <div class="card ai-card">
+              <div class="card-header">
+                <h3><i class="fas fa-chart-line"></i> Predictive Analytics</h3>
+                <div class="ai-status">
+                  <span class="ai-indicator predicting"></span>
+                  <span>Predicting</span>
+                </div>
+              </div>
+              <div class="card-content">
+                <div id="depotConflicts"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Recommendations Panel -->
+          <div class="ai-recommendations-panel">
+            <div class="card ai-card">
+              <div class="card-header">
+                <h3><i class="fas fa-lightbulb"></i> AI Recommendations</h3>
+                <div class="ai-status">
+                  <span class="ai-indicator active"></span>
+                  <span>Generating</span>
+                </div>
+              </div>
+              <div class="card-content">
+                <div id="aiRecommendations"></div>
+              </div>
             </div>
           </div>
         </section>
@@ -1334,8 +1599,6 @@
                       <select id="depotFilterTimetable">
                         <option value="all">All Depots</option>
                         <option value="Kakkanad Depot">Kakkanad Depot</option>
-                        <option value="Petta Depot">Petta Depot</option>
-                        <option value="Aluva Depot">Aluva Depot</option>
                         <option value="Muttom Yard">Muttom Yard</option>
                       </select>
                     </div>

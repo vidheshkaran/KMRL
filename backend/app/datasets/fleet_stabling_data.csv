@@ -1,41 +1,41 @@
-trainset_id,bay_number,status,depot,line,last_maintenance,next_maintenance,operational_hours,energy_efficiency,passenger_capacity,conflict_status,notes
-KMRL-001,A01,Service,Kakkanad Depot,Line 1,2024-07-15,2024-10-15,1250,0.92,1200,No,Ready for peak hour service
-KMRL-002,A02,Service,Kakkanad Depot,Line 1,2024-07-20,2024-10-20,1180,0.89,1200,No,Standard service configuration
-KMRL-003,A03,Standby,Kakkanad Depot,Line 1,2024-07-10,2024-10-10,980,0.85,1200,No,Standby for rush hour
-KMRL-004,A04,Service,Kakkanad Depot,Line 1,2024-07-25,2024-10-25,1320,0.94,1200,No,High efficiency unit
-KMRL-005,A05,Maintenance,Kakkanad Depot,Line 1,2024-07-05,2024-10-05,1450,0.88,1200,No,Scheduled maintenance
-KMRL-006,A06,Service,Petta Depot,Line 2,2024-07-18,2024-10-18,1100,0.91,1200,No,Regular service
-KMRL-007,A07,Standby,Petta Depot,Line 2,2024-07-12,2024-10-12,950,0.87,1200,No,Backup unit
-KMRL-008,A08,Service,Petta Depot,Line 2,2024-07-28,2024-10-28,1280,0.93,1200,No,Peak hour ready
-KMRL-009,A09,Service,Petta Depot,Line 2,2024-07-22,2024-10-22,1150,0.90,1200,No,Standard configuration
-KMRL-010,A10,Maintenance,Petta Depot,Line 2,2024-07-08,2024-10-08,1400,0.86,1200,No,Preventive maintenance
-KMRL-011,A11,Service,Aluva Depot,Line 1,2024-07-16,2024-10-16,1220,0.92,1200,No,Service ready
-KMRL-012,A12,Standby,Aluva Depot,Line 1,2024-07-14,2024-10-14,1050,0.88,1200,No,Standby unit
-KMRL-013,A13,Service,Aluva Depot,Line 1,2024-07-26,2024-10-26,1300,0.94,1200,No,High performance
-KMRL-014,A14,Service,Aluva Depot,Line 1,2024-07-19,2024-10-19,1120,0.89,1200,No,Regular service
-KMRL-015,A15,Maintenance,Aluva Depot,Line 1,2024-07-06,2024-10-06,1380,0.87,1200,No,Scheduled service
-KMRL-016,A16,Service,Muttom Yard,Line 2,2024-07-17,2024-10-17,1200,0.91,1200,No,Service ready
-KMRL-017,A17,Standby,Muttom Yard,Line 2,2024-07-13,2024-10-13,980,0.85,1200,No,Backup available
-KMRL-018,A18,Service,Muttom Yard,Line 2,2024-07-27,2024-10-27,1260,0.93,1200,No,Peak hour unit
-KMRL-019,A19,Service,Muttom Yard,Line 2,2024-07-21,2024-10-21,1140,0.90,1200,No,Standard service
-KMRL-020,A20,Maintenance,Muttom Yard,Line 2,2024-07-09,2024-10-09,1420,0.88,1200,No,Maintenance in progress
-KMRL-021,A21,Service,Kakkanad Depot,Line 1,2024-07-24,2024-10-24,1240,0.92,1200,No,Service ready
-KMRL-022,A22,Standby,Kakkanad Depot,Line 1,2024-07-11,2024-10-11,1020,0.86,1200,No,Standby unit
-KMRL-023,A23,Service,Kakkanad Depot,Line 1,2024-07-29,2024-10-29,1340,0.94,1200,No,High efficiency
-KMRL-024,A24,Service,Kakkanad Depot,Line 1,2024-07-23,2024-10-23,1160,0.89,1200,No,Regular service
-KMRL-025,A25,Maintenance,Kakkanad Depot,Line 1,2024-07-07,2024-10-07,1360,0.87,1200,No,Scheduled maintenance
-KMRL-026,A26,Service,Petta Depot,Line 2,2024-07-30,2024-10-30,1280,0.93,1200,No,Service ready
-KMRL-027,A27,Standby,Petta Depot,Line 2,2024-07-15,2024-10-15,1000,0.84,1200,No,Backup unit
-KMRL-028,A28,Service,Petta Depot,Line 2,2024-07-31,2024-10-31,1320,0.95,1200,No,Peak performance
-KMRL-029,A29,Service,Petta Depot,Line 2,2024-07-25,2024-10-25,1180,0.90,1200,No,Standard service
-KMRL-030,A30,Maintenance,Petta Depot,Line 2,2024-07-10,2024-10-10,1440,0.88,1200,No,Maintenance scheduled
-KMRL-031,A31,Service,Aluva Depot,Line 1,2024-08-01,2024-11-01,1300,0.92,1200,No,Service ready
-KMRL-032,A32,Standby,Aluva Depot,Line 1,2024-07-16,2024-10-16,1040,0.86,1200,No,Standby available
-KMRL-033,A33,Service,Aluva Depot,Line 1,2024-08-02,2024-11-02,1360,0.94,1200,No,High performance
-KMRL-034,A34,Service,Aluva Depot,Line 1,2024-07-26,2024-10-26,1200,0.89,1200,No,Regular service
-KMRL-035,A35,Maintenance,Aluva Depot,Line 1,2024-07-12,2024-10-12,1400,0.87,1200,No,Scheduled service
-KMRL-036,A36,Service,Muttom Yard,Line 2,2024-08-03,2024-11-03,1340,0.93,1200,No,Service ready
-KMRL-037,A37,Standby,Muttom Yard,Line 2,2024-07-18,2024-10-18,1060,0.85,1200,No,Backup unit
-KMRL-038,A38,Service,Muttom Yard,Line 2,2024-08-04,2024-11-04,1380,0.95,1200,No,Peak hour ready
-KMRL-039,A39,Service,Muttom Yard,Line 2,2024-07-28,2024-10-28,1220,0.90,1200,No,Standard service
-KMRL-040,A40,Maintenance,Muttom Yard,Line 2,2024-07-14,2024-10-14,1460,0.88,1200,No,Maintenance in progress
+trainset_id,bay_number,status,depot,line,last_maintenance,next_maintenance,operational_hours,energy_efficiency,passenger_capacity,conflict_status,notes,bay_x_coord,bay_y_coord,access_difficulty,shunting_distance,turn_out_time,priority_score
+KMRL-001,S01,Service,Kakkanad Depot,Line 1,2024-07-15,2024-10-15,1250,0.92,1200,No,Ready for peak hour service,25,15,1.2,85,4,8
+KMRL-002,S02,Service,Kakkanad Depot,Line 1,2024-07-20,2024-10-20,1180,0.89,1200,No,Standard service configuration,75,15,1.1,95,5,7
+KMRL-003,S03,Standby,Kakkanad Depot,Line 1,2024-07-10,2024-10-10,980,0.85,1200,No,Standby for rush hour,125,15,1.3,75,3,6
+KMRL-004,S04,Service,Kakkanad Depot,Line 1,2024-07-25,2024-10-25,1320,0.94,1200,No,High efficiency unit,175,15,1.0,65,3,9
+KMRL-005,S05,Maintenance,Kakkanad Depot,Line 1,2024-07-05,2024-10-05,1450,0.88,1200,No,Scheduled maintenance,225,15,1.5,105,6,2
+KMRL-006,S06,Service,Kakkanad Depot,Line 1,2024-07-18,2024-10-18,1100,0.91,1200,No,Regular service,275,15,1.1,80,4,7
+KMRL-007,S07,Standby,Kakkanad Depot,Line 1,2024-07-12,2024-10-12,950,0.87,1200,No,Backup unit,325,15,1.2,90,5,5
+KMRL-008,S08,Service,Kakkanad Depot,Line 1,2024-07-28,2024-10-28,1280,0.93,1200,No,Peak hour ready,375,15,1.0,70,3,8
+KMRL-009,S09,Service,Kakkanad Depot,Line 1,2024-07-22,2024-10-22,1150,0.90,1200,No,Standard configuration,25,45,1.3,100,5,6
+KMRL-010,S10,Maintenance,Kakkanad Depot,Line 1,2024-07-08,2024-10-08,1400,0.86,1200,No,Preventive maintenance,75,45,1.4,110,6,3
+KMRL-011,S11,Service,Kakkanad Depot,Line 1,2024-07-16,2024-10-16,1220,0.92,1200,No,Service ready,125,45,1.2,85,4,8
+KMRL-012,S12,Standby,Kakkanad Depot,Line 1,2024-07-14,2024-10-14,1050,0.88,1200,No,Standby unit,175,45,1.1,95,5,6
+KMRL-013,S13,Service,Kakkanad Depot,Line 1,2024-07-26,2024-10-26,1300,0.94,1200,No,High performance,225,45,1.0,65,3,9
+KMRL-014,S14,Service,Kakkanad Depot,Line 1,2024-07-19,2024-10-19,1120,0.89,1200,No,Regular service,275,45,1.3,100,5,7
+KMRL-015,S15,Maintenance,Kakkanad Depot,Line 1,2024-07-06,2024-10-06,1380,0.87,1200,No,Scheduled service,325,45,1.5,115,6,2
+KMRL-016,S16,Service,Kakkanad Depot,Line 1,2024-07-17,2024-10-17,1200,0.91,1200,No,Service ready,375,45,1.1,80,4,8
+KMRL-017,M01,Service,Kakkanad Depot,Line 1,2024-07-13,2024-10-13,980,0.85,1200,No,Backup available,25,75,1.2,90,5,5
+KMRL-018,M02,Service,Kakkanad Depot,Line 1,2024-07-27,2024-10-27,1260,0.93,1200,No,Peak hour unit,75,75,1.0,70,3,9
+KMRL-019,M03,Service,Kakkanad Depot,Line 1,2024-07-21,2024-10-21,1140,0.90,1200,No,Standard service,125,75,1.3,100,5,7
+KMRL-020,M04,Maintenance,Kakkanad Depot,Line 1,2024-07-09,2024-10-09,1420,0.88,1200,No,Maintenance in progress,175,75,1.4,110,6,3
+KMRL-021,W01,Service,Kakkanad Depot,Line 1,2024-07-24,2024-10-24,1240,0.92,1200,No,Service ready,25,105,1.2,85,4,8
+KMRL-022,W02,Standby,Kakkanad Depot,Line 1,2024-07-11,2024-10-11,1020,0.86,1200,No,Standby unit,75,105,1.1,95,5,6
+KMRL-023,ST01,Service,Kakkanad Depot,Line 1,2024-07-29,2024-10-29,1340,0.94,1200,No,High efficiency,25,165,1.0,65,3,9
+KMRL-024,ST02,Service,Kakkanad Depot,Line 1,2024-07-23,2024-10-23,1160,0.89,1200,No,Regular service,75,165,1.3,100,5,7
+KMRL-025,HT01,Maintenance,Kakkanad Depot,Line 1,2024-07-07,2024-10-07,1360,0.87,1200,No,Scheduled maintenance,25,135,1.5,115,6,2
+KMRL-026,S01,Service,Muttom Yard,Line 2,2024-07-30,2024-10-30,1280,0.93,1200,No,Service ready,25,15,1.1,80,4,8
+KMRL-027,S02,Standby,Muttom Yard,Line 2,2024-07-15,2024-10-15,1000,0.84,1200,No,Backup unit,75,15,1.2,90,5,5
+KMRL-028,S03,Service,Muttom Yard,Line 2,2024-07-31,2024-10-31,1320,0.95,1200,No,Peak performance,125,15,1.0,70,3,9
+KMRL-029,S04,Service,Muttom Yard,Line 2,2024-07-25,2024-10-25,1180,0.90,1200,No,Standard service,175,15,1.3,100,5,7
+KMRL-030,S05,Maintenance,Muttom Yard,Line 2,2024-07-10,2024-10-10,1440,0.88,1200,No,Maintenance scheduled,225,15,1.4,110,6,3
+KMRL-031,S06,Service,Muttom Yard,Line 2,2024-08-01,2024-11-01,1300,0.92,1200,No,Service ready,275,15,1.2,85,4,8
+KMRL-032,S07,Standby,Muttom Yard,Line 2,2024-07-16,2024-10-16,1040,0.86,1200,No,Standby available,325,15,1.1,95,5,6
+KMRL-033,S08,Service,Muttom Yard,Line 2,2024-08-02,2024-11-02,1360,0.94,1200,No,High performance,25,45,1.0,65,3,9
+KMRL-034,S09,Service,Muttom Yard,Line 2,2024-07-26,2024-10-26,1200,0.89,1200,No,Regular service,75,45,1.3,100,5,7
+KMRL-035,S10,Maintenance,Muttom Yard,Line 2,2024-07-12,2024-10-12,1400,0.87,1200,No,Scheduled service,125,45,1.5,115,6,2
+KMRL-036,S11,Service,Muttom Yard,Line 2,2024-08-03,2024-11-03,1340,0.93,1200,No,Service ready,175,45,1.1,80,4,8
+KMRL-037,S12,Standby,Muttom Yard,Line 2,2024-07-18,2024-10-18,1060,0.85,1200,No,Backup unit,225,45,1.2,90,5,5
+KMRL-038,S13,Service,Muttom Yard,Line 2,2024-08-04,2024-11-04,1380,0.95,1200,No,Peak hour ready,275,45,1.0,70,3,9
+KMRL-039,M01,Service,Muttom Yard,Line 2,2024-07-28,2024-10-28,1220,0.90,1200,No,Standard service,25,75,1.3,100,5,7
+KMRL-040,M02,Maintenance,Muttom Yard,Line 2,2024-07-14,2024-10-14,1460,0.88,1200,No,Maintenance in progress,75,75,1.4,110,6,3

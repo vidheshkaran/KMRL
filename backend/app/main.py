@@ -100,6 +100,9 @@ from system_integration import SystemIntegrationManager
 from connection_manager import ConnectionManager
 from api_routes import register_routes
 from maximo_integration import MaximoIntegration
+from cleaning_manager import CleaningManager
+from stabling_optimizer import StablingGeometryOptimizer
+from ai_ml_engine import ai_engine
 
 # AI Optimization Data Storage
 optimization_results = {
@@ -123,6 +126,8 @@ iot_sensor_manager = IoTSensorManager()
 report_generator = ReportGenerator()
 utility_functions = UtilityFunctions()
 maximo_integration = MaximoIntegration()
+cleaning_manager = CleaningManager()
+stabling_optimizer = StablingGeometryOptimizer()
 
 # SystemIntegrationManager class moved to system_integration.py
 # Initialize the system manager

@@ -5227,6 +5227,298 @@ async def get_scenario_templates():
         "templates": templates
     }
 
+# Cleaning Management Router
+cleaning_router = APIRouter(prefix="/api/cleaning", tags=["cleaning"])
+
+@cleaning_router.get("/status")
+async def get_cleaning_status():
+    """Get current cleaning status and metrics"""
+    try:
+        from main import cleaning_manager
+        status = cleaning_manager.get_cleaning_status()
+        return {"status": "success", "data": status}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting cleaning status: {str(e)}")
+
+@cleaning_router.get("/schedule")
+async def get_cleaning_schedule():
+    """Get current cleaning schedule"""
+    try:
+        from main import cleaning_manager
+        schedule = cleaning_manager.get_cleaning_schedule()
+        return {"status": "success", "data": schedule}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting cleaning schedule: {str(e)}")
+
+@cleaning_router.get("/bay-occupancy")
+async def get_bay_occupancy():
+    """Get bay occupancy status"""
+    try:
+        from main import cleaning_manager
+        occupancy = cleaning_manager.get_bay_occupancy()
+        return {"status": "success", "data": occupancy}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting bay occupancy: {str(e)}")
+
+@cleaning_router.get("/resources")
+async def get_resource_management():
+    """Get resource management data"""
+    try:
+        from main import cleaning_manager
+        resources = cleaning_manager.get_resource_management()
+        return {"status": "success", "data": resources}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting resource management: {str(e)}")
+
+@cleaning_router.post("/optimize")
+async def optimize_cleaning_schedule():
+    """Optimize cleaning schedule"""
+    try:
+        from main import cleaning_manager, trainsets_df
+        trains_data = trainsets_df.to_dict('records')
+        optimization = cleaning_manager.optimize_cleaning_schedule(trains_data)
+        return {"status": "success", "data": optimization}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error optimizing cleaning schedule: {str(e)}")
+
+# Stabling Optimization Router
+stabling_router = APIRouter(prefix="/api/stabling", tags=["stabling"])
+
+@stabling_router.get("/metrics")
+async def get_stabling_metrics():
+    """Get stabling optimization metrics"""
+    try:
+        from main import stabling_optimizer
+        metrics = stabling_optimizer.get_stabling_metrics()
+        return {"status": "success", "data": metrics}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting stabling metrics: {str(e)}")
+
+@stabling_router.get("/layout")
+async def get_bay_layout():
+    """Get bay layout for visualization"""
+    try:
+        from main import stabling_optimizer
+        layout = stabling_optimizer.get_bay_layout()
+        return {"status": "success", "data": layout}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting bay layout: {str(e)}")
+
+@stabling_router.get("/optimization-results")
+async def get_optimization_results():
+    """Get optimization results and recommendations"""
+    try:
+        from main import stabling_optimizer
+        results = stabling_optimizer.get_optimization_results()
+        return {"status": "success", "data": results}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting optimization results: {str(e)}")
+
+@stabling_router.get("/shunting-routes")
+async def get_shunting_routes():
+    """Get shunting routes and conflicts"""
+    try:
+        from main import stabling_optimizer
+        routes = stabling_optimizer.get_shunting_routes()
+        return {"status": "success", "data": routes}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting shunting routes: {str(e)}")
+
+@stabling_router.post("/optimize")
+async def optimize_stabling_layout():
+    """Optimize stabling layout"""
+    try:
+        from main import stabling_optimizer
+        result = stabling_optimizer.optimize_stabling_layout()
+        return {"status": "success", "data": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error optimizing stabling layout: {str(e)}")
+
+@stabling_router.post("/update-bay/{bay_id}")
+async def update_bay_status(bay_id: str, status: str, train_id: str = None):
+    """Update bay status"""
+    try:
+        from main import stabling_optimizer
+        stabling_optimizer.update_bay_status(bay_id, status, train_id)
+        return {"status": "success", "message": f"Bay {bay_id} status updated to {status}"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error updating bay status: {str(e)}")
+
+# Depot-Specific Stabling Endpoints
+@stabling_router.get("/depots")
+async def get_all_depots():
+    """Get list of all available depots"""
+    try:
+        from main import stabling_optimizer
+        depots = stabling_optimizer.get_all_depots()
+        return {"status": "success", "data": depots}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting depots: {str(e)}")
+
+@stabling_router.get("/depot/{depot_name}/metrics")
+async def get_depot_metrics(depot_name: str):
+    """Get stabling metrics for a specific depot"""
+    try:
+        from main import stabling_optimizer
+        metrics = stabling_optimizer.get_depot_metrics(depot_name)
+        return {"status": "success", "data": metrics}
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting depot metrics: {str(e)}")
+
+@stabling_router.get("/depot/{depot_name}/layout")
+async def get_depot_layout(depot_name: str):
+    """Get bay layout for a specific depot"""
+    try:
+        from main import stabling_optimizer
+        layout = stabling_optimizer.get_depot_layout(depot_name)
+        return {"status": "success", "data": layout}
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting depot layout: {str(e)}")
+
+@stabling_router.get("/depot/{depot_name}/conflicts")
+async def get_depot_conflicts(depot_name: str):
+    """Get conflicts for a specific depot"""
+    try:
+        from main import stabling_optimizer
+        conflicts = stabling_optimizer.get_depot_conflicts(depot_name)
+        return {"status": "success", "data": conflicts}
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting depot conflicts: {str(e)}")
+
+@stabling_router.post("/depot/{depot_name}/optimize")
+async def optimize_depot(depot_name: str):
+    """Optimize stabling layout for a specific depot"""
+    try:
+        from main import stabling_optimizer
+        result = stabling_optimizer.optimize_depot(depot_name)
+        return {"status": "success", "data": result}
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error optimizing depot: {str(e)}")
+
+@stabling_router.get("/depot/{depot_name}/summary")
+async def get_depot_summary(depot_name: str):
+    """Get comprehensive summary for a specific depot"""
+    try:
+        from main import stabling_optimizer
+        
+        # Get all depot data
+        metrics = stabling_optimizer.get_depot_metrics(depot_name)
+        layout = stabling_optimizer.get_depot_layout(depot_name)
+        conflicts = stabling_optimizer.get_depot_conflicts(depot_name)
+        
+        summary = {
+            'depot_name': depot_name,
+            'metrics': metrics,
+            'layout': layout,
+            'conflicts': conflicts,
+            'last_updated': datetime.now().isoformat()
+        }
+        
+        return {"status": "success", "data": summary}
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error getting depot summary: {str(e)}")
+
+    # AI/ML Endpoints
+    @stabling_router.get("/ai-recommendations")
+    async def get_ai_recommendations():
+        """Get AI-powered recommendations"""
+        try:
+            from main import stabling_optimizer, ai_engine
+            
+            # Get current system state
+            current_metrics = stabling_optimizer.get_stabling_metrics()
+            
+            # Generate AI recommendations
+            recommendations = ai_engine.get_ai_recommendations(current_metrics)
+            
+            return {"status": "success", "data": recommendations}
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Error getting AI recommendations: {str(e)}")
+
+    @stabling_router.post("/ai-predict")
+    async def ai_predict(prediction_type: str, data: dict):
+        """Make AI predictions"""
+        try:
+            from main import ai_engine
+            
+            if prediction_type == "bay_utilization":
+                result = ai_engine.predict_bay_utilization(data)
+            elif prediction_type == "maintenance":
+                result = ai_engine.predict_maintenance_needs(data)
+            elif prediction_type == "efficiency":
+                result = ai_engine.forecast_efficiency(data)
+            else:
+                raise HTTPException(status_code=400, detail="Invalid prediction type")
+            
+            return {
+                "status": "success", 
+                "data": {
+                    "prediction": result.prediction,
+                    "confidence": result.confidence,
+                    "model_type": result.model_type,
+                    "timestamp": result.timestamp.isoformat()
+                }
+            }
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Error making prediction: {str(e)}")
+
+    @stabling_router.post("/ai-optimize")
+    async def ai_optimize(optimization_type: str, data: dict):
+        """Run AI optimization"""
+        try:
+            from main import ai_engine
+            
+            if optimization_type == "shunting":
+                result = ai_engine.optimize_shunting_routes(data.get('bay_layout', []))
+            else:
+                raise HTTPException(status_code=400, detail="Invalid optimization type")
+            
+            return {
+                "status": "success",
+                "data": {
+                    "optimized_value": result.optimized_value,
+                    "improvement": result.improvement,
+                    "algorithm_used": result.algorithm_used,
+                    "execution_time": result.execution_time
+                }
+            }
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Error running optimization: {str(e)}")
+
+    @stabling_router.get("/ai-model-performance")
+    async def get_ai_model_performance():
+        """Get AI model performance metrics"""
+        try:
+            from main import ai_engine
+            
+            performance = ai_engine.get_model_performance()
+            
+            return {"status": "success", "data": performance}
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Error getting model performance: {str(e)}")
+
+    @stabling_router.post("/ai-detect-conflicts")
+    async def ai_detect_conflicts(schedule_data: list):
+        """Detect conflicts using AI"""
+        try:
+            from main import ai_engine
+            
+            conflicts = ai_engine.detect_conflicts(schedule_data)
+            
+            return {"status": "success", "data": conflicts}
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Error detecting conflicts: {str(e)}")
+
 def register_routes(app):
     """Register all API route groups with the FastAPI app"""
     app.include_router(metrics_router)
@@ -5249,3 +5541,5 @@ def register_routes(app):
     app.include_router(iot_router)
     app.include_router(reports_router)
     app.include_router(utils_router)
+    app.include_router(cleaning_router)
+    app.include_router(stabling_router)

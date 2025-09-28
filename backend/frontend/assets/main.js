@@ -94,6 +94,8 @@ const translations = {
     'Passenger Demand': 'Passenger Demand',
     'Train Tracking': 'Train Tracking',
     'IBM Maximo': 'IBM Maximo',
+    'Cleaning & Detailing': 'Cleaning & Detailing',
+    'Bay Management': 'Bay Management',
     'Energy Optimization': 'Energy Optimization',
     'Reports': 'Reports',
     
@@ -922,6 +924,8 @@ async function loadSection(name){
     case 'energy': return loadEnergy();
     case 'weather': return loadWeather();
     case 'reports': return loadReports();
+    case 'cleaning': return loadCleaning();
+    case 'stabling': return loadStabling();
   }
 }
 
