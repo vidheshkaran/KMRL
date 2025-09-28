@@ -221,20 +221,96 @@ const translations = {
 };
 
 function translateText(text) {
-  const translated = translations[currentLanguage][text] || text;
-  console.log(`Translating "${text}" (${currentLanguage}) -> "${translated}"`);
-  return translated;
+  if (currentLanguage === 'en') {
+    // When switching to English, first try to find if this is Malayalam text
+    const englishText = findEnglishFromMalayalam(text);
+    if (englishText !== text) {
+      // Found English equivalent, use it
+      console.log(`Translating "${text}" (${currentLanguage}) -> "${englishText}"`);
+      return englishText;
+    }
+    // Otherwise, use the text as is (it's already English)
+    console.log(`Translating "${text}" (${currentLanguage}) -> "${text}" (already English)`);
+    return text;
+  } else {
+    // When switching to Malayalam, use the normal translation
+    const translated = translations[currentLanguage][text] || text;
+    console.log(`Translating "${text}" (${currentLanguage}) -> "${translated}"`);
+    return translated;
+  }
+}
+
+// Create reverse mapping function to find English text from Malayalam
+function findEnglishFromMalayalam(malayalamText) {
+  for (const [englishKey, malayalamValue] of Object.entries(translations.ml)) {
+    if (malayalamValue === malayalamText) {
+      return englishKey;
+    }
+  }
+  return malayalamText; // Return original if not found
+}
+
+// Store original English text as data attributes for better translation
+function storeOriginalText() {
+  // Store original text for navigation items
+  document.querySelectorAll('.nav-item span').forEach(span => {
+    if (!span.getAttribute('data-original-text')) {
+      span.setAttribute('data-original-text', span.textContent.trim());
+    }
+  });
+  
+  // Store original text for card titles
+  document.querySelectorAll('.card h3').forEach(h3 => {
+    if (!h3.getAttribute('data-original-text')) {
+      h3.setAttribute('data-original-text', h3.textContent.trim());
+    }
+  });
+  
+  // Store original text for section headers
+  document.querySelectorAll('.section-header h2').forEach(h2 => {
+    if (!h2.getAttribute('data-original-text')) {
+      h2.setAttribute('data-original-text', h2.textContent.trim());
+    }
+  });
+  
+  // Store original text for buttons
+  document.querySelectorAll('button').forEach(button => {
+    if (!button.getAttribute('data-original-text')) {
+      button.setAttribute('data-original-text', button.textContent.trim());
+    }
+  });
 }
 
 function updatePageLanguage() {
   console.log('Updating page language to:', currentLanguage);
   
+  // Helper function to get the correct translation
+  function getTranslation(text, originalText = null) {
+    // Use original text if available, otherwise use current text
+    const baseText = originalText || text;
+    
+    if (currentLanguage === 'en') {
+      // When switching to English, first try to find if this is Malayalam text
+      const englishText = findEnglishFromMalayalam(text);
+      if (englishText !== text) {
+        // Found English equivalent, use it
+        return englishText;
+      }
+      // Otherwise, use the original English text if available
+      return originalText || text;
+    } else {
+      // When switching to Malayalam, use normal translation
+      return translations[currentLanguage][baseText] || text;
+    }
+  }
+  
   // Update navigation items
   document.querySelectorAll('.nav-item span').forEach(span => {
-    const originalText = span.textContent.trim();
-    const translatedText = translateText(originalText);
-    if (translatedText !== originalText) {
-      console.log(`Nav item: "${originalText}" -> "${translatedText}"`);
+    const currentText = span.textContent.trim();
+    const storedOriginal = span.getAttribute('data-original-text');
+    const translatedText = getTranslation(currentText, storedOriginal);
+    if (translatedText !== currentText) {
+      console.log(`Nav item: "${currentText}" -> "${translatedText}"`);
       span.textContent = translatedText;
     }
   });
@@ -242,40 +318,44 @@ function updatePageLanguage() {
   // Update page title
   const pageTitle = document.getElementById('pageTitle');
   if (pageTitle) {
-    const originalText = pageTitle.textContent.trim();
-    const translatedText = translateText(originalText);
-    if (translatedText !== originalText) {
-      console.log(`Page title: "${originalText}" -> "${translatedText}"`);
+    const currentText = pageTitle.textContent.trim();
+    const storedOriginal = pageTitle.getAttribute('data-original-text');
+    const translatedText = getTranslation(currentText, storedOriginal);
+    if (translatedText !== currentText) {
+      console.log(`Page title: "${currentText}" -> "${translatedText}"`);
       pageTitle.textContent = translatedText;
     }
   }
   
   // Update all card titles
   document.querySelectorAll('.card h3').forEach(h3 => {
-    const originalText = h3.textContent.trim();
-    const translatedText = translateText(originalText);
-    if (translatedText !== originalText) {
-      console.log(`Card title: "${originalText}" -> "${translatedText}"`);
+    const currentText = h3.textContent.trim();
+    const storedOriginal = h3.getAttribute('data-original-text');
+    const translatedText = getTranslation(currentText, storedOriginal);
+    if (translatedText !== currentText) {
+      console.log(`Card title: "${currentText}" -> "${translatedText}"`);
       h3.textContent = translatedText;
     }
   });
   
   // Update section headers
   document.querySelectorAll('.section-header h2').forEach(h2 => {
-    const originalText = h2.textContent.trim();
-    const translatedText = translateText(originalText);
-    if (translatedText !== originalText) {
-      console.log(`Section header: "${originalText}" -> "${translatedText}"`);
+    const currentText = h2.textContent.trim();
+    const storedOriginal = h2.getAttribute('data-original-text');
+    const translatedText = getTranslation(currentText, storedOriginal);
+    if (translatedText !== currentText) {
+      console.log(`Section header: "${currentText}" -> "${translatedText}"`);
       h2.textContent = translatedText;
     }
   });
   
   // Update button text
   document.querySelectorAll('button').forEach(button => {
-    const originalText = button.textContent.trim();
-    const translatedText = translateText(originalText);
-    if (translatedText !== originalText && originalText.length > 0) {
-      console.log(`Button: "${originalText}" -> "${translatedText}"`);
+    const currentText = button.textContent.trim();
+    const storedOriginal = button.getAttribute('data-original-text');
+    const translatedText = getTranslation(currentText, storedOriginal);
+    if (translatedText !== currentText && currentText.length > 0) {
+      console.log(`Button: "${currentText}" -> "${translatedText}"`);
       button.textContent = translatedText;
     }
   });
@@ -283,7 +363,7 @@ function updatePageLanguage() {
   // Update input placeholders
   document.querySelectorAll('input[placeholder]').forEach(input => {
     const originalPlaceholder = input.getAttribute('placeholder');
-    const translatedPlaceholder = translateText(originalPlaceholder);
+    const translatedPlaceholder = getTranslation(originalPlaceholder);
     if (translatedPlaceholder !== originalPlaceholder) {
       console.log(`Input placeholder: "${originalPlaceholder}" -> "${translatedPlaceholder}"`);
       input.setAttribute('placeholder', translatedPlaceholder);
@@ -293,7 +373,7 @@ function updatePageLanguage() {
   // Update select options
   document.querySelectorAll('select option').forEach(option => {
     const originalText = option.textContent.trim();
-    const translatedText = translateText(originalText);
+    const translatedText = getTranslation(originalText);
     if (translatedText !== originalText) {
       console.log(`Select option: "${originalText}" -> "${translatedText}"`);
       option.textContent = translatedText;
@@ -303,7 +383,7 @@ function updatePageLanguage() {
   // Update common elements
   document.querySelectorAll('[data-translate]').forEach(element => {
     const key = element.getAttribute('data-translate');
-    const translatedText = translateText(key);
+    const translatedText = getTranslation(key);
     console.log(`Data-translate element: "${key}" -> "${translatedText}"`);
     element.textContent = translatedText;
   });
@@ -312,7 +392,7 @@ function updatePageLanguage() {
   const notificationElements = document.querySelectorAll('#notificationDropdown h3, #clearAllNotifications, #viewAllNotifications');
   notificationElements.forEach(element => {
     const originalText = element.textContent.trim();
-    const translatedText = translateText(originalText);
+    const translatedText = getTranslation(originalText);
     if (translatedText !== originalText) {
       console.log(`Notification element: "${originalText}" -> "${translatedText}"`);
       element.textContent = translatedText;
@@ -496,6 +576,9 @@ document.addEventListener('DOMContentLoaded', () => {
   setupLanguageToggle();
   setupLogout();
   
+  // Store original text for better translation
+  storeOriginalText();
+  
   setupEnhancedFeatures();
   setupTimetableRefresh();
   loadSection('dashboard');
@@ -595,6 +678,9 @@ function setupLanguageToggle() {
   // Toggle language on click
   languageToggle.addEventListener('click', () => {
     console.log('Language toggle clicked. Current language:', currentLanguage);
+    
+    // Store original text before switching
+    storeOriginalText();
     
     // Toggle between English and Malayalam
     currentLanguage = currentLanguage === 'en' ? 'ml' : 'en';
@@ -4281,18 +4367,32 @@ async function loadTrainTracking(){
     // Force a small delay to ensure clearing is complete
     await new Promise(resolve => setTimeout(resolve, 10));
     
-    // Create stable metrics data
-    const metrics = [
+    // Get user role for role-based data
+    const userRole = sessionStorage.getItem('userRole') || 'employee';
+    const isAdmin = userRole === 'admin';
+    
+    console.log(`Loading tracking data for ${userRole} role`);
+    
+    // Create role-based metrics data
+    const baseMetrics = [
       {label:'Active Trains', value:'18', icon:'fas fa-train', color:'var(--gradient-primary)', trend:'+2'},
       {label:'On Time Performance', value:'96.8%', icon:'fas fa-clock', color:'var(--gradient-success)', trend:'+1.2%'},
       {label:'Average Speed', value:'45 km/h', icon:'fas fa-tachometer-alt', color:'var(--gradient-info)', trend:'+3 km/h'},
       {label:'Next Arrival', value:'2 min', icon:'fas fa-hourglass-half', color:'var(--gradient-warning)', trend:'On Schedule'},
-      {label:'Passenger Count', value:'2,847', icon:'fas fa-users', color:'var(--gradient-secondary)', trend:'+156'},
-      {label:'Energy Efficiency', value:'94.2%', icon:'fas fa-bolt', color:'var(--gradient-success)', trend:'+2.1%'}
+      {label:'Passenger Count', value:'2,847', icon:'fas fa-users', color:'var(--gradient-secondary)', trend:'+156'}
     ];
     
+    // Add admin-only metrics
+    if (isAdmin) {
+      baseMetrics.push(
+        {label:'Energy Efficiency', value:'94.2%', icon:'fas fa-bolt', color:'var(--gradient-success)', trend:'+2.1%'},
+        {label:'System Health', value:'98.5%', icon:'fas fa-heartbeat', color:'var(--gradient-success)', trend:'+0.8%'},
+        {label:'Maintenance Alerts', value:'3', icon:'fas fa-exclamation-triangle', color:'var(--gradient-warning)', trend:'-1'}
+      );
+    }
+    
     // Create metrics cards
-    metrics.forEach(metric => {
+    baseMetrics.forEach(metric => {
       const card = document.createElement('div');
       card.className = 'card';
       card.innerHTML = `
@@ -4308,16 +4408,50 @@ async function loadTrainTracking(){
       metricsRow.appendChild(card);
     });
     
-    // Create train tracking data
-    console.log('🚂 Generating new stable train data...');
-    const trainData = generateStableTrainData();
-    console.log('✅ Generated', trainData.length, 'trains with new data');
+    // Try to fetch data from API first
+    let trainData = [];
+    try {
+      const response = await fetch(`${API_ROOT}/api/tracking?user_role=${userRole}&include_sensitive_data=${isAdmin}`);
+      if (response.ok) {
+        const data = await response.json();
+        trainData = data.trains || [];
+        console.log(`✅ Fetched ${trainData.length} trains from API for ${userRole} role`);
+      } else {
+        throw new Error(`API response not OK: ${response.status}`);
+      }
+    } catch (error) {
+      console.warn('API fetch failed, using fallback data:', error);
+      // Fallback to local data generation
+      trainData = generateStableTrainData();
+      console.log('✅ Generated', trainData.length, 'trains with fallback data');
+    }
     
     // Create train cards
     trainData.forEach(train => {
       const card = document.createElement('div');
       card.className = 'card';
       card.style.marginBottom = '12px';
+      card.style.cursor = 'pointer';
+      card.style.transition = 'transform 0.2s ease, box-shadow 0.2s ease';
+      
+      // Add hover effects
+      card.addEventListener('mouseenter', () => {
+        card.style.transform = 'translateY(-2px)';
+        card.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+      });
+      
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'translateY(0)';
+        card.style.boxShadow = '';
+      });
+      
+      // Add click handler for notifications
+      card.addEventListener('click', (e) => {
+        // Don't trigger if clicking on buttons
+        if (!e.target.closest('button')) {
+          showTrainNotification(train);
+        }
+      });
       
       const statusColor = train.status === 'Delayed' ? 'var(--danger)' : 
                          train.status === 'Approaching' ? 'var(--warning)' : 
@@ -4358,7 +4492,7 @@ async function loadTrainTracking(){
             </div>
           </div>
           
-          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; font-size: 0.9rem;">
+          <div style="display: grid; grid-template-columns: repeat(${isAdmin ? '4' : '2'}, 1fr); gap: 8px; margin-bottom: 12px; font-size: 0.9rem;">
             <div style="display: flex; align-items: center; gap: 4px;">
               <i class="fas fa-tachometer-alt" style="color: var(--info);"></i>
               <span style="color: var(--muted);">Speed:</span>
@@ -4369,16 +4503,18 @@ async function loadTrainTracking(){
               <span style="color: var(--muted);">Passengers:</span>
               <span style="color: var(--text-primary); font-weight: 500;">${train.passengers}</span>
             </div>
-            <div style="display: flex; align-items: center; gap: 4px;">
-              <i class="fas fa-thermometer-half" style="color: var(--warning);"></i>
-              <span style="color: var(--muted);">Temp:</span>
-              <span style="color: var(--text-primary); font-weight: 500;">${train.temperature}°C</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 4px;">
-              <i class="fas fa-battery-three-quarters" style="color: var(--success);"></i>
-              <span style="color: var(--muted);">Power:</span>
-              <span style="color: var(--text-primary); font-weight: 500;">${train.powerLevel}</span>
-            </div>
+            ${isAdmin ? `
+              <div style="display: flex; align-items: center; gap: 4px;">
+                <i class="fas fa-thermometer-half" style="color: var(--warning);"></i>
+                <span style="color: var(--muted);">Temp:</span>
+                <span style="color: var(--text-primary); font-weight: 500;">${train.temperature || 'N/A'}°C</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 4px;">
+                <i class="fas fa-battery-three-quarters" style="color: var(--success);"></i>
+                <span style="color: var(--muted);">Power:</span>
+                <span style="color: var(--text-primary); font-weight: 500;">${train.powerLevel || 'N/A'}</span>
+              </div>
+            ` : ''}
           </div>
           
           ${train.alerts && train.alerts.length > 0 ? `
@@ -4397,11 +4533,24 @@ async function loadTrainTracking(){
             <button onclick="trackTrain('${train.id}')" class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-info);">
               <i class="fas fa-map"></i> Track on Map
             </button>
-            ${train.status === 'Delayed' ? `
-              <button onclick="sendDelayAlert('${train.id}')" class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-warning);">
-                <i class="fas fa-bell"></i> Send Alert
-              </button>
-            ` : ''}
+            ${isAdmin ? `
+              ${train.status === 'Delayed' ? `
+                <button onclick="sendDelayAlert('${train.id}')" class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-warning);">
+                  <i class="fas fa-bell"></i> Send Alert
+                </button>
+              ` : ''}
+              ${train.maintenance_due ? `
+                <button onclick="scheduleMaintenance('${train.id}')" class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-danger);">
+                  <i class="fas fa-wrench"></i> Schedule Maintenance
+                </button>
+              ` : ''}
+            ` : `
+              ${train.status === 'Delayed' ? `
+                <button onclick="reportDelay('${train.id}')" class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: var(--gradient-warning);">
+                  <i class="fas fa-flag"></i> Report Issue
+                </button>
+              ` : ''}
+            `}
           </div>
         </div>
       `;
@@ -4510,9 +4659,11 @@ function generateRealisticTrainData() {
   return generateStableTrainData();
 }
 
-// Setup real-time updates for train tracking
+// Optimized real-time updates for train tracking with role-based data
 let trackingUpdateInterval = null;
 let isTrainTrackingActive = false;
+let lastUpdateTime = 0;
+const UPDATE_COOLDOWN = 25000; // 25 seconds minimum between updates
 
 function setupRealTimeUpdates() {
   // Clear any existing interval to prevent multiple intervals
@@ -4527,21 +4678,29 @@ function setupRealTimeUpdates() {
   // Only set up updates if we're in the train tracking section
   const activeSection = document.querySelector('.nav-item.active');
   if (activeSection && activeSection.getAttribute('data-section') === 'train-tracking') {
-    console.log('Setting up real-time updates for train tracking');
+    console.log('Setting up optimized real-time updates for train tracking');
     
-    // Update train positions every 30 seconds
+    // Update train positions every 30 seconds with cooldown protection
     trackingUpdateInterval = setInterval(() => {
       // Multiple checks to ensure we're still in the right section
       const currentActiveSection = document.querySelector('.nav-item.active');
       const trainTrackingSection = document.getElementById('train-tracking');
       const isSectionVisible = trainTrackingSection && trainTrackingSection.classList.contains('active');
       
+      // Cooldown check to prevent overlapping updates
+      const now = Date.now();
+      if (now - lastUpdateTime < UPDATE_COOLDOWN) {
+        console.log('Skipping update due to cooldown period');
+        return;
+      }
+      
       if (currentActiveSection && 
           currentActiveSection.getAttribute('data-section') === 'train-tracking' && 
           isSectionVisible && 
           isTrainTrackingActive) {
-        console.log('Updating train data...');
-        updateTrainData();
+        console.log('Updating train data with role-based filtering...');
+        lastUpdateTime = now;
+        updateTrainDataWithRole();
       } else {
         // If we're not in train tracking section, clear the interval
         console.log('Clearing tracking updates - not in train tracking section');
@@ -4661,6 +4820,169 @@ function updateTrainData() {
   }
 }
 
+// Role-based train data update function
+async function updateTrainDataWithRole() {
+  try {
+    // Double-check the section is still active before updating
+    const trainTrackingSection = document.getElementById('train-tracking');
+    if (!trainTrackingSection || !trainTrackingSection.classList.contains('active')) {
+      console.log('Train tracking section not active, skipping update');
+      return;
+    }
+    
+    // Get user role for data filtering
+    const userRole = sessionStorage.getItem('userRole') || 'employee';
+    const includeSensitiveData = userRole === 'admin';
+    
+    console.log(`Updating train data for ${userRole} role, sensitive data: ${includeSensitiveData}`);
+    
+    // Fetch data from API with role-based parameters
+    const response = await fetch(`${API_ROOT}/api/tracking?user_role=${userRole}&include_sensitive_data=${includeSensitiveData}`);
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    
+    if (data.error) {
+      console.warn('API error, using fallback data:', data.error);
+      // Fallback to local data generation
+      updateTrainDataFallback();
+      return;
+    }
+    
+    const trains = data.trains || [];
+    const trackingList = document.getElementById('trackingList');
+    
+    if (trackingList && trackingList.children.length > 0 && trains.length > 0) {
+      // Update only the data, not recreate the entire list
+      const trainCards = trackingList.querySelectorAll('.card');
+      trainCards.forEach((card, index) => {
+        if (trains[index]) {
+          const train = trains[index];
+          
+          // Update ETA
+          const etaElement = card.querySelector('[style*="ETA"]');
+          if (etaElement) {
+            etaElement.innerHTML = `
+              <div style="font-size: 0.7rem; color: var(--muted); margin-bottom: 4px;">ETA</div>
+              <div style="font-weight: 500; color: var(--text-primary);">${train.eta}</div>
+            `;
+          }
+          
+          // Update Speed
+          const speedElement = card.querySelector('[style*="Speed:"]');
+          if (speedElement) {
+            speedElement.innerHTML = `
+              <i class="fas fa-tachometer-alt" style="color: var(--info);"></i>
+              <span style="color: var(--muted);">Speed:</span>
+              <span style="color: var(--text-primary); font-weight: 500;">${train.speed}</span>
+            `;
+          }
+          
+          // Update Passengers
+          const passengersElement = card.querySelector('[style*="Passengers:"]');
+          if (passengersElement) {
+            passengersElement.innerHTML = `
+              <i class="fas fa-users" style="color: var(--success);"></i>
+              <span style="color: var(--muted);">Passengers:</span>
+              <span style="color: var(--text-primary); font-weight: 500;">${train.passengers}</span>
+            `;
+          }
+          
+          // Update Status
+          const statusElement = card.querySelector('[style*="background:"][style*="color: white"]');
+          if (statusElement) {
+            const statusColor = train.status === 'Delayed' ? 'var(--danger)' : 
+                               train.status === 'Approaching' ? 'var(--warning)' : 
+                               train.status === 'Boarding' ? 'var(--info)' : 'var(--success)';
+            statusElement.style.background = statusColor;
+            statusElement.textContent = train.status;
+          }
+          
+          // Update admin-only fields if available
+          if (includeSensitiveData && train.temperature) {
+            const tempElement = card.querySelector('[style*="Temp:"]');
+            if (tempElement) {
+              tempElement.innerHTML = `
+                <i class="fas fa-thermometer-half" style="color: var(--warning);"></i>
+                <span style="color: var(--muted);">Temp:</span>
+                <span style="color: var(--text-primary); font-weight: 500;">${train.temperature}°C</span>
+              `;
+            }
+          }
+        }
+      });
+      
+      console.log(`Successfully updated ${trains.length} trains with ${userRole} data`);
+    }
+  } catch (error) {
+    console.error('Error updating train data with role:', error);
+    // Fallback to local data generation
+    updateTrainDataFallback();
+  }
+}
+
+// Fallback function for when API is not available
+function updateTrainDataFallback() {
+  try {
+    const trains = generateRealisticTrainData();
+    const trackingList = document.getElementById('trackingList');
+    
+    if (trackingList && trackingList.children.length > 0) {
+      // Update only the data, not recreate the entire list
+      const trainCards = trackingList.querySelectorAll('.card');
+      trainCards.forEach((card, index) => {
+        if (trains[index]) {
+          const train = trains[index];
+          
+          // Update ETA
+          const etaElement = card.querySelector('[style*="ETA"]');
+          if (etaElement) {
+            etaElement.innerHTML = `
+              <div style="font-size: 0.7rem; color: var(--muted); margin-bottom: 4px;">ETA</div>
+              <div style="font-weight: 500; color: var(--text-primary);">${train.eta}</div>
+            `;
+          }
+          
+          // Update Speed
+          const speedElement = card.querySelector('[style*="Speed:"]');
+          if (speedElement) {
+            speedElement.innerHTML = `
+              <i class="fas fa-tachometer-alt" style="color: var(--info);"></i>
+              <span style="color: var(--muted);">Speed:</span>
+              <span style="color: var(--text-primary); font-weight: 500;">${train.speed}</span>
+            `;
+          }
+          
+          // Update Passengers
+          const passengersElement = card.querySelector('[style*="Passengers:"]');
+          if (passengersElement) {
+            passengersElement.innerHTML = `
+              <i class="fas fa-users" style="color: var(--success);"></i>
+              <span style="color: var(--muted);">Passengers:</span>
+              <span style="color: var(--text-primary); font-weight: 500;">${train.passengers}</span>
+            `;
+          }
+          
+          // Update Status
+          const statusElement = card.querySelector('[style*="background:"][style*="color: white"]');
+          if (statusElement) {
+            const statusColor = train.status === 'Delayed' ? 'var(--danger)' : 
+                               train.status === 'Approaching' ? 'var(--warning)' : 
+                               train.status === 'Boarding' ? 'var(--info)' : 'var(--success)';
+            statusElement.style.background = statusColor;
+            statusElement.textContent = train.status;
+          }
+        }
+      });
+    }
+  } catch (error) {
+    console.error('Error updating train data fallback:', error);
+  }
+}
+
 // Clear tracking updates when leaving the section
 function clearTrackingUpdates() {
   // Clear any existing interval
@@ -4690,8 +5012,519 @@ window.viewTrainDetails = function(trainId) {
 
 window.trackTrain = function(trainId) {
   showNotification(`Tracking ${trainId} on map`, 'info');
-  // In a real implementation, this would show the train on a map
+  // In a real implementation, this would open a map view with the train's location
 };
+
+window.sendDelayAlert = function(trainId) {
+  showNotification(`Alert sent for delayed train ${trainId}`, 'warning');
+  // In a real implementation, this would send notifications to relevant parties
+};
+
+window.scheduleMaintenance = function(trainId) {
+  showNotification(`Maintenance scheduled for ${trainId}`, 'success');
+  // In a real implementation, this would schedule maintenance in the system
+};
+
+window.reportDelay = function(trainId) {
+  showNotification(`Issue reported for ${trainId}`, 'info');
+  // In a real implementation, this would create a report for the admin team
+};
+
+// Train Notification System
+function showTrainNotification(train) {
+  // Create notification modal if it doesn't exist
+  let notificationModal = document.getElementById('trainNotificationModal');
+  
+  if (!notificationModal) {
+    notificationModal = createNotificationModal();
+    document.body.appendChild(notificationModal);
+  }
+  
+  // Get user role for role-based information
+  const userRole = sessionStorage.getItem('userRole') || 'employee';
+  const isAdmin = userRole === 'admin';
+  
+  // Populate modal with train data
+  populateNotificationModal(train, isAdmin);
+  
+  // Show modal with animation
+  notificationModal.style.display = 'flex';
+  setTimeout(() => {
+    notificationModal.classList.add('show');
+  }, 10);
+}
+
+function createNotificationModal() {
+  const modal = document.createElement('div');
+  modal.id = 'trainNotificationModal';
+  modal.className = 'notification-modal';
+  modal.innerHTML = `
+    <div class="notification-modal-content">
+      <div class="notification-header">
+        <div class="notification-title">
+          <i class="fas fa-train"></i>
+          <span id="notificationTrainId">Train Details</span>
+        </div>
+        <button class="notification-close" onclick="closeTrainNotification()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      
+      <div class="notification-body">
+        <div class="notification-main-info">
+          <div class="train-status-section">
+            <div class="status-badge" id="notificationStatus">Status</div>
+            <div class="route-info" id="notificationRoute">Route</div>
+          </div>
+          
+          <div class="notification-grid">
+            <div class="notification-item">
+              <i class="fas fa-map-marker-alt"></i>
+              <div>
+                <span class="label">Current Station</span>
+                <span class="value" id="notificationCurrentStation">-</span>
+              </div>
+            </div>
+            
+            <div class="notification-item">
+              <i class="fas fa-flag-checkered"></i>
+              <div>
+                <span class="label">Next Station</span>
+                <span class="value" id="notificationNextStation">-</span>
+              </div>
+            </div>
+            
+            <div class="notification-item">
+              <i class="fas fa-clock"></i>
+              <div>
+                <span class="label">ETA</span>
+                <span class="value" id="notificationETA">-</span>
+              </div>
+            </div>
+            
+            <div class="notification-item">
+              <i class="fas fa-tachometer-alt"></i>
+              <div>
+                <span class="label">Speed</span>
+                <span class="value" id="notificationSpeed">-</span>
+              </div>
+            </div>
+            
+            <div class="notification-item">
+              <i class="fas fa-users"></i>
+              <div>
+                <span class="label">Passengers</span>
+                <span class="value" id="notificationPassengers">-</span>
+              </div>
+            </div>
+            
+            <div class="notification-item" id="adminOnlySection" style="display: none;">
+              <i class="fas fa-thermometer-half"></i>
+              <div>
+                <span class="label">Temperature</span>
+                <span class="value" id="notificationTemperature">-</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="notification-alerts" id="notificationAlerts" style="display: none;">
+            <div class="alert-header">
+              <i class="fas fa-exclamation-triangle"></i>
+              <span>Alerts & Issues</span>
+            </div>
+            <div class="alert-list" id="alertList"></div>
+          </div>
+          
+          <div class="notification-actions">
+            <button class="notification-btn primary" onclick="trackTrainOnMap('${train?.id || ''}')">
+              <i class="fas fa-map"></i> Track on Map
+            </button>
+            <button class="notification-btn secondary" onclick="viewDetailedHistory('${train?.id || ''}')">
+              <i class="fas fa-history"></i> View History
+            </button>
+            <div class="admin-actions" id="adminActions" style="display: none;">
+              <button class="notification-btn warning" onclick="sendSystemAlert('${train?.id || ''}')">
+                <i class="fas fa-bell"></i> Send Alert
+              </button>
+              <button class="notification-btn danger" onclick="scheduleMaintenance('${train?.id || ''}')">
+                <i class="fas fa-wrench"></i> Schedule Maintenance
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  // Add modal styles
+  const style = document.createElement('style');
+  style.textContent = `
+    .notification-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    
+    .notification-modal.show {
+      opacity: 1;
+    }
+    
+    .notification-modal-content {
+      background: var(--bg-primary);
+      border-radius: 12px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      transform: scale(0.9);
+      transition: transform 0.3s ease;
+    }
+    
+    .notification-modal.show .notification-modal-content {
+      transform: scale(1);
+    }
+    
+    .notification-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    
+    .notification-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    
+    .notification-title i {
+      color: var(--primary);
+      font-size: 1.4rem;
+    }
+    
+    .notification-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+    }
+    
+    .notification-close:hover {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+    
+    .notification-body {
+      padding: 24px;
+    }
+    
+    .train-status-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .status-badge {
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: white;
+    }
+    
+    .route-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    
+    .notification-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    
+    .notification-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: var(--bg-secondary);
+      border-radius: 8px;
+    }
+    
+    .notification-item i {
+      color: var(--primary);
+      font-size: 1.1rem;
+      width: 20px;
+      text-align: center;
+    }
+    
+    .notification-item div {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    
+    .notification-item .label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .notification-item .value {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    
+    .notification-alerts {
+      background: var(--warning);
+      color: white;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    
+    .alert-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    
+    .alert-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .alert-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    
+    .notification-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .notification-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .notification-btn.primary {
+      background: var(--gradient-primary);
+      color: white;
+    }
+    
+    .notification-btn.secondary {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+    
+    .notification-btn.warning {
+      background: var(--gradient-warning);
+      color: white;
+    }
+    
+    .notification-btn.danger {
+      background: var(--gradient-danger);
+      color: white;
+    }
+    
+    .notification-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    .admin-actions {
+      display: flex;
+      gap: 12px;
+    }
+    
+    @media (max-width: 600px) {
+      .notification-modal-content {
+        width: 95%;
+        margin: 20px;
+      }
+      
+      .notification-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .admin-actions {
+        flex-direction: column;
+      }
+    }
+  `;
+  
+  if (!document.getElementById('trainNotificationStyles')) {
+    style.id = 'trainNotificationStyles';
+    document.head.appendChild(style);
+  }
+  
+  return modal;
+}
+
+function populateNotificationModal(train, isAdmin) {
+  // Update basic information
+  document.getElementById('notificationTrainId').textContent = train.id || 'Unknown Train';
+  
+  // Update status
+  const statusElement = document.getElementById('notificationStatus');
+  const statusColor = train.status === 'Delayed' ? '#dc3545' : 
+                     train.status === 'Approaching' ? '#ffc107' : 
+                     train.status === 'Boarding' ? '#17a2b8' : '#28a745';
+  statusElement.textContent = train.status || 'Unknown';
+  statusElement.style.background = statusColor;
+  
+  // Update route
+  document.getElementById('notificationRoute').innerHTML = `
+    <i class="fas fa-route"></i> ${train.route || 'Unknown Route'}
+  `;
+  
+  // Update basic information
+  document.getElementById('notificationCurrentStation').textContent = train.currentStation || train.current_station || '-';
+  document.getElementById('notificationNextStation').textContent = train.nextStation || train.next_station || '-';
+  document.getElementById('notificationETA').textContent = train.eta || '-';
+  document.getElementById('notificationSpeed').textContent = train.speed || '-';
+  document.getElementById('notificationPassengers').textContent = train.passengers || train.passenger_count || '-';
+  
+  // Update admin-only information
+  const adminSection = document.getElementById('adminOnlySection');
+  const adminActions = document.getElementById('adminActions');
+  
+  if (isAdmin) {
+    adminSection.style.display = 'flex';
+    adminActions.style.display = 'flex';
+    
+    const temperature = train.temperature || (Math.floor(Math.random() * 10) + 25);
+    document.getElementById('notificationTemperature').textContent = `${temperature}°C`;
+    
+    // Update admin actions with correct train ID
+    adminActions.innerHTML = `
+      <button class="notification-btn warning" onclick="sendSystemAlert('${train.id}')">
+        <i class="fas fa-bell"></i> Send Alert
+      </button>
+      <button class="notification-btn danger" onclick="scheduleMaintenance('${train.id}')">
+        <i class="fas fa-wrench"></i> Schedule Maintenance
+      </button>
+    `;
+  } else {
+    adminSection.style.display = 'none';
+    adminActions.style.display = 'none';
+  }
+  
+  // Update alerts if any
+  const alertsSection = document.getElementById('notificationAlerts');
+  const alertList = document.getElementById('alertList');
+  
+  if (train.alerts && train.alerts.length > 0) {
+    alertsSection.style.display = 'block';
+    alertList.innerHTML = train.alerts.map(alert => `
+      <div class="alert-item">
+        <i class="fas fa-exclamation-circle"></i>
+        <span>${alert}</span>
+      </div>
+    `).join('');
+  } else if (train.status === 'Delayed' && train.delay > 0) {
+    alertsSection.style.display = 'block';
+    alertList.innerHTML = `
+      <div class="alert-item">
+        <i class="fas fa-clock"></i>
+        <span>Train is delayed by ${train.delay} minutes</span>
+      </div>
+    `;
+  } else {
+    alertsSection.style.display = 'none';
+  }
+}
+
+function closeTrainNotification() {
+  const modal = document.getElementById('trainNotificationModal');
+  if (modal) {
+    modal.classList.remove('show');
+    setTimeout(() => {
+      modal.style.display = 'none';
+    }, 300);
+  }
+}
+
+// Additional notification functions
+window.trackTrainOnMap = function(trainId) {
+  showNotification(`Opening map view for ${trainId}`, 'info');
+  closeTrainNotification();
+  // In a real implementation, this would open a map with the train's location
+};
+
+window.viewDetailedHistory = function(trainId) {
+  showNotification(`Loading detailed history for ${trainId}`, 'info');
+  closeTrainNotification();
+  // In a real implementation, this would show the train's historical data
+};
+
+window.sendSystemAlert = function(trainId) {
+  showNotification(`System alert sent for ${trainId}`, 'warning');
+  closeTrainNotification();
+  // In a real implementation, this would send alerts to relevant systems
+};
+
+// Close modal when clicking outside
+document.addEventListener('click', (e) => {
+  const modal = document.getElementById('trainNotificationModal');
+  if (modal && e.target === modal) {
+    closeTrainNotification();
+  }
+});
+
+// Close modal with Escape key
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeTrainNotification();
+  }
+});
 
 window.sendDelayAlert = function(trainId) {
   showNotification(`Delay alert sent for ${trainId}`, 'success');

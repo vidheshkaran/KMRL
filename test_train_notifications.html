@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Train Notification System Test</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --muted: #666666;
+            --primary: #007bff;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --info: #17a2b8;
+            --border-color: #404040;
+            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-success: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            --gradient-warning: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --gradient-danger: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: var(--text-primary);
+        }
+
+        .role-selector {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .role-selector button {
+            margin: 0 10px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+        }
+
+        .role-selector button.active {
+            background: var(--gradient-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .instructions {
+            background: var(--bg-secondary);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .instructions h3 {
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .instructions p {
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .train-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .train-card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .train-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            border-color: var(--primary);
+        }
+
+        .train-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .train-id {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: white;
+        }
+
+        .status-on-time { background: var(--success); }
+        .status-delayed { background: var(--danger); }
+        .status-approaching { background: var(--warning); }
+        .status-boarding { background: var(--info); }
+
+        .train-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .info-item {
+            background: var(--bg-primary);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .info-label {
+            font-size: 0.8rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .info-value {
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .train-metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+
+        .metric-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .metric-item i {
+            color: var(--primary);
+            width: 16px;
+        }
+
+        .metric-label {
+            color: var(--muted);
+        }
+
+        .metric-value {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .admin-info {
+            background: var(--warning);
+            color: #000;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+
+        .admin-info i {
+            margin-right: 8px;
+        }
+
+        .train-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-primary { background: var(--gradient-primary); color: white; }
+        .btn-info { background: var(--gradient-primary); color: white; }
+        .btn-warning { background: var(--gradient-warning); color: white; }
+        .btn-danger { background: var(--gradient-danger); color: white; }
+
+        .current-role {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .test-info {
+            background: var(--bg-secondary);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--success);
+        }
+
+        .test-info h4 {
+            color: var(--success);
+            margin-bottom: 8px;
+        }
+
+        .test-info ul {
+            margin-left: 20px;
+            color: var(--text-secondary);
+        }
+
+        .test-info li {
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1><i class="fas fa-train"></i> Train Notification System Test</h1>
+        
+        <div class="role-selector">
+            <button id="employeeRole" class="active" onclick="switchRole('employee')">
+                <i class="fas fa-user"></i> Employee View
+            </button>
+            <button id="adminRole" onclick="switchRole('admin')">
+                <i class="fas fa-user-shield"></i> Admin View
+            </button>
+        </div>
+        
+        <div class="current-role" id="currentRole">Current Role: Employee</div>
+        
+        <div class="test-info">
+            <h4><i class="fas fa-info-circle"></i> How to Test</h4>
+            <ul>
+                <li><strong>Click on any train card</strong> to see the notification modal</li>
+                <li><strong>Switch roles</strong> to see different information and actions</li>
+                <li><strong>Employee view:</strong> Basic train information and limited actions</li>
+                <li><strong>Admin view:</strong> Full details including temperature, maintenance alerts, and admin actions</li>
+                <li><strong>Modal features:</strong> Click outside to close, press Escape to close, smooth animations</li>
+            </ul>
+        </div>
+        
+        <div class="instructions">
+            <h3><i class="fas fa-lightbulb"></i> Instructions</h3>
+            <p>• Click on any train card below to trigger the notification modal</p>
+            <p>• The modal will show different information based on your selected role</p>
+            <p>• Employees see basic train data, admins see additional system information</p>
+            <p>• Use the action buttons in the modal to test different functionalities</p>
+        </div>
+        
+        <div class="train-grid" id="trainGrid">
+            <!-- Train cards will be generated here -->
+        </div>
+    </div>
+
+    <script>
+        let currentRole = 'employee';
+        
+        // Sample train data
+        const sampleTrains = [
+            {
+                id: 'KMRL-001',
+                status: 'On Time',
+                route: 'North-South Line',
+                currentStation: 'Aluva',
+                nextStation: 'Pulinchodu',
+                eta: '2 min',
+                speed: '45 km/h',
+                passengers: 180,
+                temperature: 28,
+                powerLevel: '95%',
+                alerts: [],
+                delay: 0
+            },
+            {
+                id: 'KMRL-002',
+                status: 'Delayed',
+                route: 'South-North Line',
+                currentStation: 'M.G Road',
+                nextStation: 'Town Hall',
+                eta: '8 min',
+                speed: '25 km/h',
+                passengers: 220,
+                temperature: 31,
+                powerLevel: '87%',
+                alerts: ['Signal delay', 'High passenger load'],
+                delay: 5
+            },
+            {
+                id: 'KMRL-003',
+                status: 'Approaching',
+                route: 'Central Loop',
+                currentStation: 'Kaloor',
+                nextStation: 'JLN Stadium',
+                eta: '1 min',
+                speed: '35 km/h',
+                passengers: 150,
+                temperature: 26,
+                powerLevel: '92%',
+                alerts: [],
+                delay: 0
+            },
+            {
+                id: 'KMRL-004',
+                status: 'Boarding',
+                route: 'Express Line',
+                currentStation: 'Cochin University',
+                nextStation: 'Pathadipalam',
+                eta: '0 min',
+                speed: '0 km/h',
+                passengers: 195,
+                temperature: 29,
+                powerLevel: '89%',
+                alerts: ['Maintenance due'],
+                delay: 0
+            },
+            {
+                id: 'KMRL-005',
+                status: 'On Time',
+                route: 'North-South Line',
+                currentStation: 'Vyttila',
+                nextStation: 'Thaikoodam',
+                eta: '4 min',
+                speed: '42 km/h',
+                passengers: 165,
+                temperature: 27,
+                powerLevel: '94%',
+                alerts: [],
+                delay: 0
+            },
+            {
+                id: 'KMRL-006',
+                status: 'Delayed',
+                route: 'South-North Line',
+                currentStation: 'Ernakulam South',
+                nextStation: 'Kadavanthra',
+                eta: '12 min',
+                speed: '20 km/h',
+                passengers: 240,
+                temperature: 32,
+                powerLevel: '82%',
+                alerts: ['Power issue', 'Overcrowded'],
+                delay: 8
+            }
+        ];
+        
+        function switchRole(role) {
+            currentRole = role;
+            
+            // Update button states
+            document.getElementById('employeeRole').classList.toggle('active', role === 'employee');
+            document.getElementById('adminRole').classList.toggle('active', role === 'admin');
+            
+            // Update role display
+            document.getElementById('currentRole').textContent = `Current Role: ${role.charAt(0).toUpperCase() + role.slice(1)}`;
+            
+            // Regenerate train cards
+            generateTrainCards();
+        }
+        
+        function generateTrainCards() {
+            const trainGrid = document.getElementById('trainGrid');
+            trainGrid.innerHTML = '';
+            
+            sampleTrains.forEach(train => {
+                const card = document.createElement('div');
+                card.className = 'train-card';
+                
+                const statusClass = `status-${train.status.toLowerCase().replace(' ', '-')}`;
+                const isAdmin = currentRole === 'admin';
+                
+                card.innerHTML = `
+                    <div class="train-header">
+                        <div class="train-id">${train.id}</div>
+                        <div class="status-badge ${statusClass}">${train.status}</div>
+                    </div>
+                    
+                    <div class="train-info">
+                        <div class="info-item">
+                            <div class="info-label">Current Station</div>
+                            <div class="info-value">${train.currentStation}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Next Station</div>
+                            <div class="info-value">${train.nextStation}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="train-metrics">
+                        <div class="metric-item">
+                            <i class="fas fa-clock"></i>
+                            <span class="metric-label">ETA:</span>
+                            <span class="metric-value">${train.eta}</span>
+                        </div>
+                        <div class="metric-item">
+                            <i class="fas fa-tachometer-alt"></i>
+                            <span class="metric-label">Speed:</span>
+                            <span class="metric-value">${train.speed}</span>
+                        </div>
+                        <div class="metric-item">
+                            <i class="fas fa-users"></i>
+                            <span class="metric-label">Passengers:</span>
+                            <span class="metric-value">${train.passengers}</span>
+                        </div>
+                        <div class="metric-item">
+                            <i class="fas fa-route"></i>
+                            <span class="metric-label">Route:</span>
+                            <span class="metric-value">${train.route}</span>
+                        </div>
+                    </div>
+                    
+                    ${isAdmin ? `
+                        <div class="admin-info">
+                            <i class="fas fa-thermometer-half"></i>
+                            Temperature: ${train.temperature}°C | Power: ${train.powerLevel}
+                            ${train.alerts.length > 0 ? ` | ${train.alerts.length} Alert(s)` : ''}
+                        </div>
+                    ` : ''}
+                    
+                    <div class="train-actions">
+                        <button class="action-btn btn-primary" onclick="event.stopPropagation(); viewTrainDetails('${train.id}')">
+                            <i class="fas fa-eye"></i> View Details
+                        </button>
+                        <button class="action-btn btn-info" onclick="event.stopPropagation(); trackTrain('${train.id}')">
+                            <i class="fas fa-map"></i> Track
+                        </button>
+                        ${train.status === 'Delayed' ? `
+                            ${isAdmin ? `
+                                <button class="action-btn btn-warning" onclick="event.stopPropagation(); sendAlert('${train.id}')">
+                                    <i class="fas fa-bell"></i> Send Alert
+                                </button>
+                            ` : `
+                                <button class="action-btn btn-warning" onclick="event.stopPropagation(); reportIssue('${train.id}')">
+                                    <i class="fas fa-flag"></i> Report
+                                </button>
+                            `}
+                        ` : ''}
+                    </div>
+                `;
+                
+                // Add click handler
+                card.addEventListener('click', () => {
+                    showTrainNotification(train);
+                });
+                
+                trainGrid.appendChild(card);
+            });
+        }
+        
+        // Initialize
+        generateTrainCards();
+        
+        // Global notification functions (simplified for testing)
+        function viewTrainDetails(trainId) {
+            alert(`Viewing details for ${trainId}`);
+        }
+        
+        function trackTrain(trainId) {
+            alert(`Tracking ${trainId} on map`);
+        }
+        
+        function sendAlert(trainId) {
+            alert(`Alert sent for ${trainId}`);
+        }
+        
+        function reportIssue(trainId) {
+            alert(`Issue reported for ${trainId}`);
+        }
+    </script>
+
+    <!-- Include the actual notification system -->
+    <script>
+        // Simplified version of the notification system for testing
+        function showTrainNotification(train) {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.8);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 10000;
+                opacity: 0;
+                transition: opacity 0.3s ease;
+            `;
+            
+            const isAdmin = currentRole === 'admin';
+            const statusColor = train.status === 'Delayed' ? '#dc3545' : 
+                               train.status === 'Approaching' ? '#ffc107' : 
+                               train.status === 'Boarding' ? '#17a2b8' : '#28a745';
+            
+            modal.innerHTML = `
+                <div style="
+                    background: var(--bg-secondary);
+                    border-radius: 12px;
+                    width: 90%;
+                    max-width: 500px;
+                    max-height: 80vh;
+                    overflow-y: auto;
+                    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+                    transform: scale(0.9);
+                    transition: transform 0.3s ease;
+                ">
+                    <div style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        padding: 20px 24px;
+                        border-bottom: 1px solid var(--border-color);
+                    ">
+                        <div style="
+                            display: flex;
+                            align-items: center;
+                            gap: 12px;
+                            font-size: 1.2rem;
+                            font-weight: 600;
+                            color: var(--text-primary);
+                        ">
+                            <i class="fas fa-train" style="color: var(--primary);"></i>
+                            ${train.id}
+                        </div>
+                        <button onclick="closeModal()" style="
+                            background: none;
+                            border: none;
+                            color: var(--muted);
+                            font-size: 1.2rem;
+                            cursor: pointer;
+                            padding: 8px;
+                            border-radius: 6px;
+                            transition: all 0.2s ease;
+                        ">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    
+                    <div style="padding: 24px;">
+                        <div style="
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin-bottom: 20px;
+                        ">
+                            <div style="
+                                padding: 8px 16px;
+                                border-radius: 20px;
+                                font-size: 0.9rem;
+                                font-weight: 500;
+                                color: white;
+                                background: ${statusColor};
+                            ">${train.status}</div>
+                            <div style="
+                                display: flex;
+                                align-items: center;
+                                gap: 8px;
+                                color: var(--muted);
+                                font-size: 0.9rem;
+                            ">
+                                <i class="fas fa-route"></i> ${train.route}
+                            </div>
+                        </div>
+                        
+                        <div style="
+                            display: grid;
+                            grid-template-columns: repeat(2, 1fr);
+                            gap: 16px;
+                            margin-bottom: 20px;
+                        ">
+                            <div style="
+                                display: flex;
+                                align-items: center;
+                                gap: 12px;
+                                padding: 12px;
+                                background: var(--bg-primary);
+                                border-radius: 8px;
+                            ">
+                                <i class="fas fa-map-marker-alt" style="color: var(--primary);"></i>
+                                <div>
+                                    <div style="font-size: 0.8rem; color: var(--muted);">CURRENT STATION</div>
+                                    <div style="font-weight: 500; color: var(--text-primary);">${train.currentStation}</div>
+                                </div>
+                            </div>
+                            
+                            <div style="
+                                display: flex;
+                                align-items: center;
+                                gap: 12px;
+                                padding: 12px;
+                                background: var(--bg-primary);
+                                border-radius: 8px;
+                            ">
+                                <i class="fas fa-flag-checkered" style="color: var(--primary);"></i>
+                                <div>
+                                    <div style="font-size: 0.8rem; color: var(--muted);">NEXT STATION</div>
+                                    <div style="font-weight: 500; color: var(--text-primary);">${train.nextStation}</div>
+                                </div>
+                            </div>
+                            
+                            <div style="
+                                display: flex;
+                                align-items: center;
+                                gap: 12px;
+                                padding: 12px;
+                                background: var(--bg-primary);
+                                border-radius: 8px;
+                            ">
+                                <i class="fas fa-clock" style="color: var(--primary);"></i>
+                                <div>
+                                    <div style="font-size: 0.8rem; color: var(--muted);">ETA</div>
+                                    <div style="font-weight: 500; color: var(--text-primary);">${train.eta}</div>
+                                </div>
+                            </div>
+                            
+                            <div style="
+                                display: flex;
+                                align-items: center;
+                                gap: 12px;
+                                padding: 12px;
+                                background: var(--bg-primary);
+                                border-radius: 8px;
+                            ">
+                                <i class="fas fa-tachometer-alt" style="color: var(--primary);"></i>
+                                <div>
+                                    <div style="font-size: 0.8rem; color: var(--muted);">SPEED</div>
+                                    <div style="font-weight: 500; color: var(--text-primary);">${train.speed}</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        ${train.alerts.length > 0 ? `
+                            <div style="
+                                background: var(--warning);
+                                color: white;
+                                border-radius: 8px;
+                                padding: 16px;
+                                margin-bottom: 20px;
+                            ">
+                                <div style="
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 8px;
+                                    font-weight: 600;
+                                    margin-bottom: 12px;
+                                ">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    Alerts & Issues
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 8px;">
+                                    ${train.alerts.map(alert => `
+                                        <div style="
+                                            display: flex;
+                                            align-items: center;
+                                            gap: 8px;
+                                            padding: 8px 12px;
+                                            background: rgba(255, 255, 255, 0.1);
+                                            border-radius: 6px;
+                                            font-size: 0.9rem;
+                                        ">
+                                            <i class="fas fa-exclamation-circle"></i>
+                                            ${alert}
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        <div style="display: flex; flex-direction: column; gap: 12px;">
+                            <button style="
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                gap: 8px;
+                                padding: 12px 20px;
+                                border: none;
+                                border-radius: 8px;
+                                font-size: 0.9rem;
+                                font-weight: 500;
+                                cursor: pointer;
+                                background: var(--gradient-primary);
+                                color: white;
+                                transition: all 0.2s ease;
+                            " onclick="trackTrainOnMap('${train.id}')">
+                                <i class="fas fa-map"></i> Track on Map
+                            </button>
+                            
+                            ${isAdmin ? `
+                                <button style="
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+                                    gap: 8px;
+                                    padding: 12px 20px;
+                                    border: none;
+                                    border-radius: 8px;
+                                    font-size: 0.9rem;
+                                    font-weight: 500;
+                                    cursor: pointer;
+                                    background: var(--gradient-warning);
+                                    color: white;
+                                    transition: all 0.2s ease;
+                                " onclick="sendSystemAlert('${train.id}')">
+                                    <i class="fas fa-bell"></i> Send System Alert
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            // Animate in
+            setTimeout(() => {
+                modal.style.opacity = '1';
+                modal.querySelector('div').style.transform = 'scale(1)';
+            }, 10);
+            
+            // Close on outside click
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+            
+            // Store reference for closing
+            window.currentModal = modal;
+        }
+        
+        function closeModal() {
+            if (window.currentModal) {
+                window.currentModal.style.opacity = '0';
+                setTimeout(() => {
+                    document.body.removeChild(window.currentModal);
+                    window.currentModal = null;
+                }, 300);
+            }
+        }
+        
+        function trackTrainOnMap(trainId) {
+            alert(`Opening map view for ${trainId}`);
+            closeModal();
+        }
+        
+        function sendSystemAlert(trainId) {
+            alert(`System alert sent for ${trainId}`);
+            closeModal();
+        }
+        
+        // Close with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

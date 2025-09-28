@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Language Switching Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; cursor: pointer; }
+        .nav-item { display: inline-block; margin: 5px; padding: 10px; background: #f0f0f0; }
+        .card h3 { margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Language Switching Test</h1>
+    
+    <div class="test-section">
+        <h2>Language Toggle</h2>
+        <button id="languageToggle">Toggle Language</button>
+        <span id="languageIndicator">EN</span>
+    </div>
+    
+    <div class="test-section">
+        <h2>Navigation Items</h2>
+        <div class="nav-item"><span>Dashboard</span></div>
+        <div class="nav-item"><span>Fleet Management</span></div>
+        <div class="nav-item"><span>Maintenance</span></div>
+        <div class="nav-item"><span>Alerts</span></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Card Titles</h2>
+        <div class="card">
+            <h3>Fleet Status</h3>
+        </div>
+        <div class="card">
+            <h3>Energy Optimization</h3>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Buttons</h2>
+        <button>Refresh Data</button>
+        <button>Generate Report</button>
+        <button>View All Alerts</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test Functions</h2>
+        <button onclick="testTranslation()">Test Translation</button>
+        <button onclick="manualToggleLanguage()">Manual Toggle</button>
+    </div>
+
+    <script>
+// Translation system - Simple toggle between English and Malayalam
+let currentLanguage = 'en';
+const translations = {
+  en: {
+    // Navigation
+    'Dashboard': 'Dashboard',
+    'Fleet Status': 'Fleet Status',
+    'Fleet Management': 'Fleet Management',
+    'Maintenance': 'Maintenance',
+    'Alerts': 'Alerts',
+    'Energy Optimization': 'Energy Optimization',
+    'Refresh Data': 'Refresh Data',
+    'Generate Report': 'Generate Report',
+    'View All Alerts': 'View All Alerts'
+  },
+  ml: {
+    // Navigation
+    'Dashboard': 'ഡാഷ്ബോർഡ്',
+    'Fleet Status': 'ഫ്ലീറ്റ് സ്റ്റാറ്റസ്',
+    'Fleet Management': 'ഫ്ലീറ്റ് മാനേജ്മെന്റ്',
+    'Maintenance': 'പരിപാലനം',
+    'Alerts': 'അലേർട്ടുകൾ',
+    'Energy Optimization': 'ഊർജ്ജ ഒപ്റ്റിമൈസേഷൻ',
+    'Refresh Data': 'ഡാറ്റ റിഫ്രഷ് ചെയ്യുക',
+    'Generate Report': 'റിപ്പോർട്ട് സൃഷ്ടിക്കുക',
+    'View All Alerts': 'എല്ലാ അലേർട്ടുകളും കാണുക'
+  }
+};
+
+function translateText(text) {
+  if (currentLanguage === 'en') {
+    // When switching to English, first try to find if this is Malayalam text
+    const englishText = findEnglishFromMalayalam(text);
+    if (englishText !== text) {
+      // Found English equivalent, use it
+      console.log(`Translating "${text}" (${currentLanguage}) -> "${englishText}"`);
+      return englishText;
+    }
+    // Otherwise, use the text as is (it's already English)
+    console.log(`Translating "${text}" (${currentLanguage}) -> "${text}" (already English)`);
+    return text;
+  } else {
+    // When switching to Malayalam, use the normal translation
+    const translated = translations[currentLanguage][text] || text;
+    console.log(`Translating "${text}" (${currentLanguage}) -> "${translated}"`);
+    return translated;
+  }
+}
+
+// Create reverse mapping function to find English text from Malayalam
+function findEnglishFromMalayalam(malayalamText) {
+  for (const [englishKey, malayalamValue] of Object.entries(translations.ml)) {
+    if (malayalamValue === malayalamText) {
+      return englishKey;
+    }
+  }
+  return malayalamText; // Return original if not found
+}
+
+// Store original English text as data attributes for better translation
+function storeOriginalText() {
+  // Store original text for navigation items
+  document.querySelectorAll('.nav-item span').forEach(span => {
+    if (!span.getAttribute('data-original-text')) {
+      span.setAttribute('data-original-text', span.textContent.trim());
+    }
+  });
+  
+  // Store original text for card titles
+  document.querySelectorAll('.card h3').forEach(h3 => {
+    if (!h3.getAttribute('data-original-text')) {
+      h3.setAttribute('data-original-text', h3.textContent.trim());
+    }
+  });
+  
+  // Store original text for buttons
+  document.querySelectorAll('button').forEach(button => {
+    if (!button.getAttribute('data-original-text')) {
+      button.setAttribute('data-original-text', button.textContent.trim());
+    }
+  });
+}
+
+function updatePageLanguage() {
+  console.log('Updating page language to:', currentLanguage);
+  
+  // Helper function to get the correct translation
+  function getTranslation(text, originalText = null) {
+    // Use original text if available, otherwise use current text
+    const baseText = originalText || text;
+    
+    if (currentLanguage === 'en') {
+      // When switching to English, first try to find if this is Malayalam text
+      const englishText = findEnglishFromMalayalam(text);
+      if (englishText !== text) {
+        // Found English equivalent, use it
+        return englishText;
+      }
+      // Otherwise, use the original English text if available
+      return originalText || text;
+    } else {
+      // When switching to Malayalam, use normal translation
+      return translations[currentLanguage][baseText] || text;
+    }
+  }
+  
+  // Update navigation items
+  document.querySelectorAll('.nav-item span').forEach(span => {
+    const currentText = span.textContent.trim();
+    const storedOriginal = span.getAttribute('data-original-text');
+    const translatedText = getTranslation(currentText, storedOriginal);
+    if (translatedText !== currentText) {
+      console.log(`Nav item: "${currentText}" -> "${translatedText}"`);
+      span.textContent = translatedText;
+    }
+  });
+  
+  // Update all card titles
+  document.querySelectorAll('.card h3').forEach(h3 => {
+    const currentText = h3.textContent.trim();
+    const storedOriginal = h3.getAttribute('data-original-text');
+    const translatedText = getTranslation(currentText, storedOriginal);
+    if (translatedText !== currentText) {
+      console.log(`Card title: "${currentText}" -> "${translatedText}"`);
+      h3.textContent = translatedText;
+    }
+  });
+  
+  // Update button text
+  document.querySelectorAll('button').forEach(button => {
+    const currentText = button.textContent.trim();
+    const storedOriginal = button.getAttribute('data-original-text');
+    const translatedText = getTranslation(currentText, storedOriginal);
+    if (translatedText !== currentText && currentText.length > 0) {
+      console.log(`Button: "${currentText}" -> "${translatedText}"`);
+      button.textContent = translatedText;
+    }
+  });
+}
+
+function setupLanguageToggle() {
+  const languageToggle = document.getElementById('languageToggle');
+  const languageIndicator = document.getElementById('languageIndicator');
+
+  // Toggle language on click
+  languageToggle.addEventListener('click', () => {
+    console.log('Language toggle clicked. Current language:', currentLanguage);
+    
+    // Store original text before switching
+    storeOriginalText();
+    
+    // Toggle between English and Malayalam
+    currentLanguage = currentLanguage === 'en' ? 'ml' : 'en';
+    console.log('New language:', currentLanguage);
+    
+    // Update indicator
+    languageIndicator.textContent = currentLanguage === 'en' ? 'EN' : 'ML';
+    console.log('Updated indicator to:', languageIndicator.textContent);
+    
+    // Update page language
+    updatePageLanguage();
+  });
+
+  // Load saved language preference
+  const savedLanguage = localStorage.getItem('selectedLanguage');
+  console.log('Saved language from localStorage:', savedLanguage);
+  if (savedLanguage && ['en', 'ml'].includes(savedLanguage)) {
+    currentLanguage = savedLanguage;
+    languageIndicator.textContent = currentLanguage === 'en' ? 'EN' : 'ML';
+    console.log('Loaded saved language:', currentLanguage);
+    updatePageLanguage();
+  } else {
+    // Set default to English
+    currentLanguage = 'en';
+    languageIndicator.textContent = 'EN';
+    console.log('Set default language to English');
+  }
+}
+
+// Test function to debug translation
+function testTranslation() {
+  console.log('=== TRANSLATION TEST ===');
+  console.log('Current language:', currentLanguage);
+  console.log('Available languages:', Object.keys(translations));
+  console.log('English translations available:', Object.keys(translations.en).length);
+  console.log('Malayalam translations available:', Object.keys(translations.ml).length);
+  
+  // Test some translations
+  const testWords = ['Dashboard', 'Fleet Status', 'Maintenance', 'Alerts'];
+  testWords.forEach(word => {
+    console.log(`"${word}" -> "${translateText(word)}"`);
+  });
+  
+  // Test navigation elements
+  const navItems = document.querySelectorAll('.nav-item span');
+  console.log('Navigation items found:', navItems.length);
+  navItems.forEach((item, index) => {
+    console.log(`Nav item ${index}: "${item.textContent.trim()}"`);
+  });
+  
+  console.log('=== END TEST ===');
+}
+
+// Manual language toggle function for testing
+function manualToggleLanguage() {
+  console.log('Manual toggle called. Current language:', currentLanguage);
+  currentLanguage = currentLanguage === 'en' ? 'ml' : 'en';
+  console.log('New language:', currentLanguage);
+  
+  // Update indicator
+  const languageIndicator = document.getElementById('languageIndicator');
+  if (languageIndicator) {
+    languageIndicator.textContent = currentLanguage === 'en' ? 'EN' : 'ML';
+    console.log('Updated indicator to:', languageIndicator.textContent);
+  }
+  
+  // Update page language
+  updatePageLanguage();
+}
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', () => {
+  // Store original text for better translation
+  storeOriginalText();
+  
+  setupLanguageToggle();
+});
+    </script>
+</body>
+</html>

@@ -1254,42 +1254,124 @@ async def get_demand():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error loading demand data: {str(e)}")
 
-# Tracking endpoints
+# Optimized tracking endpoints with role-based data filtering
 @tracking_router.get("/tracking")
-async def get_tracking():
+async def get_tracking(user_role: str = "employee", include_sensitive_data: bool = False):
+    """
+    Get live train tracking data with role-based filtering
+    - employee: Basic tracking data (stations, ETA, status)
+    - admin: Full tracking data (positions, detailed metrics, system data)
+    """
     try:
         # Import here to avoid circular imports
-        from main import train_tracker
+        from main import train_tracker, datasets_dir
+        import pandas as pd
+        import numpy as np
+        from datetime import datetime
         
-        # Get train positions
-        train_positions = train_tracker.get_train_positions()
+        # Get train positions from tracker if available, otherwise use CSV data
+        try:
+            train_positions = train_tracker.get_train_positions()
+            use_tracker_data = True
+        except Exception:
+            # Fallback to CSV data if tracker is not available
+            trains_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
+            stations_df = pd.read_csv(os.path.join(datasets_dir, 'metro_stations.csv'))
+            station_names = stations_df['station_name'].tolist()
+            use_tracker_data = False
         
-        # Convert to tracking format
         tracking_data = []
-        for trainset_id, position in train_positions.items():
-            tracking_data.append({
-                "trainset_id": trainset_id,
-                "current_station": position.current_station,
-                "next_station": position.next_station,
-                "route": position.route,
-                "status": position.status.value,
-                "position": {
-                    "lat": position.position_lat,
-                    "lon": position.position_lon
-                },
-                "speed": position.speed,
-                "direction": position.direction,
-                "delay_minutes": position.delay_minutes,
-                "passenger_count": position.passenger_count,
-                "capacity": position.capacity,
-                "last_update": position.last_update.isoformat(),
-                "estimated_arrival": position.estimated_arrival.isoformat(),
-                "estimated_departure": position.estimated_departure.isoformat()
-            })
         
-        return {"tracking": tracking_data}
+        if use_tracker_data:
+            # Use advanced tracker data
+            for trainset_id, position in train_positions.items():
+                base_data = {
+                    "id": trainset_id,
+                    "current_station": position.current_station,
+                    "next_station": position.next_station,
+                    "route": position.route,
+                    "status": position.status.value,
+                    "eta": f"{position.delay_minutes + 3} min",  # Approximate ETA
+                    "speed": f"{position.speed} km/h",
+                    "passengers": position.passenger_count,
+                    "delay": position.delay_minutes
+                }
+                
+                # Add admin-only data if requested
+                if user_role == "admin" and include_sensitive_data:
+                    base_data.update({
+                        "position": {
+                            "lat": position.position_lat,
+                            "lon": position.position_lon
+                        },
+                        "direction": position.direction,
+                        "capacity": position.capacity,
+                        "last_update": position.last_update.isoformat(),
+                        "estimated_arrival": position.estimated_arrival.isoformat(),
+                        "estimated_departure": position.estimated_departure.isoformat(),
+                        "temperature": np.random.randint(25, 35),
+                        "power_level": f"{np.random.randint(80, 100)}%",
+                        "maintenance_due": np.random.choice([True, False], p=[0.1, 0.9])
+                    })
+                
+                tracking_data.append(base_data)
+        else:
+            # Use CSV-based data generation for fallback
+            for _, row in trains_df.head(18).iterrows():  # Show 18 trains
+                current_station = np.random.choice(station_names)
+                eta = np.random.randint(1, 15)
+                speed = np.random.randint(35, 50)
+                passengers = np.random.randint(70, 100)
+                delay = np.random.randint(0, 5) if np.random.random() < 0.2 else 0
+                
+                status = "Delayed" if delay > 0 else ("Approaching" if eta <= 3 else "On Time")
+                
+                base_data = {
+                    "id": row['trainset_id'],
+                    "current_station": current_station,
+                    "next_station": station_names[(station_names.index(current_station) + 1) % len(station_names)],
+                    "route": np.random.choice(['North-South', 'South-North', 'Central Loop', 'Express']),
+                    "status": status,
+                    "eta": f"{eta} min",
+                    "speed": f"{speed} km/h",
+                    "passengers": passengers,
+                    "delay": delay
+                }
+                
+                # Add admin-only data if requested
+                if user_role == "admin" and include_sensitive_data:
+                    base_data.update({
+                        "temperature": np.random.randint(25, 35),
+                        "power_level": f"{np.random.randint(80, 100)}%",
+                        "maintenance_due": np.random.choice([True, False], p=[0.1, 0.9]),
+                        "alerts": ["Signal delay"] if delay > 0 else [],
+                        "system_health": np.random.choice(['Excellent', 'Good', 'Fair']),
+                        "energy_efficiency": f"{np.random.randint(85, 98)}%"
+                    })
+                
+                tracking_data.append(base_data)
+        
+        # Add metadata
+        response_data = {
+            "trains": tracking_data,
+            "timestamp": datetime.now().isoformat(),
+            "total_trains": len(tracking_data),
+            "data_source": "tracker" if use_tracker_data else "csv_fallback",
+            "user_role": user_role,
+            "sensitive_data_included": user_role == "admin" and include_sensitive_data
+        }
+        
+        return response_data
+        
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error loading tracking data: {str(e)}")
+        print(f"Error loading tracking data: {e}")
+        # Return minimal fallback data
+        return {
+            "trains": [],
+            "error": "Unable to load tracking data",
+            "timestamp": datetime.now().isoformat(),
+            "fallback": True
+        }
 
 # Maximo endpoints
 @maximo_router.get("/maximo")
@@ -3257,47 +3339,7 @@ async def get_sensor_health_dashboard():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to get sensor health dashboard: {str(e)}")
 
-# Tracking endpoints
-@tracking_router.get("/tracking")
-async def get_tracking():
-    try:
-        # Import here to avoid circular imports
-        from main import datasets_dir
-        import pandas as pd
-        import numpy as np
-        
-        # Load real data from CSV files
-        trains_df = pd.read_csv(os.path.join(datasets_dir, 'trainsets_ml_ready.csv'))
-        stations_df = pd.read_csv(os.path.join(datasets_dir, 'metro_stations.csv'))
-        
-        # Prepare tracking data from real train data
-        trains_list = []
-        station_names = stations_df['station_name'].tolist()
-        
-        for _, row in trains_df.head(8).iterrows():
-            # Simulate real-time tracking data
-            current_station = np.random.choice(station_names)
-            eta = np.random.randint(1, 15)
-            speed = np.random.randint(35, 50)
-            passengers = np.random.randint(70, 100)
-            delay = np.random.randint(0, 5) if np.random.random() < 0.2 else 0
-            
-            status = "Delayed" if delay > 0 else ("Approaching" if eta <= 3 else "On Time")
-            
-            trains_list.append({
-                "id": row['trainset_id'],
-                "station": current_station,
-                "eta": f"{eta} min",
-                "status": status,
-                "speed": f"{speed} km/h",
-                "passengers": passengers,
-                "delay": delay
-            })
-        
-        return {"trains": trains_list}
-    except Exception as e:
-        print(f"Error loading tracking data: {e}")
-        return {"error": "Unable to load tracking data"}
+# Removed duplicate tracking endpoint - consolidated with the main tracking endpoint above
 
 @tracking_router.post("/tracking/initialize-trains")
 async def initialize_train_tracking():
