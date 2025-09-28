@@ -2609,9 +2609,17 @@ async function loadAnalytics(){
           legend: {
             position: 'bottom',
             labels: {
-              padding: 20,
+              padding: 10,
               usePointStyle: true
             }
+          }
+        },
+        layout: {
+          padding: {
+            top: 10,
+            bottom: 10,
+            left: 10,
+            right: 10
           }
         }
       }
