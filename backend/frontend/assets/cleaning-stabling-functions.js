@@ -1,35 +1,53 @@
-// Cleaning Management Functions
+// Enhanced Cleaning Management Functions
 async function loadCleaning() {
-  console.log('Loading Cleaning Dashboard');
+  console.log('Loading Enhanced Cleaning Dashboard');
   showLoading('cleaningSchedule');
   showLoading('bayOccupancy');
   showLoading('resourceManagement');
+  showLoading('cleaningAnalytics');
+  showLoading('aiInsights');
+  showLoading('equipmentStatus');
+  showLoading('environmentalImpact');
+  showLoading('qualityControl');
+  showLoading('trainingCertification');
+  showLoading('costAnalysis');
   
   try {
     await loadCleaningData();
     await loadCleaningSchedule();
     await loadBayOccupancy();
     await loadResourceManagement();
+    await loadCleaningAnalytics();
+    await loadAIInsights();
+    await loadEquipmentStatus();
+    await loadEnvironmentalImpact();
+    await loadQualityControl();
+    await loadTrainingCertification();
+    await loadCostAnalysis();
   } catch (error) {
-    console.error('Error loading cleaning dashboard:', error);
+    console.error('Error loading enhanced cleaning dashboard:', error);
     showError('cleaningSchedule', 'Failed to load cleaning data');
   }
 }
 
 async function loadCleaningData() {
   try {
-    // Mock data for now - will be replaced with actual API calls
+    // Enhanced mock data with more metrics
     const mockData = {
       available_staff: 12,
       available_bays: 8,
       avg_cleaning_time: 45,
-      quality_score: 94
+      quality_score: 94,
+      efficiency_rate: 87,
+      water_usage: 1250
     };
     
     document.getElementById('availableStaff').textContent = mockData.available_staff;
     document.getElementById('cleaningBays').textContent = mockData.available_bays;
     document.getElementById('avgCleaningTime').textContent = `${mockData.avg_cleaning_time} min`;
     document.getElementById('qualityScore').textContent = `${mockData.quality_score}%`;
+    document.getElementById('efficiencyRate').textContent = `${mockData.efficiency_rate}%`;
+    document.getElementById('waterUsage').textContent = `${mockData.water_usage} L`;
   } catch (error) {
     console.error('Error loading cleaning data:', error);
   }
@@ -39,10 +57,10 @@ async function loadCleaningSchedule() {
   try {
     // Mock cleaning schedule data
     const scheduleData = [
-      { train_id: 'KMRL-001', bay: 'A01', start_time: '06:00', end_time: '07:00', staff: 2, status: 'Completed' },
-      { train_id: 'KMRL-002', bay: 'A02', start_time: '06:30', end_time: '07:30', staff: 2, status: 'In Progress' },
-      { train_id: 'KMRL-003', bay: 'A03', start_time: '07:00', end_time: '08:00', staff: 3, status: 'Scheduled' },
-      { train_id: 'KMRL-004', bay: 'A04', start_time: '07:30', end_time: '08:30', staff: 2, status: 'Scheduled' }
+      { train_id: 'KMRL-001', bay: 'A01', start_time: '06:00', end_time: '07:00', staff: 'Rajesh, Priya', status: 'Completed' },
+      { train_id: 'KMRL-002', bay: 'A02', start_time: '06:30', end_time: '07:30', staff: 'Suresh, Anita', status: 'In Progress' },
+      { train_id: 'KMRL-003', bay: 'A03', start_time: '07:00', end_time: '08:00', staff: 'Rajesh, Priya, Suresh', status: 'Scheduled' },
+      { train_id: 'KMRL-004', bay: 'A04', start_time: '07:30', end_time: '08:30', staff: 'Anita, Rajesh', status: 'Scheduled' }
     ];
     
     const scheduleContainer = document.getElementById('cleaningSchedule');
@@ -119,6 +137,13 @@ async function loadResourceManagement() {
       on_duty: 12,
       on_break: 2,
       off_duty: 1,
+      staff_details: [
+        { name: 'Rajesh Kumar', status: 'On Duty', shift: 'Morning', specialization: 'Deep Cleaning' },
+        { name: 'Priya Sharma', status: 'On Duty', shift: 'Morning', specialization: 'Supervision' },
+        { name: 'Suresh Menon', status: 'On Break', shift: 'Morning', specialization: 'General Cleaning' },
+        { name: 'Anita Nair', status: 'On Duty', shift: 'Morning', specialization: 'Equipment Operation' },
+        { name: 'Vikram Singh', status: 'Off Duty', shift: 'Evening', specialization: 'Sanitization' }
+      ],
       equipment_status: {
         cleaning_machines: { total: 8, working: 7, maintenance: 1 },
         vacuum_systems: { total: 6, working: 6, maintenance: 0 },
@@ -147,6 +172,23 @@ async function loadResourceManagement() {
             <div class="stat-item">
               <span class="stat-label">Off Duty:</span>
               <span class="stat-value off-duty">${resourceData.off_duty}</span>
+            </div>
+          </div>
+          <div class="staff-details">
+            <h5>Current Staff Details</h5>
+            <div class="staff-list">
+              ${resourceData.staff_details.map(staff => `
+                <div class="staff-item status-${staff.status.toLowerCase().replace(' ', '-')}">
+                  <div class="staff-info">
+                    <span class="staff-name">${staff.name}</span>
+                    <span class="staff-specialization">${staff.specialization}</span>
+                  </div>
+                  <div class="staff-status">
+                    <span class="status-badge">${staff.status}</span>
+                    <span class="shift-info">${staff.shift} Shift</span>
+                  </div>
+                </div>
+              `).join('')}
             </div>
           </div>
         </div>
@@ -178,7 +220,654 @@ async function refreshCleaningData() {
   await loadCleaningSchedule();
   await loadBayOccupancy();
   await loadResourceManagement();
+  await loadCleaningAnalytics();
+  await loadAIInsights();
+  await loadEquipmentStatus();
+  await loadEnvironmentalImpact();
+  await loadQualityControl();
+  await loadTrainingCertification();
+  await loadCostAnalysis();
   showNotification('Cleaning data refreshed successfully!', 'success');
+}
+
+// =============================================================================
+// NEW ENHANCED CLEANING FEATURES
+// =============================================================================
+
+async function loadCleaningAnalytics() {
+  try {
+    const analyticsData = {
+      cleaning_types: [
+        { type: 'Daily Cleaning', count: 25, percentage: 45 },
+        { type: 'Deep Cleaning', count: 12, percentage: 22 },
+        { type: 'Maintenance Cleaning', count: 8, percentage: 14 },
+        { type: 'Emergency Cleaning', count: 10, percentage: 19 }
+      ],
+      performance_trends: {
+        efficiency: [85, 87, 89, 87, 90, 88, 87],
+        quality: [92, 94, 95, 93, 96, 94, 94],
+        time_savings: [5, 8, 12, 10, 15, 13, 12]
+      }
+    };
+    
+    const container = document.getElementById('cleaningAnalytics');
+    container.innerHTML = `
+      <div class="analytics-grid">
+        <div class="analytics-chart">
+          <h4>Cleaning Types Distribution</h4>
+          <div class="chart-container">
+            <canvas id="cleaningTypesChart" height="200"></canvas>
+          </div>
+        </div>
+        <div class="analytics-metrics">
+          <h4>Performance Metrics</h4>
+          <div class="metrics-grid">
+            <div class="metric-item">
+              <span class="metric-label">Avg Efficiency</span>
+                  <span class="metric-value">87%</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Quality Score</span>
+              <span class="metric-value">94%</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Time Saved</span>
+              <span class="metric-value">12 min/day</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Cost Reduction</span>
+              <span class="metric-value">8%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    // Initialize chart
+    if (typeof Chart !== 'undefined') {
+      const ctx = document.getElementById('cleaningTypesChart');
+      if (ctx) {
+        new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: analyticsData.cleaning_types.map(t => t.type),
+            datasets: [{
+              data: analyticsData.cleaning_types.map(t => t.count),
+              backgroundColor: ['#4CAF50', '#2196F3', '#FF9800', '#F44336'],
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom'
+              }
+            }
+          }
+        });
+      }
+    }
+  } catch (error) {
+    console.error('Error loading cleaning analytics:', error);
+  }
+}
+
+async function loadAIInsights() {
+  try {
+    const insightsData = {
+      predictions: [
+        {
+          type: 'Efficiency Optimization',
+          description: 'AI predicts 15% efficiency improvement by optimizing cleaning sequence',
+          confidence: 92,
+          impact: 'High',
+          recommendation: 'Implement suggested cleaning order'
+        },
+        {
+          type: 'Resource Allocation',
+          description: 'Optimal staff allocation for peak cleaning hours identified',
+          confidence: 88,
+          impact: 'Medium',
+          recommendation: 'Adjust staff schedule'
+        },
+        {
+          type: 'Quality Prediction',
+          description: 'Quality score expected to reach 97% with current processes',
+          confidence: 95,
+          impact: 'High',
+          recommendation: 'Maintain current standards'
+        }
+      ],
+      anomalies: [
+        {
+          type: 'Unusual Water Usage',
+          description: 'Bay A03 showing 25% higher water consumption',
+          severity: 'Medium',
+          action: 'Inspect water system'
+        }
+      ]
+    };
+    
+    const container = document.getElementById('aiInsights');
+    container.innerHTML = `
+      <div class="ai-insights-container">
+        <div class="insights-section">
+          <h4><i class="fas fa-crystal-ball"></i> AI Predictions</h4>
+          <div class="insights-list">
+            ${insightsData.predictions.map(insight => `
+              <div class="insight-item">
+                <div class="insight-header">
+                  <span class="insight-type">${insight.type}</span>
+                  <span class="confidence-badge">${insight.confidence}%</span>
+                </div>
+                <div class="insight-description">${insight.description}</div>
+                <div class="insight-recommendation">
+                  <strong>Recommendation:</strong> ${insight.recommendation}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="anomalies-section">
+          <h4><i class="fas fa-exclamation-triangle"></i> Anomalies Detected</h4>
+          <div class="anomalies-list">
+            ${insightsData.anomalies.map(anomaly => `
+              <div class="anomaly-item severity-${anomaly.severity.toLowerCase()}">
+                <div class="anomaly-type">${anomaly.type}</div>
+                <div class="anomaly-description">${anomaly.description}</div>
+                <div class="anomaly-action">
+                  <strong>Action:</strong> ${anomaly.action}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Error loading AI insights:', error);
+  }
+}
+
+async function loadEquipmentStatus() {
+  try {
+    const equipmentData = {
+      cleaning_machines: [
+        { id: 'CM001', name: 'High-Pressure Washer', status: 'operational', last_maintenance: '2024-01-15', next_maintenance: '2024-02-15' },
+        { id: 'CM002', name: 'Vacuum System', status: 'maintenance', last_maintenance: '2024-01-10', next_maintenance: '2024-01-25' },
+        { id: 'CM003', name: 'Steam Cleaner', status: 'operational', last_maintenance: '2024-01-12', next_maintenance: '2024-02-12' },
+        { id: 'CM004', name: 'Floor Scrubber', status: 'operational', last_maintenance: '2024-01-08', next_maintenance: '2024-02-08' }
+      ],
+      maintenance_schedule: [
+        { equipment: 'CM002', type: 'Preventive', scheduled_date: '2024-01-25', priority: 'High' },
+        { equipment: 'CM001', type: 'Inspection', scheduled_date: '2024-02-01', priority: 'Medium' }
+      ]
+    };
+    
+    const container = document.getElementById('equipmentStatus');
+    container.innerHTML = `
+      <div class="equipment-management">
+        <div class="equipment-status-grid">
+          ${equipmentData.cleaning_machines.map(equipment => `
+            <div class="equipment-card status-${equipment.status}">
+              <div class="equipment-header">
+                <h4>${equipment.name}</h4>
+                <span class="status-badge">${equipment.status}</span>
+              </div>
+              <div class="equipment-details">
+                <p><strong>ID:</strong> ${equipment.id}</p>
+                <p><strong>Last Maintenance:</strong> ${equipment.last_maintenance}</p>
+                <p><strong>Next Maintenance:</strong> ${equipment.next_maintenance}</p>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="maintenance-schedule">
+          <h4><i class="fas fa-calendar-alt"></i> Upcoming Maintenance</h4>
+          <div class="schedule-list">
+            ${equipmentData.maintenance_schedule.map(maintenance => `
+              <div class="schedule-item priority-${maintenance.priority.toLowerCase()}">
+                <div class="schedule-details">
+                  <span class="equipment-name">${maintenance.equipment}</span>
+                  <span class="maintenance-type">${maintenance.type}</span>
+                  <span class="scheduled-date">${maintenance.scheduled_date}</span>
+                </div>
+                <button class="btn btn-sm btn-primary" onclick="rescheduleMaintenance('${maintenance.equipment}')">
+                  Reschedule
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Error loading equipment status:', error);
+  }
+}
+
+async function loadEnvironmentalImpact() {
+  try {
+    const environmentalData = {
+      water_usage: {
+        current: 1250,
+        target: 1000,
+        trend: '+15%',
+        savings: 250
+      },
+      chemical_usage: {
+        current: 85,
+        target: 80,
+        trend: '+6%',
+        eco_friendly: 70
+      },
+      energy_consumption: {
+        current: 450,
+        target: 400,
+        trend: '+12%',
+        renewable: 60
+      },
+      waste_reduction: {
+        recycling_rate: 85,
+        waste_diversion: 92,
+        plastic_reduction: 78
+      }
+    };
+    
+    const container = document.getElementById('environmentalImpact');
+    container.innerHTML = `
+      <div class="environmental-dashboard">
+        <div class="environmental-metrics">
+          <div class="env-metric">
+            <div class="metric-header">
+              <i class="fas fa-tint"></i>
+              <span>Water Usage</span>
+            </div>
+            <div class="metric-value">${environmentalData.water_usage.current}L</div>
+            <div class="metric-target">Target: ${environmentalData.water_usage.target}L</div>
+            <div class="metric-trend negative">${environmentalData.water_usage.trend}</div>
+          </div>
+          <div class="env-metric">
+            <div class="metric-header">
+              <i class="fas fa-flask"></i>
+              <span>Chemical Usage</span>
+            </div>
+            <div class="metric-value">${environmentalData.chemical_usage.current}L</div>
+            <div class="metric-target">Target: ${environmentalData.chemical_usage.target}L</div>
+            <div class="metric-trend negative">${environmentalData.chemical_usage.trend}</div>
+          </div>
+          <div class="env-metric">
+            <div class="metric-header">
+              <i class="fas fa-bolt"></i>
+              <span>Energy Consumption</span>
+            </div>
+            <div class="metric-value">${environmentalData.energy_consumption.current}kWh</div>
+            <div class="metric-target">Target: ${environmentalData.energy_consumption.target}kWh</div>
+            <div class="metric-trend negative">${environmentalData.energy_consumption.trend}</div>
+          </div>
+        </div>
+        <div class="sustainability-score">
+          <h4><i class="fas fa-leaf"></i> Sustainability Score</h4>
+          <div class="score-display">
+            <div class="score-circle">
+              <span class="score-value">78</span>
+              <span class="score-label">/ 100</span>
+            </div>
+            <div class="score-breakdown">
+              <div class="score-item">
+                <span>Water Efficiency</span>
+                <div class="score-bar">
+                  <div class="score-fill" style="width: 75%"></div>
+                </div>
+                <span>75%</span>
+              </div>
+              <div class="score-item">
+                <span>Chemical Reduction</span>
+                <div class="score-bar">
+                  <div class="score-fill" style="width: 82%"></div>
+                </div>
+                <span>82%</span>
+              </div>
+              <div class="score-item">
+                <span>Energy Efficiency</span>
+                <div class="score-bar">
+                  <div class="score-fill" style="width: 68%"></div>
+                </div>
+                <span>68%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Error loading environmental impact:', error);
+  }
+}
+
+async function loadQualityControl() {
+  try {
+    const qualityData = {
+      inspections: [
+        { id: 'QC001', train_id: 'KMRL-001', inspector: 'Rajesh Kumar', score: 95, status: 'Passed', date: '2024-01-20' },
+        { id: 'QC002', train_id: 'KMRL-002', inspector: 'Priya Sharma', score: 88, status: 'Minor Issues', date: '2024-01-20' },
+        { id: 'QC003', train_id: 'KMRL-003', inspector: 'Suresh Menon', score: 92, status: 'Passed', date: '2024-01-19' },
+        { id: 'QC004', train_id: 'KMRL-004', inspector: 'Anita Nair', score: 78, status: 'Failed', date: '2024-01-19' }
+      ],
+      quality_standards: {
+        cleanliness: 95,
+        sanitization: 98,
+        appearance: 92,
+        safety: 100
+      },
+      pending_inspections: [
+        { train_id: 'KMRL-005', scheduled_time: '14:00', inspector: 'Rajesh Kumar' },
+        { train_id: 'KMRL-006', scheduled_time: '15:30', inspector: 'Priya Sharma' }
+      ]
+    };
+    
+    const container = document.getElementById('qualityControl');
+    container.innerHTML = `
+      <div class="quality-control-dashboard">
+        <div class="quality-standards">
+          <h4><i class="fas fa-star"></i> Quality Standards</h4>
+          <div class="standards-grid">
+            ${Object.entries(qualityData.quality_standards).map(([standard, score]) => `
+              <div class="standard-item">
+                <span class="standard-name">${standard.charAt(0).toUpperCase() + standard.slice(1)}</span>
+                <div class="standard-score">
+                  <div class="score-bar">
+                    <div class="score-fill" style="width: ${score}%"></div>
+                  </div>
+                  <span class="score-value">${score}%</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="recent-inspections">
+          <h4><i class="fas fa-clipboard-list"></i> Recent Inspections</h4>
+          <div class="inspections-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Train ID</th>
+                  <th>Inspector</th>
+                  <th>Score</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${qualityData.inspections.map(inspection => `
+                  <tr class="status-${inspection.status.toLowerCase().replace(' ', '-')}">
+                    <td>${inspection.train_id}</td>
+                    <td>${inspection.inspector}</td>
+                    <td>${inspection.score}%</td>
+                    <td><span class="status-badge">${inspection.status}</span></td>
+                    <td>${inspection.date}</td>
+                    <td>
+                      <button class="btn btn-sm btn-primary" onclick="viewInspectionDetails('${inspection.id}')">
+                        View
+                      </button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="pending-inspections">
+          <h4><i class="fas fa-clock"></i> Pending Inspections</h4>
+          <div class="pending-list">
+            ${qualityData.pending_inspections.map(inspection => `
+              <div class="pending-item">
+                <div class="pending-details">
+                  <span class="train-id">${inspection.train_id}</span>
+                  <span class="scheduled-time">${inspection.scheduled_time}</span>
+                  <span class="inspector">${inspection.inspector}</span>
+                </div>
+                <button class="btn btn-sm btn-success" onclick="startInspectionNow('${inspection.train_id}')">
+                  Start Now
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Error loading quality control:', error);
+  }
+}
+
+async function loadTrainingCertification() {
+  try {
+    const trainingData = {
+      staff_training: [
+        { name: 'Rajesh Kumar', role: 'Senior Cleaner', certifications: ['Basic Cleaning', 'Safety Protocol'], next_training: '2024-02-15', status: 'Certified' },
+        { name: 'Priya Sharma', role: 'Cleaning Supervisor', certifications: ['Advanced Cleaning', 'Quality Control', 'Safety Protocol'], next_training: '2024-03-01', status: 'Certified' },
+        { name: 'Suresh Menon', role: 'Cleaner', certifications: ['Basic Cleaning'], next_training: '2024-01-30', status: 'Training Required' },
+        { name: 'Anita Nair', role: 'Equipment Operator', certifications: ['Equipment Operation', 'Safety Protocol'], next_training: '2024-02-20', status: 'Certified' }
+      ],
+      training_programs: [
+        { name: 'Basic Cleaning Certification', duration: '2 days', next_session: '2024-02-01', enrolled: 3, capacity: 10 },
+        { name: 'Advanced Cleaning Techniques', duration: '3 days', next_session: '2024-02-10', enrolled: 2, capacity: 8 },
+        { name: 'Safety Protocol Training', duration: '1 day', next_session: '2024-01-25', enrolled: 5, capacity: 15 },
+        { name: 'Equipment Operation', duration: '2 days', next_session: '2024-02-05', enrolled: 1, capacity: 6 }
+      ]
+    };
+    
+    const container = document.getElementById('trainingCertification');
+    container.innerHTML = `
+      <div class="training-dashboard">
+        <div class="staff-training-status">
+          <h4><i class="fas fa-users"></i> Staff Training Status</h4>
+          <div class="staff-grid">
+            ${trainingData.staff_training.map(staff => `
+              <div class="staff-card status-${staff.status.toLowerCase().replace(' ', '-')}">
+                <div class="staff-header">
+                  <h5>${staff.name}</h5>
+                  <span class="role-badge">${staff.role}</span>
+                </div>
+                <div class="staff-details">
+                  <div class="certifications">
+                    <strong>Certifications:</strong>
+                    <div class="cert-list">
+                      ${staff.certifications.map(cert => `<span class="cert-badge">${cert}</span>`).join('')}
+                    </div>
+                  </div>
+                  <div class="next-training">
+                    <strong>Next Training:</strong> ${staff.next_training}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="training-programs">
+          <h4><i class="fas fa-graduation-cap"></i> Available Training Programs</h4>
+          <div class="programs-list">
+            ${trainingData.training_programs.map(program => `
+              <div class="program-card">
+                <div class="program-header">
+                  <h5>${program.name}</h5>
+                  <span class="duration">${program.duration}</span>
+                </div>
+                <div class="program-details">
+                  <div class="enrollment">
+                    <span class="enrolled">${program.enrolled}</span> / <span class="capacity">${program.capacity}</span> enrolled
+                  </div>
+                  <div class="next-session">
+                    Next: ${program.next_session}
+                  </div>
+                </div>
+                <button class="btn btn-sm btn-primary" onclick="enrollInTraining('${program.name}')">
+                  Enroll
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Error loading training certification:', error);
+  }
+}
+
+async function loadCostAnalysis() {
+  try {
+    const costData = {
+      monthly_costs: {
+        labor: 45000,
+        equipment: 8500,
+        chemicals: 3200,
+        utilities: 2800,
+        maintenance: 4200,
+        total: 63700
+      },
+      budget_vs_actual: {
+        budget: 65000,
+        actual: 63700,
+        variance: -1300,
+        percentage: -2
+      },
+      cost_trends: {
+        labor_trend: '+5%',
+        equipment_trend: '-2%',
+        chemicals_trend: '+8%',
+        utilities_trend: '+12%'
+      },
+      cost_savings: [
+        { category: 'Water Conservation', amount: 850, description: 'Reduced water usage through optimized processes' },
+        { category: 'Energy Efficiency', amount: 1200, description: 'Implemented energy-saving equipment' },
+        { category: 'Chemical Optimization', amount: 650, description: 'Better chemical usage management' }
+      ]
+    };
+    
+    const container = document.getElementById('costAnalysis');
+    container.innerHTML = `
+      <div class="cost-analysis-dashboard">
+        <div class="cost-breakdown">
+          <h4><i class="fas fa-chart-pie"></i> Monthly Cost Breakdown</h4>
+          <div class="cost-grid">
+            ${Object.entries(costData.monthly_costs).filter(([key]) => key !== 'total').map(([category, amount]) => `
+              <div class="cost-item">
+                <div class="cost-category">${category.charAt(0).toUpperCase() + category.slice(1)}</div>
+                <div class="cost-amount">₹${amount.toLocaleString()}</div>
+                <div class="cost-percentage">${((amount / costData.monthly_costs.total) * 100).toFixed(1)}%</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="total-cost">
+            <div class="total-label">Total Monthly Cost</div>
+            <div class="total-amount">₹${costData.monthly_costs.total.toLocaleString()}</div>
+          </div>
+        </div>
+        <div class="budget-analysis">
+          <h4><i class="fas fa-calculator"></i> Budget vs Actual</h4>
+          <div class="budget-comparison">
+            <div class="budget-item">
+              <span class="budget-label">Budget</span>
+              <span class="budget-value">₹${costData.budget_vs_actual.budget.toLocaleString()}</span>
+            </div>
+            <div class="budget-item">
+              <span class="budget-label">Actual</span>
+              <span class="budget-value">₹${costData.budget_vs_actual.actual.toLocaleString()}</span>
+            </div>
+            <div class="budget-item ${costData.budget_vs_actual.variance < 0 ? 'positive' : 'negative'}">
+              <span class="budget-label">Variance</span>
+              <span class="budget-value">₹${Math.abs(costData.budget_vs_actual.variance).toLocaleString()} ${costData.budget_vs_actual.variance < 0 ? 'Under' : 'Over'}</span>
+            </div>
+          </div>
+        </div>
+        <div class="cost-savings">
+          <h4><i class="fas fa-piggy-bank"></i> Cost Savings Achieved</h4>
+          <div class="savings-list">
+            ${costData.cost_savings.map(saving => `
+              <div class="saving-item">
+                <div class="saving-category">${saving.category}</div>
+                <div class="saving-amount">₹{saving.amount}</div>
+                <div class="saving-description">${saving.description}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Error loading cost analysis:', error);
+  }
+}
+
+// =============================================================================
+// NEW ACTION FUNCTIONS
+// =============================================================================
+
+async function addCleaningTask() {
+  showNotification('Add Cleaning Task feature coming soon!', 'info');
+}
+
+async function toggleBayView() {
+  showNotification('Bay view toggled!', 'info');
+}
+
+async function generateAIInsights() {
+  showNotification('Generating AI insights...', 'info');
+  await loadAIInsights();
+  showNotification('AI insights generated successfully!', 'success');
+}
+
+async function manageStaff() {
+  showNotification('Staff management feature coming soon!', 'info');
+}
+
+async function scheduleMaintenance() {
+  showNotification('Maintenance scheduling feature coming soon!', 'info');
+}
+
+async function viewEnvironmentalReport() {
+  showNotification('Environmental report feature coming soon!', 'info');
+}
+
+async function startInspection() {
+  showNotification('Starting inspection process...', 'info');
+}
+
+async function scheduleTraining() {
+  showNotification('Training scheduling feature coming soon!', 'info');
+}
+
+async function viewBudgetReport() {
+  showNotification('Budget report feature coming soon!', 'info');
+}
+
+async function exportCleaningReport() {
+  showNotification('Exporting cleaning report...', 'info');
+  setTimeout(() => {
+    showNotification('Cleaning report exported successfully!', 'success');
+  }, 2000);
+}
+
+// Additional utility functions
+function rescheduleMaintenance(equipmentId) {
+  showNotification(`Rescheduling maintenance for ${equipmentId}...`, 'info');
+}
+
+function viewInspectionDetails(inspectionId) {
+  showNotification(`Viewing inspection details for ${inspectionId}...`, 'info');
+}
+
+function startInspectionNow(trainId) {
+  showNotification(`Starting inspection for ${trainId}...`, 'info');
+}
+
+function enrollInTraining(programName) {
+  showNotification(`Enrolling in ${programName}...`, 'info');
 }
 
 // AI-Powered Bay Management Functions

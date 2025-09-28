@@ -561,62 +561,95 @@
           </div>
         </section>
 
-        <!-- Cleaning Management Section -->
+        <!-- Enhanced Cleaning Management Section -->
         <section id="cleaning" class="section">
           <div class="section-header">
-            <h2><i class="fas fa-broom"></i> Cleaning & Detailing Management</h2>
+            <h2><i class="fas fa-broom"></i> 🧹 Advanced Cleaning & Detailing Management</h2>
             <div class="section-actions">
+              <button class="btn btn-secondary" onclick="exportCleaningReport()">
+                <i class="fas fa-download"></i> Export Report
+              </button>
               <button class="btn btn-primary" onclick="refreshCleaningData()">
                 <i class="fas fa-sync-alt"></i> Refresh
               </button>
             </div>
           </div>
           
-          <!-- Cleaning Dashboard -->
+          <!-- Enhanced Cleaning Dashboard -->
           <div class="metrics-row">
-            <div class="metric-card">
+            <div class="metric-card enhanced">
               <div class="metric-icon"><i class="fas fa-users"></i></div>
               <div class="metric-content">
                 <div class="metric-label">Available Staff</div>
                 <div class="metric-value" id="availableStaff">0</div>
+                <div class="metric-trend positive">+2 from yesterday</div>
               </div>
             </div>
-            <div class="metric-card">
+            <div class="metric-card enhanced">
               <div class="metric-icon"><i class="fas fa-warehouse"></i></div>
               <div class="metric-content">
-                <div class="metric-label">Cleaning Bays</div>
+                <div class="metric-label">Active Cleaning Bays</div>
                 <div class="metric-value" id="cleaningBays">0</div>
+                <div class="metric-trend neutral">8 total bays</div>
               </div>
             </div>
-            <div class="metric-card">
+            <div class="metric-card enhanced">
               <div class="metric-icon"><i class="fas fa-clock"></i></div>
               <div class="metric-content">
                 <div class="metric-label">Avg Cleaning Time</div>
                 <div class="metric-value" id="avgCleaningTime">0 min</div>
+                <div class="metric-trend negative">+5 min from target</div>
               </div>
             </div>
-            <div class="metric-card">
+            <div class="metric-card enhanced">
               <div class="metric-icon"><i class="fas fa-check-circle"></i></div>
               <div class="metric-content">
                 <div class="metric-label">Quality Score</div>
                 <div class="metric-value" id="qualityScore">0%</div>
+                <div class="metric-trend positive">+3% this week</div>
+              </div>
+            </div>
+            <div class="metric-card enhanced">
+              <div class="metric-icon"><i class="fas fa-chart-line"></i></div>
+              <div class="metric-content">
+                <div class="metric-label">Efficiency Rate</div>
+                <div class="metric-value" id="efficiencyRate">0%</div>
+                <div class="metric-trend positive">+7% improvement</div>
+              </div>
+            </div>
+            <div class="metric-card enhanced">
+              <div class="metric-icon"><i class="fas fa-leaf"></i></div>
+              <div class="metric-content">
+                <div class="metric-label">Water Usage</div>
+                <div class="metric-value" id="waterUsage">0 L</div>
+                <div class="metric-trend negative">+15% from target</div>
               </div>
             </div>
           </div>
 
-          <!-- Cleaning Schedule and Bay Status -->
+          <!-- Enhanced Cleaning Schedule and Bay Status -->
           <div class="charts-row">
-            <div class="card">
+            <div class="card enhanced">
               <div class="card-header">
-                <h3><i class="fas fa-calendar-alt"></i> Cleaning Schedule</h3>
+                <h3><i class="fas fa-calendar-alt"></i> 📅 Cleaning Schedule & Progress</h3>
+                <div class="card-actions">
+                  <button class="btn btn-sm btn-primary" onclick="addCleaningTask()">
+                    <i class="fas fa-plus"></i> Add Task
+                  </button>
+                </div>
               </div>
               <div class="card-content">
                 <div id="cleaningSchedule"></div>
               </div>
             </div>
-            <div class="card">
+            <div class="card enhanced">
               <div class="card-header">
-                <h3><i class="fas fa-warehouse"></i> Bay Occupancy Status</h3>
+                <h3><i class="fas fa-warehouse"></i> 🏭 Bay Occupancy & Status</h3>
+                <div class="card-actions">
+                  <button class="btn btn-sm btn-secondary" onclick="toggleBayView()">
+                    <i class="fas fa-th"></i> Grid View
+                  </button>
+                </div>
               </div>
               <div class="card-content">
                 <div id="bayOccupancy"></div>
@@ -624,13 +657,125 @@
             </div>
           </div>
 
-          <!-- Cleaning Resource Management -->
-          <div class="card">
+          <!-- New Enhanced Features Row -->
+          <div class="charts-row">
+            <div class="card enhanced">
+              <div class="card-header">
+                <h3><i class="fas fa-chart-pie"></i> 📊 Cleaning Analytics</h3>
+                <div class="card-actions">
+                  <select class="time-filter" id="analyticsTimeFilter">
+                    <option value="today">Today</option>
+                    <option value="week">This Week</option>
+                    <option value="month">This Month</option>
+                  </select>
+                </div>
+              </div>
+              <div class="card-content">
+                <div id="cleaningAnalytics"></div>
+              </div>
+            </div>
+            <div class="card enhanced">
+              <div class="card-header">
+                <h3><i class="fas fa-robot"></i> 🤖 AI-Powered Insights</h3>
+                <div class="card-actions">
+                  <button class="btn btn-sm btn-primary" onclick="generateAIInsights()">
+                    <i class="fas fa-brain"></i> Generate
+                  </button>
+                </div>
+              </div>
+              <div class="card-content">
+                <div id="aiInsights"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Enhanced Resource Management -->
+          <div class="card enhanced">
             <div class="card-header">
-              <h3><i class="fas fa-users-cog"></i> Resource Management</h3>
+              <h3><i class="fas fa-users-cog"></i> 👥 Advanced Resource Management</h3>
+              <div class="card-actions">
+                <button class="btn btn-sm btn-primary" onclick="manageStaff()">
+                  <i class="fas fa-user-plus"></i> Manage Staff
+                </button>
+              </div>
             </div>
             <div class="card-content">
               <div id="resourceManagement"></div>
+            </div>
+          </div>
+
+          <!-- New Equipment & Maintenance Section -->
+          <div class="charts-row">
+            <div class="card enhanced">
+              <div class="card-header">
+                <h3><i class="fas fa-tools"></i> 🔧 Equipment Status & Maintenance</h3>
+                <div class="card-actions">
+                  <button class="btn btn-sm btn-warning" onclick="scheduleMaintenance()">
+                    <i class="fas fa-calendar-plus"></i> Schedule
+                  </button>
+                </div>
+              </div>
+              <div class="card-content">
+                <div id="equipmentStatus"></div>
+              </div>
+            </div>
+            <div class="card enhanced">
+              <div class="card-header">
+                <h3><i class="fas fa-leaf"></i> 🌱 Environmental Impact</h3>
+                <div class="card-actions">
+                  <button class="btn btn-sm btn-success" onclick="viewEnvironmentalReport()">
+                    <i class="fas fa-chart-bar"></i> Report
+                  </button>
+                </div>
+              </div>
+              <div class="card-content">
+                <div id="environmentalImpact"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- New Quality Control Section -->
+          <div class="card enhanced">
+            <div class="card-header">
+              <h3><i class="fas fa-clipboard-check"></i> ✅ Quality Control & Inspections</h3>
+              <div class="card-actions">
+                <button class="btn btn-sm btn-primary" onclick="startInspection()">
+                  <i class="fas fa-search"></i> Start Inspection
+                </button>
+              </div>
+            </div>
+            <div class="card-content">
+              <div id="qualityControl"></div>
+            </div>
+          </div>
+
+          <!-- New Training & Certification Section -->
+          <div class="charts-row">
+            <div class="card enhanced">
+              <div class="card-header">
+                <h3><i class="fas fa-graduation-cap"></i> 🎓 Staff Training & Certification</h3>
+                <div class="card-actions">
+                  <button class="btn btn-sm btn-info" onclick="scheduleTraining()">
+                    <i class="fas fa-calendar-alt"></i> Schedule Training
+                  </button>
+                </div>
+              </div>
+              <div class="card-content">
+                <div id="trainingCertification"></div>
+              </div>
+            </div>
+            <div class="card enhanced">
+              <div class="card-header">
+                <h3><i class="fas fa-dollar-sign"></i> 💰 Cost Analysis & Budget</h3>
+                <div class="card-actions">
+                  <button class="btn btn-sm btn-success" onclick="viewBudgetReport()">
+                    <i class="fas fa-file-invoice"></i> Budget Report
+                  </button>
+                </div>
+              </div>
+              <div class="card-content">
+                <div id="costAnalysis"></div>
+              </div>
             </div>
           </div>
         </section>
