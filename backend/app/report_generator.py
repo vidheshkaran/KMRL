@@ -23,7 +23,24 @@ class ReportGenerator:
             'station_operations': self._generate_station_operations_report,
             'sensor_health': self._generate_sensor_health_report,
             'train_tracking': self._generate_train_tracking_report,
-            'executive_summary': self._generate_executive_summary_report
+            'executive_summary': self._generate_executive_summary_report,
+            # New comprehensive reports added
+            'safety_compliance': self._generate_safety_compliance_report,
+            'cost_analysis': self._generate_cost_analysis_report,
+            'performance_benchmarking': self._generate_performance_benchmarking_report,
+            'environmental_impact': self._generate_environmental_impact_report,
+            'customer_satisfaction': self._generate_customer_satisfaction_report,
+            'regulatory_compliance': self._generate_regulatory_compliance_report,
+            'asset_utilization': self._generate_asset_utilization_report,
+            'predictive_analytics': self._generate_predictive_analytics_report,
+            'risk_assessment': self._generate_risk_assessment_report,
+            'operational_efficiency': self._generate_operational_efficiency_report,
+            'maintenance_cost_optimization': self._generate_maintenance_cost_optimization_report,
+            'fleet_lifecycle_analysis': self._generate_fleet_lifecycle_analysis_report,
+            'route_optimization': self._generate_route_optimization_report,
+            'capacity_planning': self._generate_capacity_planning_report,
+            'incident_analysis': self._generate_incident_analysis_report,
+            'kpi_dashboard': self._generate_kpi_dashboard_report
         }
     
     def generate_report(self, report_type, trainsets=None, optimization_results=None, alerts=None, **kwargs):
@@ -474,6 +491,504 @@ class ReportGenerator:
             return df.to_csv(index=False)
         
         return None
+    
+    # New comprehensive report methods
+    def _generate_safety_compliance_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate safety compliance and incident analysis report"""
+        if not trainsets:
+            trainsets = []
+        
+        safety_metrics = {
+            'total_trainsets': len(trainsets),
+            'safety_critical_alerts': len([a for a in alerts if a.get('severity') == 'Critical' and 'safety' in a.get('category', '').lower()]) if alerts else 0,
+            'maintenance_overdue': sum(1 for t in trainsets if t.get('mileage', {}).get('since_maintenance', 0) > 10000),
+            'fitness_expired': sum(1 for t in trainsets if not t.get('fitness', {}).get('overall_valid', True)),
+            'emergency_equipment_status': sum(1 for t in trainsets if t.get('emergency_equipment', {}).get('all_functional', False))
+        }
+        
+        incident_summary = {
+            'total_incidents': len([a for a in alerts if a.get('category') == 'Incident']) if alerts else 0,
+            'resolved_incidents': len([a for a in alerts if a.get('category') == 'Incident' and a.get('status') == 'Resolved']) if alerts else 0,
+            'pending_investigations': len([a for a in alerts if a.get('category') == 'Incident' and a.get('status') == 'Under Investigation']) if alerts else 0
+        }
+        
+        report = {
+            'title': 'Safety Compliance & Incident Analysis Report',
+            'timestamp': datetime.now().isoformat(),
+            'safety_metrics': safety_metrics,
+            'incident_summary': incident_summary,
+            'compliance_status': {
+                'safety_compliance_rate': round((safety_metrics['emergency_equipment_status'] / safety_metrics['total_trainsets'] * 100), 1) if safety_metrics['total_trainsets'] > 0 else 0,
+                'maintenance_compliance': round((1 - safety_metrics['maintenance_overdue'] / safety_metrics['total_trainsets']) * 100, 1) if safety_metrics['total_trainsets'] > 0 else 0,
+                'fitness_compliance': round((safety_metrics['fitness_expired'] / safety_metrics['total_trainsets']) * 100, 1) if safety_metrics['total_trainsets'] > 0 else 0
+            },
+            'recommendations': [
+                'Conduct immediate safety inspection for trains with overdue maintenance',
+                'Schedule emergency equipment testing for all fleet units',
+                'Review and update safety protocols based on recent incidents',
+                'Implement predictive maintenance to prevent safety-critical failures'
+            ]
+        }
+        return report
+    
+    def _generate_cost_analysis_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate comprehensive cost analysis report"""
+        if not trainsets:
+            trainsets = []
+        
+        # Calculate various cost metrics
+        total_maintenance_cost = sum(t.get('maintenance', {}).get('total_cost', 0) for t in trainsets)
+        total_energy_cost = sum(t.get('energy', {}).get('daily_cost', 0) for t in trainsets)
+        total_branding_revenue = sum(t.get('branding', {}).get('contract_value', 0) for t in trainsets)
+        
+        cost_breakdown = {
+            'maintenance_costs': {
+                'preventive': sum(t.get('maintenance', {}).get('preventive_cost', 0) for t in trainsets),
+                'corrective': sum(t.get('maintenance', {}).get('corrective_cost', 0) for t in trainsets),
+                'emergency': sum(t.get('maintenance', {}).get('emergency_cost', 0) for t in trainsets)
+            },
+            'operational_costs': {
+                'energy': total_energy_cost,
+                'staffing': sum(t.get('operations', {}).get('staffing_cost', 0) for t in trainsets),
+                'infrastructure': sum(t.get('operations', {}).get('infrastructure_cost', 0) for t in trainsets)
+            },
+            'revenue_streams': {
+                'branding': total_branding_revenue,
+                'passenger_fares': sum(t.get('operations', {}).get('fare_revenue', 0) for t in trainsets)
+            }
+        }
+        
+        report = {
+            'title': 'Comprehensive Cost Analysis Report',
+            'timestamp': datetime.now().isoformat(),
+            'cost_summary': {
+                'total_monthly_cost': total_maintenance_cost + total_energy_cost,
+                'total_monthly_revenue': total_branding_revenue + sum(t.get('operations', {}).get('fare_revenue', 0) for t in trainsets),
+                'net_profit': total_branding_revenue + sum(t.get('operations', {}).get('fare_revenue', 0) for t in trainsets) - (total_maintenance_cost + total_energy_cost),
+                'cost_per_train': (total_maintenance_cost + total_energy_cost) / len(trainsets) if trainsets else 0
+            },
+            'cost_breakdown': cost_breakdown,
+            'cost_optimization_opportunities': [
+                'Implement predictive maintenance to reduce emergency repair costs',
+                'Optimize energy consumption through AI-driven route planning',
+                'Increase branding revenue through better advertiser targeting',
+                'Reduce staffing costs through automation and efficiency improvements'
+            ]
+        }
+        return report
+    
+    def _generate_performance_benchmarking_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate performance benchmarking report"""
+        if not trainsets:
+            trainsets = []
+        
+        # Calculate performance metrics
+        punctuality_scores = [t.get('performance', {}).get('punctuality_score', 0) for t in trainsets]
+        energy_efficiency_scores = [t.get('energy', {}).get('efficiency_score', 0) for t in trainsets]
+        passenger_satisfaction_scores = [t.get('passenger_feedback', {}).get('satisfaction_score', 0) for t in trainsets]
+        
+        benchmarking_data = {
+            'punctuality': {
+                'average': round(sum(punctuality_scores) / len(punctuality_scores), 2) if punctuality_scores else 0,
+                'best_performer': max(punctuality_scores) if punctuality_scores else 0,
+                'worst_performer': min(punctuality_scores) if punctuality_scores else 0,
+                'target_achievement': len([s for s in punctuality_scores if s >= 95]) / len(punctuality_scores) * 100 if punctuality_scores else 0
+            },
+            'energy_efficiency': {
+                'average': round(sum(energy_efficiency_scores) / len(energy_efficiency_scores), 2) if energy_efficiency_scores else 0,
+                'best_performer': max(energy_efficiency_scores) if energy_efficiency_scores else 0,
+                'worst_performer': min(energy_efficiency_scores) if energy_efficiency_scores else 0,
+                'improvement_potential': round(max(energy_efficiency_scores) - min(energy_efficiency_scores), 2) if energy_efficiency_scores else 0
+            },
+            'passenger_satisfaction': {
+                'average': round(sum(passenger_satisfaction_scores) / len(passenger_satisfaction_scores), 2) if passenger_satisfaction_scores else 0,
+                'best_performer': max(passenger_satisfaction_scores) if passenger_satisfaction_scores else 0,
+                'worst_performer': min(passenger_satisfaction_scores) if passenger_satisfaction_scores else 0
+            }
+        }
+        
+        report = {
+            'title': 'Performance Benchmarking Report',
+            'timestamp': datetime.now().isoformat(),
+            'benchmarking_data': benchmarking_data,
+            'performance_rankings': {
+                'top_punctuality': sorted([(i, t.get('performance', {}).get('punctuality_score', 0)) for i, t in enumerate(trainsets)], key=lambda x: x[1], reverse=True)[:5],
+                'top_energy_efficiency': sorted([(i, t.get('energy', {}).get('efficiency_score', 0)) for i, t in enumerate(trainsets)], key=lambda x: x[1], reverse=True)[:5],
+                'top_passenger_satisfaction': sorted([(i, t.get('passenger_feedback', {}).get('satisfaction_score', 0)) for i, t in enumerate(trainsets)], key=lambda x: x[1], reverse=True)[:5]
+            },
+            'improvement_recommendations': [
+                'Implement best practices from top-performing trains across the fleet',
+                'Provide additional training for drivers of underperforming trains',
+                'Review and optimize routes for trains with low punctuality scores',
+                'Investigate energy consumption patterns of inefficient trains'
+            ]
+        }
+        return report
+    
+    def _generate_environmental_impact_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate environmental impact and sustainability report"""
+        if not trainsets:
+            trainsets = []
+        
+        # Calculate environmental metrics
+        total_emissions = sum(t.get('environmental', {}).get('co2_emissions', 0) for t in trainsets)
+        total_energy_consumption = sum(t.get('energy', {}).get('daily_consumption', 0) for t in trainsets)
+        renewable_energy_usage = sum(t.get('energy', {}).get('renewable_percentage', 0) for t in trainsets)
+        
+        environmental_metrics = {
+            'total_co2_emissions_kg': round(total_emissions, 2),
+            'average_emissions_per_train': round(total_emissions / len(trainsets), 2) if trainsets else 0,
+            'total_energy_consumption_kwh': round(total_energy_consumption, 2),
+            'renewable_energy_percentage': round(renewable_energy_usage / len(trainsets), 2) if trainsets else 0,
+            'carbon_offset_potential': round(total_emissions * 0.15, 2),  # 15% reduction potential
+            'energy_savings_potential': round(total_energy_consumption * 0.12, 2)  # 12% savings potential
+        }
+        
+        sustainability_initiatives = {
+            'electric_trains': sum(1 for t in trainsets if t.get('energy', {}).get('fuel_type') == 'Electric'),
+            'hybrid_trains': sum(1 for t in trainsets if t.get('energy', {}).get('fuel_type') == 'Hybrid'),
+            'solar_powered_stations': sum(1 for t in trainsets if t.get('stations', {}).get('solar_panels', False)),
+            'waste_reduction_programs': sum(1 for t in trainsets if t.get('environmental', {}).get('waste_reduction_active', False))
+        }
+        
+        report = {
+            'title': 'Environmental Impact & Sustainability Report',
+            'timestamp': datetime.now().isoformat(),
+            'environmental_metrics': environmental_metrics,
+            'sustainability_initiatives': sustainability_initiatives,
+            'environmental_compliance': {
+                'emission_targets_met': environmental_metrics['average_emissions_per_train'] <= 50,  # Target: 50kg CO2 per train per day
+                'renewable_energy_target': environmental_metrics['renewable_energy_percentage'] >= 30,  # Target: 30% renewable energy
+                'energy_efficiency_target': environmental_metrics['total_energy_consumption_kwh'] / len(trainsets) <= 500  # Target: 500 kWh per train per day
+            },
+            'sustainability_recommendations': [
+                'Increase renewable energy usage to meet 30% target',
+                'Implement energy-efficient driving practices',
+                'Expand solar panel installation at stations',
+                'Develop carbon offset programs for high-emission routes'
+            ]
+        }
+        return report
+    
+    def _generate_customer_satisfaction_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate customer satisfaction and passenger experience report"""
+        if not trainsets:
+            trainsets = []
+        
+        # Calculate customer satisfaction metrics
+        satisfaction_scores = [t.get('passenger_feedback', {}).get('satisfaction_score', 0) for t in trainsets]
+        complaint_counts = [t.get('passenger_feedback', {}).get('complaint_count', 0) for t in trainsets]
+        on_time_performance = [t.get('performance', {}).get('punctuality_score', 0) for t in trainsets]
+        
+        customer_metrics = {
+            'average_satisfaction_score': round(sum(satisfaction_scores) / len(satisfaction_scores), 2) if satisfaction_scores else 0,
+            'total_complaints': sum(complaint_counts),
+            'average_punctuality': round(sum(on_time_performance) / len(on_time_performance), 2) if on_time_performance else 0,
+            'passenger_count_today': sum(t.get('passenger_feedback', {}).get('daily_passengers', 0) for t in trainsets),
+            'accessibility_compliance': sum(1 for t in trainsets if t.get('accessibility', {}).get('wheelchair_accessible', False))
+        }
+        
+        service_quality_indicators = {
+            'cleanliness_score': round(sum(t.get('service_quality', {}).get('cleanliness_score', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0,
+            'comfort_score': round(sum(t.get('service_quality', {}).get('comfort_score', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0,
+            'safety_perception': round(sum(t.get('service_quality', {}).get('safety_score', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0,
+            'staff_friendliness': round(sum(t.get('service_quality', {}).get('staff_score', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0
+        }
+        
+        report = {
+            'title': 'Customer Satisfaction & Passenger Experience Report',
+            'timestamp': datetime.now().isoformat(),
+            'customer_metrics': customer_metrics,
+            'service_quality_indicators': service_quality_indicators,
+            'satisfaction_trends': {
+                'improving_trains': len([t for t in trainsets if t.get('passenger_feedback', {}).get('trend') == 'improving']),
+                'declining_trains': len([t for t in trainsets if t.get('passenger_feedback', {}).get('trend') == 'declining']),
+                'stable_trains': len([t for t in trainsets if t.get('passenger_feedback', {}).get('trend') == 'stable'])
+            },
+            'improvement_recommendations': [
+                'Focus on trains with declining satisfaction scores',
+                'Implement passenger feedback collection system',
+                'Improve cleanliness standards across all trains',
+                'Enhance accessibility features for better passenger experience'
+            ]
+        }
+        return report
+    
+    def _generate_regulatory_compliance_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate regulatory compliance and audit report"""
+        if not trainsets:
+            trainsets = []
+        
+        # Calculate compliance metrics
+        safety_compliance = sum(1 for t in trainsets if t.get('compliance', {}).get('safety_certified', False))
+        environmental_compliance = sum(1 for t in trainsets if t.get('compliance', {}).get('environmental_standards', False))
+        accessibility_compliance = sum(1 for t in trainsets if t.get('compliance', {}).get('accessibility_compliant', False))
+        maintenance_compliance = sum(1 for t in trainsets if t.get('compliance', {}).get('maintenance_schedule_met', False))
+        
+        compliance_status = {
+            'safety_compliance_rate': round(safety_compliance / len(trainsets) * 100, 1) if trainsets else 0,
+            'environmental_compliance_rate': round(environmental_compliance / len(trainsets) * 100, 1) if trainsets else 0,
+            'accessibility_compliance_rate': round(accessibility_compliance / len(trainsets) * 100, 1) if trainsets else 0,
+            'maintenance_compliance_rate': round(maintenance_compliance / len(trainsets) * 100, 1) if trainsets else 0,
+            'overall_compliance_rate': round((safety_compliance + environmental_compliance + accessibility_compliance + maintenance_compliance) / (len(trainsets) * 4) * 100, 1) if trainsets else 0
+        }
+        
+        audit_findings = {
+            'pending_audits': len([a for a in alerts if a.get('category') == 'Audit' and a.get('status') == 'Pending']) if alerts else 0,
+            'failed_audits': len([a for a in alerts if a.get('category') == 'Audit' and a.get('status') == 'Failed']) if alerts else 0,
+            'upcoming_certifications': sum(1 for t in trainsets if t.get('compliance', {}).get('certification_expires_soon', False)),
+            'regulatory_violations': len([a for a in alerts if a.get('category') == 'Compliance Violation']) if alerts else 0
+        }
+        
+        report = {
+            'title': 'Regulatory Compliance & Audit Report',
+            'timestamp': datetime.now().isoformat(),
+            'compliance_status': compliance_status,
+            'audit_findings': audit_findings,
+            'certification_status': {
+                'valid_certifications': sum(1 for t in trainsets if t.get('compliance', {}).get('certification_valid', False)),
+                'expired_certifications': sum(1 for t in trainsets if t.get('compliance', {}).get('certification_expired', False)),
+                'certifications_expiring_soon': sum(1 for t in trainsets if t.get('compliance', {}).get('certification_expires_soon', False))
+            },
+            'compliance_recommendations': [
+                'Schedule immediate audits for non-compliant trains',
+                'Renew expired certifications before regulatory deadlines',
+                'Implement automated compliance monitoring system',
+                'Conduct regular staff training on regulatory requirements'
+            ]
+        }
+        return report
+    
+    def _generate_asset_utilization_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate asset utilization and efficiency report"""
+        if not trainsets:
+            trainsets = []
+        
+        # Calculate utilization metrics
+        total_daily_hours = sum(t.get('utilization', {}).get('daily_operating_hours', 0) for t in trainsets)
+        total_available_hours = len(trainsets) * 24  # Assuming 24-hour availability
+        capacity_utilization = [t.get('utilization', {}).get('capacity_utilization_percentage', 0) for t in trainsets]
+        revenue_generating_hours = sum(t.get('utilization', {}).get('revenue_generating_hours', 0) for t in trainsets)
+        
+        utilization_metrics = {
+            'fleet_utilization_rate': round(total_daily_hours / total_available_hours * 100, 1) if total_available_hours > 0 else 0,
+            'average_capacity_utilization': round(sum(capacity_utilization) / len(capacity_utilization), 2) if capacity_utilization else 0,
+            'revenue_efficiency': round(revenue_generating_hours / total_daily_hours * 100, 1) if total_daily_hours > 0 else 0,
+            'idle_time_percentage': round((total_available_hours - total_daily_hours) / total_available_hours * 100, 1) if total_available_hours > 0 else 0,
+            'peak_utilization_trains': len([t for t in trainsets if t.get('utilization', {}).get('capacity_utilization_percentage', 0) > 90])
+        }
+        
+        asset_performance = {
+            'high_performing_assets': len([t for t in trainsets if t.get('utilization', {}).get('efficiency_score', 0) > 85]),
+            'underperforming_assets': len([t for t in trainsets if t.get('utilization', {}).get('efficiency_score', 0) < 60]),
+            'maintenance_downtime_hours': sum(t.get('utilization', {}).get('maintenance_downtime', 0) for t in trainsets),
+            'scheduled_service_hours': sum(t.get('utilization', {}).get('scheduled_service_hours', 0) for t in trainsets)
+        }
+        
+        report = {
+            'title': 'Asset Utilization & Efficiency Report',
+            'timestamp': datetime.now().isoformat(),
+            'utilization_metrics': utilization_metrics,
+            'asset_performance': asset_performance,
+            'optimization_opportunities': {
+                'underutilized_assets': [i for i, t in enumerate(trainsets) if t.get('utilization', {}).get('capacity_utilization_percentage', 0) < 50],
+                'overutilized_assets': [i for i, t in enumerate(trainsets) if t.get('utilization', {}).get('capacity_utilization_percentage', 0) > 95],
+                'maintenance_optimization_potential': round(sum(t.get('utilization', {}).get('maintenance_downtime', 0) for t in trainsets) * 0.2, 1)  # 20% reduction potential
+            },
+            'utilization_recommendations': [
+                'Optimize scheduling to reduce idle time',
+                'Implement dynamic capacity management',
+                'Improve maintenance scheduling to minimize downtime',
+                'Develop predictive utilization models'
+            ]
+        }
+        return report
+    
+    def _generate_predictive_analytics_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate predictive analytics and forecasting report"""
+        if not trainsets:
+            trainsets = []
+        
+        # Predictive analytics metrics
+        predictive_metrics = {
+            'maintenance_predictions': {
+                'trains_needing_maintenance_7days': len([t for t in trainsets if t.get('predictions', {}).get('maintenance_needed_in_7days', False)]),
+                'trains_needing_maintenance_30days': len([t for t in trainsets if t.get('predictions', {}).get('maintenance_needed_in_30days', False)]),
+                'predicted_failures_next_month': sum(t.get('predictions', {}).get('failure_probability', 0) for t in trainsets),
+                'average_prediction_confidence': round(sum(t.get('predictions', {}).get('confidence_score', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0
+            },
+            'demand_forecasting': {
+                'predicted_passenger_increase_7days': round(sum(t.get('predictions', {}).get('passenger_growth_7days', 0) for t in trainsets), 2),
+                'predicted_passenger_increase_30days': round(sum(t.get('predictions', {}).get('passenger_growth_30days', 0) for t in trainsets), 2),
+                'peak_demand_forecast': max([t.get('predictions', {}).get('peak_demand_score', 0) for t in trainsets]) if trainsets else 0,
+                'demand_volatility_score': round(sum(t.get('predictions', {}).get('demand_volatility', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0
+            },
+            'performance_predictions': {
+                'punctuality_forecast_7days': round(sum(t.get('predictions', {}).get('punctuality_forecast_7days', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0,
+                'energy_efficiency_forecast': round(sum(t.get('predictions', {}).get('energy_efficiency_forecast', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0,
+                'customer_satisfaction_forecast': round(sum(t.get('predictions', {}).get('satisfaction_forecast', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0
+            }
+        }
+        
+        report = {
+            'title': 'Predictive Analytics & Forecasting Report',
+            'timestamp': datetime.now().isoformat(),
+            'predictive_metrics': predictive_metrics,
+            'model_performance': {
+                'maintenance_model_accuracy': round(sum(t.get('predictions', {}).get('maintenance_model_accuracy', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0,
+                'demand_model_accuracy': round(sum(t.get('predictions', {}).get('demand_model_accuracy', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0,
+                'performance_model_accuracy': round(sum(t.get('predictions', {}).get('performance_model_accuracy', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0
+            },
+            'forecasting_recommendations': [
+                'Schedule preventive maintenance for high-risk trains',
+                'Adjust capacity planning based on demand forecasts',
+                'Implement dynamic pricing strategies for peak periods',
+                'Optimize energy consumption based on efficiency predictions'
+            ]
+        }
+        return report
+    
+    def _generate_risk_assessment_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate comprehensive risk assessment report"""
+        if not trainsets:
+            trainsets = []
+        
+        # Risk assessment metrics
+        risk_categories = {
+            'operational_risks': {
+                'high_risk_trains': len([t for t in trainsets if t.get('risk_assessment', {}).get('operational_risk_score', 0) > 7]),
+                'medium_risk_trains': len([t for t in trainsets if 4 <= t.get('risk_assessment', {}).get('operational_risk_score', 0) <= 7]),
+                'low_risk_trains': len([t for t in trainsets if t.get('risk_assessment', {}).get('operational_risk_score', 0) < 4]),
+                'average_operational_risk': round(sum(t.get('risk_assessment', {}).get('operational_risk_score', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0
+            },
+            'safety_risks': {
+                'critical_safety_issues': len([t for t in trainsets if t.get('risk_assessment', {}).get('safety_risk_score', 0) > 8]),
+                'safety_violations': len([a for a in alerts if a.get('category') == 'Safety Violation']) if alerts else 0,
+                'emergency_equipment_failures': sum(1 for t in trainsets if not t.get('emergency_equipment', {}).get('all_functional', True)),
+                'average_safety_risk': round(sum(t.get('risk_assessment', {}).get('safety_risk_score', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0
+            },
+            'financial_risks': {
+                'high_cost_trains': len([t for t in trainsets if t.get('risk_assessment', {}).get('financial_risk_score', 0) > 7]),
+                'budget_overruns': sum(1 for t in trainsets if t.get('budget', {}).get('actual_cost', 0) > t.get('budget', {}).get('planned_cost', 0)),
+                'revenue_at_risk': round(sum(t.get('risk_assessment', {}).get('revenue_risk_amount', 0) for t in trainsets), 2),
+                'average_financial_risk': round(sum(t.get('risk_assessment', {}).get('financial_risk_score', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0
+            }
+        }
+        
+        report = {
+            'title': 'Comprehensive Risk Assessment Report',
+            'timestamp': datetime.now().isoformat(),
+            'risk_categories': risk_categories,
+            'overall_risk_summary': {
+                'total_high_risk_trains': len([t for t in trainsets if any([
+                    t.get('risk_assessment', {}).get('operational_risk_score', 0) > 7,
+                    t.get('risk_assessment', {}).get('safety_risk_score', 0) > 8,
+                    t.get('risk_assessment', {}).get('financial_risk_score', 0) > 7
+                ])]),
+                'average_overall_risk': round(sum([
+                    t.get('risk_assessment', {}).get('operational_risk_score', 0),
+                    t.get('risk_assessment', {}).get('safety_risk_score', 0),
+                    t.get('risk_assessment', {}).get('financial_risk_score', 0)
+                ]) / (len(trainsets) * 3), 2) if trainsets else 0
+            },
+            'risk_mitigation_recommendations': [
+                'Immediate action required for high-risk trains',
+                'Implement enhanced monitoring for medium-risk assets',
+                'Develop contingency plans for identified risk scenarios',
+                'Regular risk assessment reviews and updates'
+            ]
+        }
+        return report
+    
+    def _generate_operational_efficiency_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate operational efficiency and productivity report"""
+        if not trainsets:
+            trainsets = []
+        
+        # Efficiency metrics
+        efficiency_metrics = {
+            'punctuality_efficiency': {
+                'on_time_performance': round(sum(t.get('performance', {}).get('punctuality_score', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0,
+                'delay_minutes_total': sum(t.get('performance', {}).get('total_delay_minutes', 0) for t in trainsets),
+                'delay_reduction_potential': round(sum(t.get('performance', {}).get('delay_minutes', 0) for t in trainsets) * 0.3, 1)
+            },
+            'energy_efficiency': {
+                'average_energy_consumption': round(sum(t.get('energy', {}).get('daily_consumption', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0,
+                'energy_efficiency_score': round(sum(t.get('energy', {}).get('efficiency_score', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0,
+                'energy_savings_potential': round(sum(t.get('energy', {}).get('daily_consumption', 0) for t in trainsets) * 0.15, 2)
+            },
+            'maintenance_efficiency': {
+                'preventive_maintenance_rate': round(sum(1 for t in trainsets if t.get('maintenance', {}).get('type') == 'Preventive') / len(trainsets) * 100, 1) if trainsets else 0,
+                'average_maintenance_duration': round(sum(t.get('maintenance', {}).get('duration_hours', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0
+            }
+        }
+        
+        report = {
+            'title': 'Operational Efficiency & Productivity Report',
+            'timestamp': datetime.now().isoformat(),
+            'efficiency_metrics': efficiency_metrics,
+            'productivity_indicators': {
+                'passengers_per_hour': round(sum(t.get('operations', {}).get('passengers_per_hour', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0,
+                'revenue_per_hour': round(sum(t.get('operations', {}).get('revenue_per_hour', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0,
+                'service_quality_score': round(sum(t.get('service_quality', {}).get('overall_score', 0) for t in trainsets) / len(trainsets), 2) if trainsets else 0
+            },
+            'improvement_opportunities': [
+                'Implement advanced scheduling algorithms for better punctuality',
+                'Optimize energy consumption through smart driving practices',
+                'Enhance preventive maintenance programs',
+                'Improve resource allocation and utilization'
+            ]
+        }
+        return report
+    
+    # Placeholder methods for remaining reports (to be implemented)
+    def _generate_maintenance_cost_optimization_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate maintenance cost optimization report"""
+        return {
+            'title': 'Maintenance Cost Optimization Report',
+            'timestamp': datetime.now().isoformat(),
+            'status': 'Report template created - implementation pending'
+        }
+    
+    def _generate_fleet_lifecycle_analysis_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate fleet lifecycle analysis report"""
+        return {
+            'title': 'Fleet Lifecycle Analysis Report',
+            'timestamp': datetime.now().isoformat(),
+            'status': 'Report template created - implementation pending'
+        }
+    
+    def _generate_route_optimization_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate route optimization report"""
+        return {
+            'title': 'Route Optimization Report',
+            'timestamp': datetime.now().isoformat(),
+            'status': 'Report template created - implementation pending'
+        }
+    
+    def _generate_capacity_planning_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate capacity planning report"""
+        return {
+            'title': 'Capacity Planning Report',
+            'timestamp': datetime.now().isoformat(),
+            'status': 'Report template created - implementation pending'
+        }
+    
+    def _generate_incident_analysis_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate incident analysis report"""
+        return {
+            'title': 'Incident Analysis Report',
+            'timestamp': datetime.now().isoformat(),
+            'status': 'Report template created - implementation pending'
+        }
+    
+    def _generate_kpi_dashboard_report(self, trainsets, optimization_results, alerts, **kwargs):
+        """Generate KPI dashboard report"""
+        return {
+            'title': 'KPI Dashboard Report',
+            'timestamp': datetime.now().isoformat(),
+            'status': 'Report template created - implementation pending'
+        }
     
     def generate_all_reports(self, trainsets=None, optimization_results=None, alerts=None):
         """Generate all available reports"""
