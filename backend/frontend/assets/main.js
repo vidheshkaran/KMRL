@@ -3195,150 +3195,50 @@ function refreshAnalytics() {
 /* Maps */
 let map, markers = [];
 async function loadMaps(){
-  // Create a fallback station network view without Google Maps
-  const res = await fetch(`${API_ROOT}/api/stations`).then(r=>r.json()).catch(()=>null);
-  const stations = res?.stations ?? [
-    {name:'Aluva', coordinates:{lat:10.1076,lng:76.3518}, dailyPassengers:45000, platforms:2, amenities:['Parking','Food Court','ATM','Restrooms'], accessibility:['Wheelchair Access','Elevator','Audio Announcements']},
-    {name:'Pulinchodu', coordinates:{lat:10.09503,lng:76.34658}, dailyPassengers:22102, platforms:2, amenities:['Elevator','Parking','Shop'], accessibility:['Wheelchair Access','Elevator']},
-    {name:'Companypady', coordinates:{lat:10.087293,lng:76.34284}, dailyPassengers:12757, platforms:2, amenities:['Elevator','ATM'], accessibility:['Wheelchair Access']},
-    {name:'Kaloor', coordinates:{lat:9.9968,lng:76.3018}, dailyPassengers:32000, platforms:2, amenities:['Parking','Food Court','ATM'], accessibility:['Wheelchair Access']},
-    {name:'MG Road', coordinates:{lat:9.9768,lng:76.2818}, dailyPassengers:55000, platforms:2, amenities:['Shopping','Food Court','ATM','Restrooms'], accessibility:['Wheelchair Access','Elevator','Audio Announcements']},
-    {name:'Maharaja College', coordinates:{lat:9.9568,lng:76.2618}, dailyPassengers:28000, platforms:2, amenities:['Parking','ATM','Restrooms'], accessibility:['Wheelchair Access']},
-    {name:'Ernakulam South', coordinates:{lat:9.9368,lng:76.2418}, dailyPassengers:42000, platforms:2, amenities:['Parking','Shopping','Food Court','ATM','Restrooms'], accessibility:['Wheelchair Access','Elevator','Audio Announcements']}
-  ];
+  console.log('loadMaps() called');
   
-  // Create a custom station network visualization
-  const mapContainer = document.getElementById('map');
-  mapContainer.innerHTML = `
-    <div style="padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 16px; color: white; min-height: 400px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <h3 style="margin: 0; color: white;">🚇 KMRL Station Network</h3>
-        <div style="display: flex; gap: 8px;">
-          <button onclick="showStationList()" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">Station List</button>
-          <button onclick="showRouteMap()" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">Route Map</button>
-        </div>
-      </div>
-      
-      <div id="stationNetwork" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
-        ${stations.map((station, index) => `
-          <div class="station-card" onclick="showStationInfo('${station.name}')" style="background: rgba(255,255,255,0.1); padding: 16px; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; backdrop-filter: blur(10px);" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-              <h4 style="margin: 0; color: white;">${station.name}</h4>
-              <span style="background: rgba(255,255,255,0.3); padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">Station ${index + 1}</span>
-            </div>
-            <div style="font-size: 0.9rem; line-height: 1.4;">
-              <div style="margin-bottom: 8px;"><strong>📍 Coordinates:</strong> ${station.coordinates.lat.toFixed(4)}, ${station.coordinates.lng.toFixed(4)}</div>
-              <div style="margin-bottom: 8px;"><strong>👥 Daily Passengers:</strong> ${station.dailyPassengers.toLocaleString()}</div>
-              <div style="margin-bottom: 8px;"><strong>🚉 Platforms:</strong> ${station.platforms}</div>
-              <div style="margin-bottom: 8px;"><strong>🏪 Amenities:</strong> ${station.amenities.join(', ')}</div>
-              <div><strong>♿ Accessibility:</strong> ${station.accessibility.join(', ')}</div>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-      
-      <div style="margin-top: 20px; padding: 16px; background: rgba(255,255,255,0.1); border-radius: 12px;">
-        <h4 style="margin: 0 0 12px 0; color: white;">📊 Network Statistics</h4>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; font-size: 0.9rem;">
-          <div><strong>Total Stations:</strong> ${stations.length}</div>
-          <div><strong>Total Daily Passengers:</strong> ${stations.reduce((sum, s) => sum + s.dailyPassengers, 0).toLocaleString()}</div>
-          <div><strong>Total Platforms:</strong> ${stations.reduce((sum, s) => sum + s.platforms, 0)}</div>
-          <div><strong>Accessibility Coverage:</strong> ${Math.round((stations.filter(s => s.accessibility.length > 0).length / stations.length) * 100)}%</div>
-        </div>
-      </div>
-    </div>
-  `;
+  // Initialize the Leaflet-based metro map from index.html
+  // The map initialization is handled by the inline script in index.html
+  // This function just ensures the maps section is properly loaded
   
-  // Store stations globally for info display
-  window.stationsData = stations;
+  // Check if the metro map is already initialized
+  if (typeof window.initializeMetroApp === 'function') {
+    console.log('initializeMetroApp function found');
+    console.log('Current metroMap value:', window.metroMap);
+    // Small delay to ensure DOM is ready
+    setTimeout(() => {
+      if (!window.metroMap) {
+        console.log('Initializing metro map...');
+        window.initializeMetroApp();
+      } else {
+        console.log('Metro map already initialized, but checking if it actually works...');
+        // Check if the map is actually functional
+        if (window.metroMap && typeof window.metroMap.setView === 'function') {
+          console.log('Map is functional');
+        } else {
+          console.log('Map exists but is not functional, reinitializing...');
+          window.metroMap = null;
+          window.initializeMetroApp();
+        }
+      }
+    }, 200);
+  } else {
+    console.log('initializeMetroApp function not found');
+    // Try to initialize directly
+    setTimeout(() => {
+      console.log('Attempting direct initialization...');
+      if (typeof window.initializeMetroApp === 'function') {
+        window.initializeMetroApp();
+      } else {
+        console.error('Still cannot find initializeMetroApp function');
+      }
+    }, 500);
+  }
 }
 
-function showStationInfo(stationName){
-  const station = window.stationsData?.find(s => s.name === stationName);
-  if (!station) return;
-  
-  const panel = document.getElementById('stationInfo');
-  panel.style.display='block';
-  panel.innerHTML = `
-    <div class="card">
-      <h3 style="margin: 0 0 16px 0; color: #2c3e50;">${station.name} Station</h3>
-      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">
-        <div>
-          <h4 style="margin: 0 0 8px 0; color: var(--muted); font-size: 0.9rem;">STATION DETAILS</h4>
-          <div style="font-size: 0.95rem; line-height: 1.6;">
-            <div><strong>Daily Passengers:</strong> ${station.dailyPassengers.toLocaleString()}</div>
-            <div><strong>Platforms:</strong> ${station.platforms}</div>
-            <div><strong>Coordinates:</strong> ${station.coordinates.lat.toFixed(4)}, ${station.coordinates.lng.toFixed(4)}</div>
-          </div>
-        </div>
-        <div>
-          <h4 style="margin: 0 0 8px 0; color: var(--muted); font-size: 0.9rem;">AMENITIES</h4>
-          <div style="font-size: 0.95rem; line-height: 1.6;">
-            ${station.amenities.map(amenity => `<div>• ${amenity}</div>`).join('')}
-          </div>
-        </div>
-      </div>
-      <div style="margin-top: 16px;">
-        <h4 style="margin: 0 0 8px 0; color: var(--muted); font-size: 0.9rem;">ACCESSIBILITY FEATURES</h4>
-        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-          ${station.accessibility.map(feature => `
-            <span style="background: var(--gradient-success); color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
-              ${feature}
-            </span>
-          `).join('')}
-        </div>
-      </div>
-    </div>
-  `;
-}
+// Station info function is now handled by the inline script in index.html
 
-function showStationList() {
-  const container = document.getElementById('stationNetwork');
-  container.style.display = 'grid';
-  container.style.gridTemplateColumns = 'repeat(auto-fit, minmax(300px, 1fr))';
-}
-
-function showRouteMap() {
-  const container = document.getElementById('stationNetwork');
-  container.style.display = 'flex';
-  container.style.flexDirection = 'column';
-  container.style.gap = '8px';
-  
-  // Create a simple route visualization
-  const stations = window.stationsData || [];
-  container.innerHTML = `
-    <div style="background: rgba(255,255,255,0.1); padding: 16px; border-radius: 12px; margin-bottom: 16px;">
-      <h4 style="margin: 0 0 12px 0; color: white;">🚇 KMRL Route Map</h4>
-      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-        ${stations.map((station, index) => `
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <div style="background: #3498db; color: white; padding: 8px 12px; border-radius: 20px; font-size: 0.9rem; font-weight: bold;">
-              ${station.name}
-            </div>
-            ${index < stations.length - 1 ? '<div style="color: white; font-size: 1.2rem;">→</div>' : ''}
-          </div>
-        `).join('')}
-      </div>
-    </div>
-    ${stations.map((station, index) => `
-      <div class="station-card" onclick="showStationInfo('${station.name}')" style="background: rgba(255,255,255,0.1); padding: 16px; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; backdrop-filter: blur(10px);" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <h4 style="margin: 0; color: white;">${station.name}</h4>
-          <span style="background: rgba(255,255,255,0.3); padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">Station ${index + 1}</span>
-        </div>
-        <div style="font-size: 0.9rem; line-height: 1.4;">
-          <div style="margin-bottom: 8px;"><strong>📍 Coordinates:</strong> ${station.coordinates.lat.toFixed(4)}, ${station.coordinates.lng.toFixed(4)}</div>
-          <div style="margin-bottom: 8px;"><strong>👥 Daily Passengers:</strong> ${station.dailyPassengers.toLocaleString()}</div>
-          <div style="margin-bottom: 8px;"><strong>🚉 Platforms:</strong> ${station.platforms}</div>
-          <div style="margin-bottom: 8px;"><strong>🏪 Amenities:</strong> ${station.amenities.join(', ')}</div>
-          <div><strong>♿ Accessibility:</strong> ${station.accessibility.join(', ')}</div>
-        </div>
-      </div>
-    `).join('')}
-  `;
-}
-
-// Legacy functions removed - using custom station network view instead
+// Legacy functions removed - using Leaflet map from index.html instead
 
 /* Timetable */
 // AI-Powered Timetable Management System
@@ -10042,20 +9942,37 @@ async function loadBayManagement() {
 
 // Depot selection functions
 function selectDepot(depotName) {
+  console.log('selectDepot called with:', depotName);
+  
   // Hide depot selection screen
-  document.getElementById('depot-selection').style.display = 'none';
+  const depotSelection = document.getElementById('depot-selection');
+  if (depotSelection) {
+    depotSelection.style.display = 'none';
+  }
   
   // Show bay management dashboard
-  document.getElementById('bay-management-dashboard').style.display = 'block';
+  const dashboard = document.getElementById('bay-management-dashboard');
+  if (dashboard) {
+    dashboard.style.display = 'block';
+  }
   
   // Update selected depot name
-  document.getElementById('selectedDepotName').textContent = depotName;
-  
-  // Initialize bay management system for selected depot
-  if (window.aiBayManagementSystem) {
-    window.aiBayManagementSystem.selectedDepot = depotName;
-    window.aiBayManagementSystem.loadDepotData(depotName);
+  const selectedDepotName = document.getElementById('selectedDepotName');
+  if (selectedDepotName) {
+    selectedDepotName.textContent = depotName;
   }
+  
+  // Load depot-specific data
+  loadDepotData(depotName);
+  
+  // Force a re-render after a short delay to ensure DOM is ready
+  setTimeout(() => {
+    console.log('Force re-rendering bay layout after delay');
+    const config = depotConfigs[depotName];
+    if (config) {
+      renderBayLayout(config.bays);
+    }
+  }, 100);
 }
 
 function changeDepot() {
@@ -10064,6 +9981,559 @@ function changeDepot() {
   
   // Show depot selection screen
   document.getElementById('depot-selection').style.display = 'flex';
+}
+
+// Depot data configuration
+const depotConfigs = {
+  'Kakkanad Depot': {
+    totalBays: 25,
+    area: '30-35 acres',
+    capacity: '16 rakes (4-car)',
+    location: 'Phase-II Infopark',
+    shuntingDistance: '0.4-0.8 km',
+    timeoutTime: '5-10 min',
+    efficiency: '90-95%',
+    electricitySavings: '15-20%',
+    bays: {
+      stabling: { count: 16, prefix: 'S', start: 1, end: 16 },
+      maintenance: { count: 4, prefix: 'M', start: 1, end: 4 },
+      wash: { count: 2, prefix: 'W', start: 1, end: 2 },
+      headshunt: { count: 1, prefix: 'HT', start: 1, end: 1 },
+      service: { count: 2, prefix: 'ST', start: 1, end: 2 }
+    }
+  },
+  'Muttom Yard': {
+    totalBays: 22,
+    area: '~31 acres',
+    capacity: '~26 rakes (3-car)',
+    location: 'Aluva-Pulinchodu',
+    shuntingDistance: '0.6-1.2 km',
+    timeoutTime: '10-15 min',
+    efficiency: '80-85%',
+    electricitySavings: '10-15%',
+    bays: {
+      stabling: { count: 13, prefix: 'S', start: 1, end: 13 },
+      maintenance: { count: 4, prefix: 'M', start: 1, end: 4 },
+      wash: { count: 2, prefix: 'W', start: 1, end: 2 },
+      headshunt: { count: 1, prefix: 'HT', start: 1, end: 1 },
+      service: { count: 2, prefix: 'ST', start: 1, end: 2 }
+    }
+  }
+};
+
+// Load depot-specific data
+function loadDepotData(depotName) {
+  const config = depotConfigs[depotName];
+  if (!config) {
+    console.error('No config found for depot:', depotName);
+    return;
+  }
+
+  console.log('Loading depot data for:', depotName, config);
+
+  // Update depot details
+  const depotTitle = document.getElementById('depotTitle');
+  const totalBays = document.getElementById('totalBays');
+  const depotArea = document.getElementById('depotArea');
+  const depotCapacity = document.getElementById('depotCapacity');
+  const depotLocation = document.getElementById('depotLocation');
+
+  if (depotTitle) depotTitle.textContent = depotName;
+  if (totalBays) totalBays.textContent = config.totalBays;
+  if (depotArea) depotArea.textContent = config.area;
+  if (depotCapacity) depotCapacity.textContent = config.capacity;
+  if (depotLocation) depotLocation.textContent = config.location;
+
+  // Update metrics
+  const shuntingDistance = document.getElementById('shuntingDistance');
+  const timeoutTime = document.getElementById('timeoutTime');
+  const efficiency = document.getElementById('efficiency');
+  const electricitySavings = document.getElementById('electricitySavings');
+
+  if (shuntingDistance) shuntingDistance.textContent = config.shuntingDistance;
+  if (timeoutTime) timeoutTime.textContent = config.timeoutTime;
+  if (efficiency) efficiency.textContent = config.efficiency;
+  if (electricitySavings) electricitySavings.textContent = config.electricitySavings;
+
+  // Update bay layout
+  console.log('Rendering bay layout for:', depotName, config.bays);
+  renderBayLayout(config.bays);
+
+  // Update route information
+  updateRouteInfo(depotName, config);
+
+  // Load CSV data for other cards
+  loadCSVData(depotName);
+}
+
+// Render bay layout visualization
+function renderBayLayout(bayConfig) {
+  console.log('renderBayLayout called with:', bayConfig);
+  
+  const container = document.getElementById('bayLayoutGrid');
+  if (!container) {
+    console.error('Bay layout container not found');
+    return;
+  }
+  
+  console.log('Container found, clearing content');
+  container.innerHTML = '';
+
+  let totalBays = 0;
+
+  // Define bay type order and labels for organized layout
+  const bayTypeConfig = [
+    { type: 'stabling', label: 'Stabling Bays' },
+    { type: 'maintenance', label: 'Maintenance Bays' },
+    { type: 'wash', label: 'Wash Bays' },
+    { type: 'headshunt', label: 'Headshunt' },
+    { type: 'service', label: 'Service Tracks' }
+  ];
+
+  // Create bays in the specified order with labels
+  bayTypeConfig.forEach(({ type, label }) => {
+    if (bayConfig[type]) {
+      const config = bayConfig[type];
+      console.log(`Creating ${type} bays:`, config);
+      
+      // Create row container
+      const rowContainer = document.createElement('div');
+      rowContainer.className = 'bay-type-row';
+      
+      // Create label
+      const labelElement = document.createElement('div');
+      labelElement.className = 'bay-type-label';
+      labelElement.textContent = label;
+      rowContainer.appendChild(labelElement);
+      
+      // Create bays for this type
+      for (let i = config.start; i <= config.end; i++) {
+        const bayId = `${config.prefix}${i.toString().padStart(2, '0')}`;
+        const bayElement = document.createElement('div');
+        bayElement.className = `bay-slot ${type}`;
+        bayElement.textContent = bayId;
+        bayElement.title = `${bayId} - ${type.charAt(0).toUpperCase() + type.slice(1)} Bay`;
+        
+        // Add click handler for bay details
+        bayElement.addEventListener('click', () => showBayDetails(bayId, type));
+        
+        rowContainer.appendChild(bayElement);
+        totalBays++;
+      }
+      
+      container.appendChild(rowContainer);
+    }
+  });
+  
+  console.log(`Rendered ${totalBays} bays for layout`);
+  console.log('Container children count:', container.children.length);
+}
+
+// Update route information
+function updateRouteInfo(depotName, config) {
+  const primaryRoute = document.getElementById('primaryRoute');
+  const secondaryRoute = document.getElementById('secondaryRoute');
+  
+  if (depotName === 'Kakkanad Depot') {
+    primaryRoute.textContent = 'HT01 → S01-S16';
+    secondaryRoute.textContent = 'HT01 → M01-M04';
+  } else if (depotName === 'Muttom Yard') {
+    primaryRoute.textContent = 'HT01 → S01-S13';
+    secondaryRoute.textContent = 'HT01 → M01-M04';
+  }
+  
+  // Update route visualization
+  updateRouteVisualization(depotName);
+}
+
+// Create route visualization
+function updateRouteVisualization(depotName) {
+  const routeMap = document.getElementById('routeMap');
+  if (!routeMap) return;
+  
+  // Clear the checkerboard pattern
+  routeMap.style.background = 'white';
+  
+  // Create route visualization based on depot
+  let routes = [];
+  if (depotName === 'Kakkanad Depot') {
+    routes = [
+      { from: 'HT01', to: 'S01-S16', type: 'primary', color: '#007bff' },
+      { from: 'HT01', to: 'M01-M04', type: 'secondary', color: '#28a745' },
+      { from: 'HT01', to: 'W01-W02', type: 'tertiary', color: '#ffc107' }
+    ];
+  } else if (depotName === 'Muttom Yard') {
+    routes = [
+      { from: 'HT01', to: 'S01-S13', type: 'primary', color: '#007bff' },
+      { from: 'HT01', to: 'M01-M04', type: 'secondary', color: '#28a745' },
+      { from: 'HT01', to: 'W01-W02', type: 'tertiary', color: '#ffc107' }
+    ];
+  }
+  
+  // Create SVG visualization
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '100%');
+  svg.setAttribute('viewBox', '0 0 300 200');
+  
+  // Add route lines
+  routes.forEach((route, index) => {
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', '50');
+    line.setAttribute('y1', 50 + (index * 40));
+    line.setAttribute('x2', '250');
+    line.setAttribute('y2', 50 + (index * 40));
+    line.setAttribute('stroke', route.color);
+    line.setAttribute('stroke-width', '3');
+    line.setAttribute('stroke-dasharray', route.type === 'primary' ? '0' : '5,5');
+    svg.appendChild(line);
+    
+    // Add route labels
+    const fromLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    fromLabel.setAttribute('x', '20');
+    fromLabel.setAttribute('y', 55 + (index * 40));
+    fromLabel.setAttribute('font-size', '12');
+    fromLabel.setAttribute('fill', '#333');
+    fromLabel.textContent = route.from;
+    svg.appendChild(fromLabel);
+    
+    const toLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    toLabel.setAttribute('x', '260');
+    toLabel.setAttribute('y', 55 + (index * 40));
+    toLabel.setAttribute('font-size', '12');
+    toLabel.setAttribute('fill', '#333');
+    toLabel.textContent = route.to;
+    svg.appendChild(toLabel);
+    
+    // Add route type indicator
+    const typeLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    typeLabel.setAttribute('x', '150');
+    typeLabel.setAttribute('y', 45 + (index * 40));
+    typeLabel.setAttribute('font-size', '10');
+    typeLabel.setAttribute('fill', route.color);
+    typeLabel.setAttribute('text-anchor', 'middle');
+    typeLabel.textContent = route.type.toUpperCase();
+    svg.appendChild(typeLabel);
+  });
+  
+  // Add title
+  const title = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  title.setAttribute('x', '150');
+  title.setAttribute('y', '20');
+  title.setAttribute('font-size', '14');
+  title.setAttribute('fill', '#333');
+  title.setAttribute('text-anchor', 'middle');
+  title.setAttribute('font-weight', 'bold');
+  title.textContent = `${depotName} Shunting Routes`;
+  svg.appendChild(title);
+  
+  // Clear and add SVG to route map
+  routeMap.innerHTML = '';
+  routeMap.appendChild(svg);
+}
+
+// Show bay details on click
+function showBayDetails(bayId, type) {
+  // Simulate bay details
+  const details = {
+    'S01': { status: 'occupied', train: 'KMRL-001', nextMaintenance: '2024-10-15' },
+    'S02': { status: 'available', train: null, nextMaintenance: '2024-10-20' },
+    'M01': { status: 'maintenance', train: 'KMRL-005', nextMaintenance: '2024-10-12' },
+    'W01': { status: 'wash', train: 'KMRL-003', nextMaintenance: '2024-10-18' }
+  };
+  
+  const bayInfo = details[bayId] || { status: 'available', train: null, nextMaintenance: 'N/A' };
+  
+  alert(`Bay: ${bayId}\nType: ${type}\nStatus: ${bayInfo.status}\nTrain: ${bayInfo.train || 'None'}\nNext Maintenance: ${bayInfo.nextMaintenance}`);
+}
+
+// Load CSV data for other cards
+async function loadCSVData(depotName) {
+  try {
+    // Load data from CSV files
+    const [stablingData, conflictsData, maintenanceData, energyData] = await Promise.all([
+      loadStablingData(depotName),
+      loadConflictsData(depotName),
+      loadMaintenanceData(depotName),
+      loadEnergyData(depotName)
+    ]);
+
+    // Update all cards with real data
+    updateOptimizationResults(depotName, stablingData);
+    updateActiveConflicts(depotName, conflictsData);
+    updatePredictiveInsights(depotName, maintenanceData);
+    updateOperationalInsights(depotName, energyData);
+    
+    // Load AI/ML data
+    loadAIData(depotName);
+    
+    // Load bay status data
+    loadBayStatusData(depotName, stablingData);
+  } catch (error) {
+    console.error('Error loading CSV data:', error);
+    // Fallback to simulated data
+    setTimeout(() => {
+      updateOptimizationResults(depotName);
+      updateActiveConflicts(depotName);
+      updatePredictiveInsights(depotName);
+      updateOperationalInsights(depotName);
+      loadAIData(depotName);
+      loadBayStatusData(depotName);
+    }, 500);
+  }
+}
+
+// Load stabling data from CSV
+async function loadStablingData(depotName) {
+  try {
+    const response = await fetch('/api/fleet/stabling-data');
+    const data = await response.json();
+    return data.data.filter(item => item.depot === depotName);
+  } catch (error) {
+    console.error('Error loading stabling data:', error);
+    return [];
+  }
+}
+
+// Load conflicts data from CSV
+async function loadConflictsData(depotName) {
+  try {
+    const response = await fetch('/api/fleet/conflicts');
+    const data = await response.json();
+    return data.data.filter(item => item.depot === depotName);
+  } catch (error) {
+    console.error('Error loading conflicts data:', error);
+    return [];
+  }
+}
+
+// Load maintenance data from CSV
+async function loadMaintenanceData(depotName) {
+  try {
+    const response = await fetch('/api/fleet/maintenance-schedule');
+    const data = await response.json();
+    return data.data.filter(item => item.depot === depotName);
+  } catch (error) {
+    console.error('Error loading maintenance data:', error);
+    return [];
+  }
+}
+
+// Load energy data from CSV
+async function loadEnergyData(depotName) {
+  try {
+    const response = await fetch('/api/energy/dashboard');
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error loading energy data:', error);
+    return [];
+  }
+}
+
+// Update optimization results
+function updateOptimizationResults(depotName, stablingData = []) {
+  if (stablingData.length > 0) {
+    // Calculate real metrics from CSV data
+    const totalBays = stablingData.length;
+    const occupiedBays = stablingData.filter(bay => bay.status === 'occupied').length;
+    const bayUtilization = Math.round((occupiedBays / totalBays) * 100);
+    
+    // Calculate average operational hours
+    const avgOperationalHours = stablingData.reduce((sum, bay) => sum + (bay.operational_hours || 0), 0) / totalBays;
+    const timeSaved = Math.round(avgOperationalHours * 0.1 * 10) / 10; // 10% time savings
+    
+    // Calculate cost reduction based on efficiency
+    const avgEfficiency = stablingData.reduce((sum, bay) => sum + (bay.energy_efficiency || 0), 0) / totalBays;
+    const costReduction = Math.round((avgEfficiency - 80) * 0.5); // 0.5% per efficiency point above 80%
+    
+    document.getElementById('bayUtilization').textContent = `${bayUtilization}%`;
+    document.getElementById('timeSaved').textContent = `${timeSaved}h`;
+    document.getElementById('costReduction').textContent = `${costReduction}%`;
+  } else {
+    // Fallback to simulated data
+    const results = {
+      'Kakkanad Depot': {
+        bayUtilization: '85%',
+        timeSaved: '2.3h',
+        costReduction: '12%'
+      },
+      'Muttom Yard': {
+        bayUtilization: '78%',
+        timeSaved: '1.8h',
+        costReduction: '8%'
+      }
+    };
+    
+    const data = results[depotName];
+    document.getElementById('bayUtilization').textContent = data.bayUtilization;
+    document.getElementById('timeSaved').textContent = data.timeSaved;
+    document.getElementById('costReduction').textContent = data.costReduction;
+  }
+}
+
+// Update active conflicts
+function updateActiveConflicts(depotName, conflictsData = []) {
+  if (conflictsData.length > 0) {
+    // Calculate real conflict counts from CSV data
+    const highPriority = conflictsData.filter(conflict => conflict.severity === 'high').length;
+    const mediumPriority = conflictsData.filter(conflict => conflict.severity === 'medium').length;
+    const lowPriority = conflictsData.filter(conflict => conflict.severity === 'low').length;
+    
+    document.getElementById('highPriorityConflicts').textContent = highPriority;
+    document.getElementById('mediumPriorityConflicts').textContent = mediumPriority;
+    document.getElementById('lowPriorityConflicts').textContent = lowPriority;
+    
+    // Update conflict list with real data
+    updateConflictList(conflictsData);
+  } else {
+    // Fallback to simulated data
+    const conflicts = {
+      'Kakkanad Depot': {
+        high: 2,
+        medium: 3,
+        low: 1
+      },
+      'Muttom Yard': {
+        high: 3,
+        medium: 2,
+        low: 2
+      }
+    };
+    
+    const data = conflicts[depotName];
+    document.getElementById('highPriorityConflicts').textContent = data.high;
+    document.getElementById('mediumPriorityConflicts').textContent = data.medium;
+    document.getElementById('lowPriorityConflicts').textContent = data.low;
+  }
+}
+
+// Update conflict list with real data
+function updateConflictList(conflictsData) {
+  const container = document.querySelector('.conflict-list');
+  container.innerHTML = '';
+  
+  // Show top 3 conflicts
+  conflictsData.slice(0, 3).forEach(conflict => {
+    const item = document.createElement('div');
+    item.className = `conflict-item ${conflict.severity}`;
+    item.innerHTML = `
+      <span class="conflict-id">${conflict.trainset_id}</span>
+      <span class="conflict-type">${conflict.conflict_type}</span>
+      <span class="conflict-status ${conflict.resolution_status}">${conflict.resolution_status}</span>
+    `;
+    container.appendChild(item);
+  });
+}
+
+// Update predictive insights
+function updatePredictiveInsights(depotName, maintenanceData = []) {
+  const container = document.querySelector('.predictive-insights');
+  container.innerHTML = '';
+  
+  if (maintenanceData.length > 0) {
+    // Generate insights from real maintenance data
+    const upcomingMaintenance = maintenanceData.filter(item => 
+      new Date(item.scheduled_start) > new Date() && 
+      new Date(item.scheduled_start) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    );
+    
+    // Maintenance prediction insight
+    if (upcomingMaintenance.length > 0) {
+      const nextMaintenance = upcomingMaintenance[0];
+      const daysUntil = Math.ceil((new Date(nextMaintenance.scheduled_start) - new Date()) / (1000 * 60 * 60 * 24));
+      
+      const maintenanceInsight = document.createElement('div');
+      maintenanceInsight.className = 'insight-item';
+      maintenanceInsight.innerHTML = `
+        <div class="insight-header">
+          <span class="insight-label">Maintenance Prediction</span>
+          <span class="insight-confidence">87%</span>
+        </div>
+        <div class="insight-details">
+          <span class="insight-desc">${nextMaintenance.trainset_id} requires ${nextMaintenance.maintenance_type} in ${daysUntil} days</span>
+          <span class="insight-trend warning">+5%</span>
+        </div>
+      `;
+      container.appendChild(maintenanceInsight);
+    }
+    
+    // Demand forecast insight (simulated)
+    const demandInsight = document.createElement('div');
+    demandInsight.className = 'insight-item';
+    demandInsight.innerHTML = `
+      <div class="insight-header">
+        <span class="insight-label">Demand Forecast</span>
+        <span class="insight-confidence">92%</span>
+      </div>
+      <div class="insight-details">
+        <span class="insight-desc">Peak demand expected at 8:30 AM</span>
+        <span class="insight-trend positive">+12%</span>
+      </div>
+    `;
+    container.appendChild(demandInsight);
+  } else {
+    // Fallback to simulated data
+    const insights = {
+      'Kakkanad Depot': [
+        { label: 'Maintenance Prediction', confidence: '87%', desc: 'KMRL-007 requires attention in 3 days', trend: 'warning' },
+        { label: 'Demand Forecast', confidence: '92%', desc: 'Peak demand expected at 8:30 AM', trend: 'positive' }
+      ],
+      'Muttom Yard': [
+        { label: 'Maintenance Prediction', confidence: '82%', desc: 'KMRL-012 requires attention in 2 days', trend: 'warning' },
+        { label: 'Demand Forecast', confidence: '88%', desc: 'Peak demand expected at 7:45 AM', trend: 'positive' }
+      ]
+    };
+    
+    insights[depotName].forEach(insight => {
+      const item = document.createElement('div');
+      item.className = 'insight-item';
+      item.innerHTML = `
+        <div class="insight-header">
+          <span class="insight-label">${insight.label}</span>
+          <span class="insight-confidence">${insight.confidence}</span>
+        </div>
+        <div class="insight-details">
+          <span class="insight-desc">${insight.desc}</span>
+          <span class="insight-trend ${insight.trend}">+5%</span>
+        </div>
+      `;
+      container.appendChild(item);
+    });
+  }
+}
+
+// Update operational insights
+function updateOperationalInsights(depotName, energyData = []) {
+  if (energyData.length > 0) {
+    // Calculate real metrics from energy data
+    const latestData = energyData[energyData.length - 1];
+    const currentUtilization = Math.round((latestData.passengers_carried / 100000) * 100); // Normalize to percentage
+    const efficiencyTrend = latestData.energy_per_passenger < 0.1 ? '+8%' : '+5%';
+    
+    document.getElementById('currentUtilization').textContent = `${currentUtilization}%`;
+    document.getElementById('peakHours').textContent = '6-9 AM';
+    document.getElementById('efficiencyTrend').textContent = efficiencyTrend;
+  } else {
+    // Fallback to simulated data
+    const insights = {
+      'Kakkanad Depot': {
+        currentUtilization: '78%',
+        peakHours: '6-9 AM',
+        efficiencyTrend: '+8%'
+      },
+      'Muttom Yard': {
+        currentUtilization: '72%',
+        peakHours: '7-10 AM',
+        efficiencyTrend: '+5%'
+      }
+    };
+    
+    const data = insights[depotName];
+    document.getElementById('currentUtilization').textContent = data.currentUtilization;
+    document.getElementById('peakHours').textContent = data.peakHours;
+    document.getElementById('efficiencyTrend').textContent = data.efficiencyTrend;
+  }
 }
 
 // AI-specific functions
@@ -10208,5 +10678,436 @@ function assignTrainToBay() {
     
     console.log('Manual train assignment completed');
   }
+}
+
+// Load AI/ML data and update AI cards
+async function loadAIData(depotName) {
+  try {
+    // Load AI recommendations
+    const recommendationsResponse = await fetch('/api/stabling/ai-recommendations');
+    const recommendationsData = await recommendationsResponse.json();
+    
+    // Load AI model performance
+    const performanceResponse = await fetch('/api/stabling/ai-model-performance');
+    const performanceData = await performanceResponse.json();
+    
+    // Update AI cards with real data
+    updateAIPredictiveInsights(depotName, recommendationsData.data);
+    updateAIRecommendations(depotName, recommendationsData.data);
+    updateAIModelPerformance(performanceData.data);
+    updateAIAnalytics(depotName);
+    
+  } catch (error) {
+    console.error('Error loading AI data:', error);
+    // Fallback to simulated AI data
+    updateAIPredictiveInsights(depotName);
+    updateAIRecommendations(depotName);
+    updateAIModelPerformance();
+    updateAIAnalytics(depotName);
+  }
+}
+
+// Update AI Predictive Insights
+function updateAIPredictiveInsights(depotName, aiData = []) {
+  const container = document.getElementById('aiPredictiveInsights');
+  if (!container) return;
+  
+  let maintenancePrediction = 'AI models predict 3 trainsets require maintenance in next 7 days';
+  let demandForecast = 'Peak demand expected during 7-9 AM based on ML analysis';
+  let maintenanceConfidence = '87%';
+  let demandConfidence = '92%';
+  
+  if (aiData.length > 0) {
+    const maintenanceRecs = aiData.filter(rec => rec.type === 'maintenance');
+    const demandRecs = aiData.filter(rec => rec.type === 'scheduling');
+    
+    if (maintenanceRecs.length > 0) {
+      maintenancePrediction = maintenanceRecs[0].description;
+      maintenanceConfidence = `${Math.round(maintenanceRecs[0].confidence * 100)}%`;
+    }
+    
+    if (demandRecs.length > 0) {
+      demandForecast = demandRecs[0].description;
+      demandConfidence = `${Math.round(demandRecs[0].confidence * 100)}%`;
+    }
+  }
+  
+  container.innerHTML = `
+    <div class="insight-item">
+      <div class="insight-header">
+        <span class="insight-label">AI Maintenance Prediction</span>
+        <span class="insight-confidence">${maintenanceConfidence}</span>
+      </div>
+      <div class="insight-details">
+        <span class="insight-desc">${maintenancePrediction}</span>
+        <span class="insight-trend warning">+5%</span>
+      </div>
+    </div>
+    <div class="insight-item">
+      <div class="insight-header">
+        <span class="insight-label">ML Demand Forecast</span>
+        <span class="insight-confidence">${demandConfidence}</span>
+      </div>
+      <div class="insight-details">
+        <span class="insight-desc">${demandForecast}</span>
+        <span class="insight-trend positive">+12%</span>
+      </div>
+    </div>
+  `;
+}
+
+// Update AI Recommendations
+function updateAIRecommendations(depotName, aiData = []) {
+  const confidenceEl = document.getElementById('aiConfidence');
+  const scoreEl = document.getElementById('optimizationScore');
+  const listEl = document.getElementById('aiRecommendationsList');
+  
+  if (!confidenceEl || !scoreEl || !listEl) return;
+  
+  let avgConfidence = 94;
+  let optimizationScore = 8.7;
+  let recommendations = [
+    { icon: 'fas fa-robot', text: 'AI suggests optimizing bay assignments for morning peak' },
+    { icon: 'fas fa-brain', text: 'ML predicts 15% shunting distance reduction' }
+  ];
+  
+  if (aiData.length > 0) {
+    avgConfidence = Math.round(aiData.reduce((sum, rec) => sum + rec.confidence, 0) / aiData.length * 100);
+    recommendations = aiData.slice(0, 2).map(rec => ({
+      icon: rec.type === 'optimization' ? 'fas fa-robot' : 'fas fa-brain',
+      text: rec.description
+    }));
+  }
+  
+  confidenceEl.textContent = `${avgConfidence}%`;
+  scoreEl.textContent = `+${optimizationScore}%`;
+  
+  listEl.innerHTML = recommendations.map(rec => `
+    <div class="recommendation-item">
+      <i class="${rec.icon}"></i>
+      <span>${rec.text}</span>
+    </div>
+  `).join('');
+}
+
+// Update AI Model Performance
+function updateAIModelPerformance(performanceData = {}) {
+  const container = document.getElementById('aiModelPerformance');
+  if (!container) return;
+  
+  const models = {
+    'Bay Utilization Model': performanceData.bay_utilization?.accuracy || 94.2,
+    'Maintenance Prediction': performanceData.maintenance?.accuracy || 89.7,
+    'Conflict Detection': performanceData.conflict_detection?.accuracy || 96.1,
+    'Shunting Optimization': performanceData.shunting?.accuracy || 91.3
+  };
+  
+  container.innerHTML = Object.entries(models).map(([name, accuracy]) => `
+    <div class="model-metric">
+      <span class="metric-label">${name}</span>
+      <span class="metric-value positive">${accuracy}%</span>
+    </div>
+  `).join('');
+}
+
+// Update AI Analytics
+function updateAIAnalytics(depotName) {
+  const elements = {
+    predictionsToday: document.getElementById('predictionsToday'),
+    optimizationsRun: document.getElementById('optimizationsRun'),
+    conflictsDetected: document.getElementById('conflictsDetected'),
+    efficiencyImprovement: document.getElementById('efficiencyImprovement')
+  };
+  
+  // Simulated real-time analytics
+  const analytics = {
+    predictionsToday: Math.floor(Math.random() * 50) + 200,
+    optimizationsRun: Math.floor(Math.random() * 10) + 10,
+    conflictsDetected: Math.floor(Math.random() * 5) + 5,
+    efficiencyImprovement: (Math.random() * 5 + 10).toFixed(1)
+  };
+  
+  if (elements.predictionsToday) elements.predictionsToday.textContent = analytics.predictionsToday;
+  if (elements.optimizationsRun) elements.optimizationsRun.textContent = analytics.optimizationsRun;
+  if (elements.conflictsDetected) elements.conflictsDetected.textContent = analytics.conflictsDetected;
+  if (elements.efficiencyImprovement) elements.efficiencyImprovement.textContent = `+${analytics.efficiencyImprovement}%`;
+}
+
+// Load and update bay status data
+async function loadBayStatusData(depotName, stablingData = []) {
+  try {
+    // Load bay layout data from CSV
+    const bayLayoutData = await loadBayLayoutData(depotName);
+    
+    // Update bay status overview with both datasets
+    updateBayStatusOverview(depotName, stablingData, bayLayoutData);
+    
+    // Update bay utilization chart
+    updateBayUtilizationChart(depotName, stablingData, bayLayoutData);
+    
+  } catch (error) {
+    console.error('Error loading bay status data:', error);
+    // Fallback to simulated data
+    updateBayStatusOverview(depotName, stablingData);
+    updateBayUtilizationChart(depotName, stablingData);
+  }
+}
+
+// Load bay layout data from CSV
+async function loadBayLayoutData(depotName) {
+  try {
+    const response = await fetch('/api/stabling/layout');
+    const data = await response.json();
+    return data.data.filter(item => item.depot === depotName);
+  } catch (error) {
+    console.error('Error loading bay layout data:', error);
+    return [];
+  }
+}
+
+// Update bay status overview
+function updateBayStatusOverview(depotName, stablingData = [], bayLayoutData = []) {
+  const statusCounts = {
+    available: 0,
+    occupied: 0,
+    maintenance: 0,
+    wash: 0,
+    service: 0,
+    standby: 0
+  };
+  
+  const bayList = [];
+  
+  // Create a map of bay assignments from stabling data
+  const bayAssignments = {};
+  if (stablingData.length > 0) {
+    stablingData.forEach(train => {
+      if (train.bay_number && train.trainset_id) {
+        bayAssignments[train.bay_number] = {
+          train: train.trainset_id,
+          status: train.status?.toLowerCase() || 'occupied',
+          nextMaintenance: train.next_maintenance || 'N/A'
+        };
+      }
+    });
+  }
+  
+  if (bayLayoutData.length > 0) {
+    // Use real bay layout data from CSV
+    bayLayoutData.forEach(bay => {
+      const bayId = bay.bay_id;
+      const bayType = bay.bay_type;
+      const assignment = bayAssignments[bayId];
+      
+      let status = 'available';
+      let train = 'N/A';
+      let nextMaintenance = 'N/A';
+      
+      if (assignment) {
+        status = assignment.status;
+        train = assignment.train;
+        nextMaintenance = assignment.nextMaintenance;
+      } else if (bayType === 'maintenance') {
+        status = 'maintenance';
+      } else if (bayType === 'wash') {
+        status = 'wash';
+      }
+      
+      // Map CSV statuses to our status categories
+      if (status === 'service' || status === 'standby') {
+        status = 'occupied';
+      }
+      
+      if (statusCounts.hasOwnProperty(status)) {
+        statusCounts[status]++;
+      }
+      
+      bayList.push({
+        id: bayId,
+        status: status,
+        train: train,
+        nextMaintenance: nextMaintenance,
+        type: bayType
+      });
+    });
+  } else if (stablingData.length > 0) {
+    // Fallback to stabling data only
+    stablingData.forEach(train => {
+      const status = train.status?.toLowerCase() || 'available';
+      let mappedStatus = status;
+      
+      if (status === 'service' || status === 'standby') {
+        mappedStatus = 'occupied';
+      }
+      
+      if (statusCounts.hasOwnProperty(mappedStatus)) {
+        statusCounts[mappedStatus]++;
+      }
+      
+      bayList.push({
+        id: train.bay_number || train.trainset_id,
+        status: mappedStatus,
+        train: train.trainset_id || 'N/A',
+        nextMaintenance: train.next_maintenance || 'N/A'
+      });
+    });
+  } else {
+    // Simulate bay data based on depot
+    const depotConfig = depotConfigs[depotName];
+    if (depotConfig) {
+      const bayTypes = ['stabling', 'maintenance', 'wash', 'headshunt', 'service'];
+      
+      bayTypes.forEach(type => {
+        if (depotConfig.bays[type]) {
+          const config = depotConfig.bays[type];
+          for (let i = config.start; i <= config.end; i++) {
+            const bayId = `${config.prefix}${i.toString().padStart(2, '0')}`;
+            const statuses = ['available', 'occupied', 'maintenance', 'wash'];
+            const status = statuses[Math.floor(Math.random() * statuses.length)];
+            
+            statusCounts[status]++;
+            bayList.push({
+              id: bayId,
+              status: status,
+              train: status === 'occupied' ? `KMRL-${Math.floor(Math.random() * 20 + 1).toString().padStart(3, '0')}` : 'N/A',
+              nextMaintenance: status === 'maintenance' ? '2024-10-15' : '2024-10-20'
+            });
+          }
+        }
+      });
+    }
+  }
+  
+  // Update status counts
+  document.getElementById('availableBays').textContent = statusCounts.available;
+  document.getElementById('occupiedBays').textContent = statusCounts.occupied;
+  document.getElementById('maintenanceBays').textContent = statusCounts.maintenance;
+  document.getElementById('washBays').textContent = statusCounts.wash;
+  
+  // Update bay list
+  const bayListContainer = document.getElementById('bayList');
+  if (bayListContainer) {
+    bayListContainer.innerHTML = bayList.slice(0, 10).map(bay => `
+      <div class="bay-item ${bay.status}">
+        <span class="bay-id">${bay.id}</span>
+        <span class="bay-status">${bay.status}</span>
+        <span class="bay-train">${bay.train}</span>
+      </div>
+    `).join('');
+  }
+}
+
+// Update bay utilization chart
+function updateBayUtilizationChart(depotName, stablingData = [], bayLayoutData = []) {
+  const ctx = document.getElementById('bayUtilizationChart');
+  if (!ctx) return;
+  
+  let chartData = {
+    available: 0,
+    occupied: 0,
+    maintenance: 0,
+    wash: 0
+  };
+  
+  // Create a map of bay assignments from stabling data
+  const bayAssignments = {};
+  if (stablingData.length > 0) {
+    stablingData.forEach(train => {
+      if (train.bay_number && train.trainset_id) {
+        bayAssignments[train.bay_number] = {
+          status: train.status?.toLowerCase() || 'occupied'
+        };
+      }
+    });
+  }
+  
+  if (bayLayoutData.length > 0) {
+    // Calculate from real bay layout data
+    bayLayoutData.forEach(bay => {
+      const bayId = bay.bay_id;
+      const bayType = bay.bay_type;
+      const assignment = bayAssignments[bayId];
+      
+      let status = 'available';
+      
+      if (assignment) {
+        status = assignment.status;
+      } else if (bayType === 'maintenance') {
+        status = 'maintenance';
+      } else if (bayType === 'wash') {
+        status = 'wash';
+      }
+      
+      // Map CSV statuses to our status categories
+      if (status === 'service' || status === 'standby') {
+        status = 'occupied';
+      }
+      
+      if (chartData.hasOwnProperty(status)) {
+        chartData[status]++;
+      }
+    });
+  } else if (stablingData.length > 0) {
+    // Calculate from stabling data only
+    stablingData.forEach(train => {
+      const status = train.status?.toLowerCase() || 'available';
+      let mappedStatus = status;
+      
+      if (status === 'service' || status === 'standby') {
+        mappedStatus = 'occupied';
+      }
+      
+      if (chartData.hasOwnProperty(mappedStatus)) {
+        chartData[mappedStatus]++;
+      }
+    });
+  } else {
+    // Simulate data
+    const totalBays = depotName === 'Muttom Yard' ? 22 : 25;
+    chartData = {
+      available: Math.floor(totalBays * 0.4),
+      occupied: Math.floor(totalBays * 0.35),
+      maintenance: Math.floor(totalBays * 0.15),
+      wash: Math.floor(totalBays * 0.1)
+    };
+  }
+  
+  // Create or update chart
+  if (window.bayUtilizationChart) {
+    window.bayUtilizationChart.destroy();
+  }
+  
+  window.bayUtilizationChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Available', 'Occupied', 'Maintenance', 'Wash'],
+      datasets: [{
+        data: [chartData.available, chartData.occupied, chartData.maintenance, chartData.wash],
+        backgroundColor: [
+          '#28a745',
+          '#dc3545',
+          '#ffc107',
+          '#007bff'
+        ],
+        borderWidth: 2,
+        borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            padding: 10,
+            font: {
+              size: 12
+            }
+          }
+        }
+      }
+    }
+  });
 }
 

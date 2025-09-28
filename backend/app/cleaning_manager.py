@@ -3,6 +3,7 @@ Cleaning Management System
 Handles cleaning operations, staff allocation, bay occupancy, and scheduling optimization
 """
 
+import os
 import pandas as pd
 import random
 from datetime import datetime, timedelta
@@ -56,28 +57,37 @@ class CleaningManager:
     def _load_trainsets_data(self) -> pd.DataFrame:
         """Load trainsets data from CSV"""
         try:
-            df = pd.read_csv('datasets/trainsets_ml_ready.csv')
+            # Get the correct path to datasets directory
+            current_dir = os.path.dirname(os.path.abspath(__file__))
+            csv_path = os.path.join(current_dir, 'datasets', 'trainsets_ml_ready.csv')
+            df = pd.read_csv(csv_path)
             return df
         except FileNotFoundError:
-            print("Warning: trainsets_ml_ready.csv not found, using empty DataFrame")
+            print(f"Warning: {csv_path} not found, using empty DataFrame")
             return pd.DataFrame()
     
     def _load_stabling_data(self) -> pd.DataFrame:
         """Load stabling data from CSV"""
         try:
-            df = pd.read_csv('datasets/fleet_stabling_data.csv')
+            # Get the correct path to datasets directory
+            current_dir = os.path.dirname(os.path.abspath(__file__))
+            csv_path = os.path.join(current_dir, 'datasets', 'fleet_stabling_data.csv')
+            df = pd.read_csv(csv_path)
             return df
         except FileNotFoundError:
-            print("Warning: fleet_stabling_data.csv not found, using empty DataFrame")
+            print(f"Warning: {csv_path} not found, using empty DataFrame")
             return pd.DataFrame()
     
     def _load_conflicts_data(self) -> pd.DataFrame:
         """Load conflicts data from CSV"""
         try:
-            df = pd.read_csv('datasets/fleet_stabling_conflicts.csv')
+            # Get the correct path to datasets directory
+            current_dir = os.path.dirname(os.path.abspath(__file__))
+            csv_path = os.path.join(current_dir, 'datasets', 'fleet_stabling_conflicts.csv')
+            df = pd.read_csv(csv_path)
             return df
         except FileNotFoundError:
-            print("Warning: fleet_stabling_conflicts.csv not found, using empty DataFrame")
+            print(f"Warning: {csv_path} not found, using empty DataFrame")
             return pd.DataFrame()
     
     def get_cleaning_status(self) -> Dict[str, Any]:

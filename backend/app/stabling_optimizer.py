@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import numpy as np
 from datetime import datetime, timedelta
@@ -60,28 +61,37 @@ class StablingGeometryOptimizer:
     def _load_stabling_data(self) -> pd.DataFrame:
         """Load stabling data from CSV"""
         try:
-            df = pd.read_csv('datasets/fleet_stabling_data.csv')
+            # Get the correct path to datasets directory
+            current_dir = os.path.dirname(os.path.abspath(__file__))
+            csv_path = os.path.join(current_dir, 'datasets', 'fleet_stabling_data.csv')
+            df = pd.read_csv(csv_path)
             return df
         except FileNotFoundError:
-            print("Warning: fleet_stabling_data.csv not found, using empty DataFrame")
+            print(f"Warning: {csv_path} not found, using empty DataFrame")
             return pd.DataFrame()
     
     def _load_conflicts_data(self) -> pd.DataFrame:
         """Load conflicts data from CSV"""
         try:
-            df = pd.read_csv('datasets/fleet_stabling_conflicts.csv')
+            # Get the correct path to datasets directory
+            current_dir = os.path.dirname(os.path.abspath(__file__))
+            csv_path = os.path.join(current_dir, 'datasets', 'fleet_stabling_conflicts.csv')
+            df = pd.read_csv(csv_path)
             return df
         except FileNotFoundError:
-            print("Warning: fleet_stabling_conflicts.csv not found, using empty DataFrame")
+            print(f"Warning: {csv_path} not found, using empty DataFrame")
             return pd.DataFrame()
     
     def _load_bay_layout_data(self) -> pd.DataFrame:
         """Load bay layout data from CSV"""
         try:
-            df = pd.read_csv('datasets/depot_bay_layout.csv')
+            # Get the correct path to datasets directory
+            current_dir = os.path.dirname(os.path.abspath(__file__))
+            csv_path = os.path.join(current_dir, 'datasets', 'depot_bay_layout.csv')
+            df = pd.read_csv(csv_path)
             return df
         except FileNotFoundError:
-            print("Warning: depot_bay_layout.csv not found, using empty DataFrame")
+            print(f"Warning: {csv_path} not found, using empty DataFrame")
             return pd.DataFrame()
     
     def _initialize_depots(self) -> Dict[str, Dict]:

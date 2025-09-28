@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <link rel="stylesheet" href="/assets/styles.css?v=1008">
   <script src="/assets/main.js?v=1008" defer></script>
+  <script src="/assets/ai-cards.js" defer></script>
   <script src="/assets/cleaning-stabling-functions.js?v=1008" defer></script>
   <script src="/assets/whatif-functions.js?v=1008" defer></script>
   <!-- Leaflet JS -->
@@ -1784,9 +1785,480 @@
               </div>
             </div>
 
-            <!-- New Bay Management Content will be added here -->
+            <!-- Bay Management Content -->
             <div id="bay-management-content">
-              <!-- Content will be dynamically added based on your requirements -->
+              <!-- Depot Details Section -->
+              <div class="depot-details-section">
+                <div class="depot-info-card">
+                  <div class="depot-header">
+                    <h3 id="depotTitle">Kakkanad Depot</h3>
+                    <div class="depot-status-badge" id="depotStatus">Operational</div>
+                  </div>
+                  <div class="depot-metrics">
+                    <div class="depot-metric">
+                      <span class="metric-label">Total Bays</span>
+                      <span class="metric-value" id="totalBays">25</span>
+                    </div>
+                    <div class="depot-metric">
+                      <span class="metric-label">Area</span>
+                      <span class="metric-value" id="depotArea">30-35 acres</span>
+                    </div>
+                    <div class="depot-metric">
+                      <span class="metric-label">Capacity</span>
+                      <span class="metric-value" id="depotCapacity">16 rakes (4-car)</span>
+                    </div>
+                    <div class="depot-metric">
+                      <span class="metric-label">Location</span>
+                      <span class="metric-value" id="depotLocation">Phase-II Infopark</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- First Row: Key Metrics -->
+              <div class="metrics-row">
+                <div class="metric-card">
+                  <div class="metric-header">
+                    <i class="fas fa-route"></i>
+                    <h4>Shunting Distance</h4>
+                  </div>
+                  <div class="metric-content">
+                    <span class="metric-value" id="shuntingDistance">0.4-0.8 km</span>
+                    <span class="metric-trend positive">Optimized</span>
+                  </div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-header">
+                    <i class="fas fa-clock"></i>
+                    <h4>Timeout Time</h4>
+                  </div>
+                  <div class="metric-content">
+                    <span class="metric-value" id="timeoutTime">5-10 min</span>
+                    <span class="metric-trend positive">-50%</span>
+                  </div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-header">
+                    <i class="fas fa-chart-line"></i>
+                    <h4>Efficiency</h4>
+                  </div>
+                  <div class="metric-content">
+                    <span class="metric-value" id="efficiency">90-95%</span>
+                    <span class="metric-trend positive">+10%</span>
+                  </div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-header">
+                    <i class="fas fa-bolt"></i>
+                    <h4>Electricity Savings</h4>
+                  </div>
+                  <div class="metric-content">
+                    <span class="metric-value" id="electricitySavings">15-20%</span>
+                    <span class="metric-trend positive">+5%</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Second Row: Bay Status Overview -->
+              <div class="cards-row">
+                <div class="card">
+                  <div class="card-header">
+                    <h3><i class="fas fa-map-marker-alt"></i> Bay Status Overview</h3>
+                    <div class="ai-status-indicator">
+                      <span class="status-dot active"></span>
+                      <span>Live Status</span>
+                    </div>
+                  </div>
+                  <div class="bay-status-overview" id="bayStatusOverview">
+                    <div class="status-summary">
+                      <div class="status-item available">
+                        <span class="status-icon">🟢</span>
+                        <span class="status-count" id="availableBays">0</span>
+                        <span class="status-label">Available</span>
+                      </div>
+                      <div class="status-item occupied">
+                        <span class="status-icon">🔴</span>
+                        <span class="status-count" id="occupiedBays">0</span>
+                        <span class="status-label">Occupied</span>
+                      </div>
+                      <div class="status-item maintenance">
+                        <span class="status-icon">🟡</span>
+                        <span class="status-count" id="maintenanceBays">0</span>
+                        <span class="status-label">Maintenance</span>
+                      </div>
+                      <div class="status-item wash">
+                        <span class="status-icon">🔵</span>
+                        <span class="status-count" id="washBays">0</span>
+                        <span class="status-label">Wash</span>
+                      </div>
+                    </div>
+                    <div class="bay-list" id="bayList">
+                      <!-- Bay list will be populated by JavaScript -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Third Row: Bay Layout & Optimization -->
+              <div class="cards-row">
+                <div class="card">
+                  <div class="card-header">
+                    <h3><i class="fas fa-th"></i> Bay Layout Visualization</h3>
+                  </div>
+                  <div class="bay-layout-container">
+                    <div id="bayLayoutGrid" class="bay-layout-grid">
+                      <!-- Bay layout will be dynamically generated -->
+                    </div>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="card-header">
+                    <h3><i class="fas fa-magic"></i> Optimization Results</h3>
+                  </div>
+                  <div class="optimization-results">
+                    <div class="optimization-metric">
+                      <span class="metric-label">Bay Utilization</span>
+                      <span class="metric-value" id="bayUtilization">85%</span>
+                    </div>
+                    <div class="optimization-metric">
+                      <span class="metric-label">Time Saved</span>
+                      <span class="metric-value" id="timeSaved">2.3h</span>
+                    </div>
+                    <div class="optimization-metric">
+                      <span class="metric-label">Cost Reduction</span>
+                      <span class="metric-value" id="costReduction">12%</span>
+                    </div>
+                    <div class="optimization-list">
+                      <div class="optimization-item">
+                        <span class="optimization-title">Route Optimization</span>
+                        <span class="optimization-status completed">Completed</span>
+                      </div>
+                      <div class="optimization-item">
+                        <span class="optimization-title">Bay Assignment</span>
+                        <span class="optimization-status in-progress">In Progress</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Fourth Row: Shunting Routes & Active Conflicts -->
+              <div class="cards-row">
+                <div class="card">
+                  <div class="card-header">
+                    <h3><i class="fas fa-route"></i> Shunting Routes</h3>
+                  </div>
+                  <div class="shunting-routes">
+                    <div class="route-summary">
+                      <div class="route-metric">
+                        <span class="metric-label">Primary Route</span>
+                        <span class="metric-value" id="primaryRoute">HT01 → S01-S16</span>
+                      </div>
+                      <div class="route-metric">
+                        <span class="metric-label">Secondary Route</span>
+                        <span class="metric-value" id="secondaryRoute">HT01 → M01-M04</span>
+                      </div>
+                    </div>
+                    <div class="route-visualization">
+                      <div id="routeMap" class="route-map">
+                        <div class="route-placeholder">
+                          <i class="fas fa-route" style="font-size: 2rem; color: #ccc; margin-bottom: 10px;"></i>
+                          <p style="color: #666; margin: 0;">Route visualization will appear here</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="card-header">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Active Conflicts</h3>
+                  </div>
+                  <div class="conflicts-dashboard">
+                    <div class="conflict-summary">
+                      <div class="conflict-metric">
+                        <span class="metric-label">High Priority</span>
+                        <span class="metric-value high" id="highPriorityConflicts">2</span>
+                      </div>
+                      <div class="conflict-metric">
+                        <span class="metric-label">Medium Priority</span>
+                        <span class="metric-value medium" id="mediumPriorityConflicts">3</span>
+                      </div>
+                      <div class="conflict-metric">
+                        <span class="metric-label">Low Priority</span>
+                        <span class="metric-value low" id="lowPriorityConflicts">1</span>
+                      </div>
+                    </div>
+                    <div class="conflict-list">
+                      <div class="conflict-item high">
+                        <span class="conflict-id">KMRL-005</span>
+                        <span class="conflict-type">Maintenance Overlap</span>
+                        <span class="conflict-status in-progress">In Progress</span>
+                      </div>
+                      <div class="conflict-item medium">
+                        <span class="conflict-id">KMRL-010</span>
+                        <span class="conflict-type">Bay Assignment</span>
+                        <span class="conflict-status open">Open</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Fifth Row: AI-Powered Insights -->
+              <div class="cards-row">
+                <div class="card">
+                  <div class="card-header">
+                    <h3><i class="fas fa-robot"></i> AI Predictive Insights</h3>
+                    <div class="ai-status-indicator">
+                      <span class="status-dot active"></span>
+                      <span>AI Active</span>
+                    </div>
+                  </div>
+                  <div class="predictive-insights" id="aiPredictiveInsights">
+                    <div class="insight-item">
+                      <div class="insight-header">
+                        <span class="insight-label">Maintenance Prediction</span>
+                        <span class="insight-confidence">87%</span>
+                      </div>
+                      <div class="insight-details">
+                        <span class="insight-desc">KMRL-007 requires attention in 3 days</span>
+                        <span class="insight-trend warning">+5%</span>
+                      </div>
+                    </div>
+                    <div class="insight-item">
+                      <div class="insight-header">
+                        <span class="insight-label">Demand Forecast</span>
+                        <span class="insight-confidence">92%</span>
+                      </div>
+                      <div class="insight-details">
+                        <span class="insight-desc">Peak demand expected at 8:30 AM</span>
+                        <span class="insight-trend positive">+12%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="card-header">
+                    <h3><i class="fas fa-brain"></i> AI Recommendations</h3>
+                    <div class="ai-status-indicator">
+                      <span class="status-dot active"></span>
+                      <span>ML Active</span>
+                    </div>
+                  </div>
+                  <div class="operational-insights" id="aiRecommendations">
+                    <div class="insight-metric">
+                      <span class="metric-label">AI Confidence</span>
+                      <span class="metric-value" id="aiConfidence">94%</span>
+                    </div>
+                    <div class="insight-metric">
+                      <span class="metric-label">Optimization Score</span>
+                      <span class="metric-value positive" id="optimizationScore">+8.7%</span>
+                    </div>
+                    <div class="operational-recommendations" id="aiRecommendationsList">
+                      <div class="recommendation-item">
+                        <i class="fas fa-robot"></i>
+                        <span>AI suggests optimizing bay assignments for morning peak</span>
+                      </div>
+                      <div class="recommendation-item">
+                        <i class="fas fa-brain"></i>
+                        <span>ML predicts 15% shunting distance reduction</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sixth Row: AI Prediction Engine -->
+              <div class="cards-row">
+                <div class="card">
+                  <div class="card-header">
+                    <h3><i class="fas fa-chart-line"></i> Bay Utilization Prediction</h3>
+                    <div class="ai-status-indicator">
+                      <span class="status-dot active"></span>
+                      <span>AI Active</span>
+                    </div>
+                  </div>
+                  <div class="ai-prediction-card" id="bayUtilizationPrediction">
+                    <div class="prediction-metrics">
+                      <div class="prediction-metric">
+                        <span class="metric-label">Current Utilization</span>
+                        <span class="metric-value" id="currentUtilizationPred">78%</span>
+                      </div>
+                      <div class="prediction-metric">
+                        <span class="metric-label">Predicted (24h)</span>
+                        <span class="metric-value" id="predictedUtilization">85%</span>
+                      </div>
+                      <div class="prediction-metric">
+                        <span class="metric-label">Confidence</span>
+                        <span class="metric-value" id="utilizationConfidence">92%</span>
+                      </div>
+                    </div>
+                    <div class="prediction-chart">
+                      <canvas id="utilizationPredictionChart" width="300" height="150"></canvas>
+                    </div>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="card-header">
+                    <h3><i class="fas fa-trending-up"></i> Efficiency Trend Analysis</h3>
+                    <div class="ai-status-indicator">
+                      <span class="status-dot active"></span>
+                      <span>ML Active</span>
+                    </div>
+                  </div>
+                  <div class="efficiency-trend-card" id="efficiencyTrendAnalysis">
+                    <div class="trend-metrics">
+                      <div class="trend-metric">
+                        <span class="metric-label">Current Efficiency</span>
+                        <span class="metric-value" id="currentEfficiency">87.3%</span>
+                      </div>
+                      <div class="trend-metric">
+                        <span class="metric-label">Trend (7d)</span>
+                        <span class="metric-value positive" id="efficiencyTrend">+2.4%</span>
+                      </div>
+                      <div class="trend-metric">
+                        <span class="metric-label">Forecast (30d)</span>
+                        <span class="metric-value" id="efficiencyForecast">89.1%</span>
+                      </div>
+                    </div>
+                    <div class="trend-chart">
+                      <canvas id="efficiencyTrendChart" width="300" height="150"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Seventh Row: AI Shunting Optimizer & Recommendation Engine -->
+              <div class="cards-row">
+                <div class="card">
+                  <div class="card-header">
+                    <h3><i class="fas fa-route"></i> AI Shunting Optimizer</h3>
+                    <div class="ai-status-indicator">
+                      <span class="status-dot active"></span>
+                      <span>Optimizing</span>
+                    </div>
+                  </div>
+                  <div class="shunting-optimizer-card" id="shuntingOptimizer">
+                    <div class="optimization-metrics">
+                      <div class="optimization-metric">
+                        <span class="metric-label">Current Distance</span>
+                        <span class="metric-value" id="currentDistance">1.2 km</span>
+                      </div>
+                      <div class="optimization-metric">
+                        <span class="metric-label">Optimized Distance</span>
+                        <span class="metric-value positive" id="optimizedDistance">0.8 km</span>
+                      </div>
+                      <div class="optimization-metric">
+                        <span class="metric-label">Time Saved</span>
+                        <span class="metric-value positive" id="timeSaved">15 min</span>
+                      </div>
+                    </div>
+                    <div class="optimization-actions">
+                      <button class="btn btn-primary" onclick="runShuntingOptimization()">
+                        <i class="fas fa-magic"></i> Optimize Routes
+                      </button>
+                      <button class="btn btn-secondary" onclick="viewOptimizationDetails()">
+                        <i class="fas fa-info-circle"></i> Details
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="card-header">
+                    <h3><i class="fas fa-lightbulb"></i> AI Recommendation Engine</h3>
+                    <div class="ai-status-indicator">
+                      <span class="status-dot active"></span>
+                      <span>Learning</span>
+                    </div>
+                  </div>
+                  <div class="recommendation-engine-card" id="recommendationEngine">
+                    <div class="recommendations-list" id="aiRecommendationsList">
+                      <div class="recommendation-item">
+                        <div class="recommendation-header">
+                          <span class="recommendation-title">Optimize Bay S01 Assignment</span>
+                          <span class="recommendation-confidence">94%</span>
+                        </div>
+                        <div class="recommendation-desc">Move KMRL-003 to S05 for better efficiency</div>
+                        <div class="recommendation-actions">
+                          <button class="btn btn-sm btn-success" onclick="acceptRecommendation('bay-opt-1')">Accept</button>
+                          <button class="btn btn-sm btn-outline" onclick="rejectRecommendation('bay-opt-1')">Reject</button>
+                        </div>
+                      </div>
+                      <div class="recommendation-item">
+                        <div class="recommendation-header">
+                          <span class="recommendation-title">Schedule Maintenance Window</span>
+                          <span class="recommendation-confidence">87%</span>
+                        </div>
+                        <div class="recommendation-desc">Best time: 2:00-4:00 AM for minimal disruption</div>
+                        <div class="recommendation-actions">
+                          <button class="btn btn-sm btn-success" onclick="acceptRecommendation('maint-1')">Accept</button>
+                          <button class="btn btn-sm btn-outline" onclick="rejectRecommendation('maint-1')">Reject</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Eighth Row: Manual Override Controls -->
+              <div class="cards-row">
+                <div class="card">
+                  <div class="card-header">
+                    <h3><i class="fas fa-user-cog"></i> Manual Override Controls</h3>
+                    <div class="ai-status-indicator">
+                      <span class="status-dot active"></span>
+                      <span>Human Control</span>
+                    </div>
+                  </div>
+                  <div class="manual-override-card" id="manualOverrideControls">
+                    <div class="override-sections">
+                      <div class="override-section">
+                        <h4>Bay Assignment Override</h4>
+                        <div class="override-controls">
+                          <select id="overrideBaySelect" class="form-control">
+                            <option value="">Select Bay</option>
+                          </select>
+                          <select id="overrideTrainSelect" class="form-control">
+                            <option value="">Select Train</option>
+                          </select>
+                          <button class="btn btn-warning" onclick="overrideBayAssignment()">
+                            <i class="fas fa-hand-paper"></i> Override
+                          </button>
+                        </div>
+                      </div>
+                      <div class="override-section">
+                        <h4>AI System Controls</h4>
+                        <div class="override-controls">
+                          <label class="switch">
+                            <input type="checkbox" id="aiAutoMode" checked>
+                            <span class="slider"></span>
+                          </label>
+                          <span class="switch-label">Auto Mode</span>
+                          <button class="btn btn-danger" onclick="emergencyStop()">
+                            <i class="fas fa-stop"></i> Emergency Stop
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Ninth Row: Bay Utilization Chart -->
+              <div class="cards-row">
+                <div class="card">
+                  <div class="card-header">
+                    <h3><i class="fas fa-chart-pie"></i> Bay Utilization Chart</h3>
+                    <div class="ai-status-indicator">
+                      <span class="status-dot active"></span>
+                      <span>Real-time</span>
+                    </div>
+                  </div>
+                  <div class="bay-utilization-chart">
+                    <canvas id="bayUtilizationChart" width="300" height="200"></canvas>
+                  </div>
+                </div>
+              </div>
             </div>
 
 
@@ -1899,10 +2371,38 @@
   let metroMap, metroMarkers = {}, activeMetroMarker = null, routePolyline = null;
   let selectedRoute = { start: null, end: null };
   let currentMetroTheme = 'dark';
+  
+  // Make metroMap globally accessible
+  window.metroMap = metroMap;
 
   // ---------------- Enhanced Map Initialization ----------------
   function initializeMetroMap() {
-    metroMap = L.map('metroMap').setView([10.025, 76.315], 12);
+    console.log('Initializing metro map...');
+    
+    // Check if Leaflet is loaded
+    if (typeof L === 'undefined') {
+      console.error('Leaflet library not loaded!');
+      return;
+    }
+    console.log('Leaflet library loaded:', L);
+    
+    const mapElement = document.getElementById('metroMap');
+    if (!mapElement) {
+      console.error('Map element not found!');
+      return;
+    }
+    console.log('Map element found:', mapElement);
+    
+    try {
+      metroMap = L.map('metroMap').setView([10.025, 76.315], 12);
+      console.log('Leaflet map created:', metroMap);
+      
+      // Update global reference
+      window.metroMap = metroMap;
+    } catch (error) {
+      console.error('Error creating map:', error);
+      return;
+    }
     
     // Add different tile layers
     const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -2465,6 +2965,14 @@
   }
 
   function initializeMetroApp() {
+    console.log('Initializing metro app...');
+    
+    // Check if map is already initialized and working
+    if (window.metroMap && typeof window.metroMap.setView === 'function') {
+      console.log('Map already exists and is functional, skipping initialization');
+      return;
+    }
+    
     // Initialize map
     initializeMetroMap();
     
@@ -2505,18 +3013,17 @@
 
   // ---------------- Initialize Metro Map when Maps section is shown ----------------
   document.addEventListener('DOMContentLoaded', function() {
-    // Wait for the maps section to be shown before initializing
-    const mapsButton = document.querySelector('[data-section="maps"]');
-    if (mapsButton) {
-      mapsButton.addEventListener('click', function() {
-        // Initialize metro map when maps section is first accessed
-        setTimeout(() => {
-          if (!metroMap) {
-            initializeMetroApp();
-          }
-        }, 100);
-      });
-    }
+    // Initialize metro map when maps section is first accessed
+    // This will be called by loadMaps() in main.js
+    console.log('Maps section DOM ready');
+    
+    // Make functions globally available
+    window.initializeMetroApp = initializeMetroApp;
+    window.initializeMetroMap = initializeMetroMap;
+    window.planRoute = planRoute;
+    window.clearRoute = clearRoute;
+    window.changeViewMode = changeViewMode;
+    window.searchStations = searchStations;
   });
   </script>
 </body>

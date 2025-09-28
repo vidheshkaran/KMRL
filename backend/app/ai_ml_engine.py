@@ -74,24 +74,48 @@ class BayManagementAI:
     def _load_training_data(self):
         """Load and prepare training data from CSV files"""
         try:
+            # Get the correct path to datasets directory
+            current_dir = os.path.dirname(os.path.abspath(__file__))
+            datasets_dir = os.path.join(current_dir, 'datasets')
+            
             # Load stabling data
-            stabling_df = pd.read_csv('datasets/fleet_stabling_data.csv')
-            self.training_data['stabling'] = stabling_df
+            stabling_path = os.path.join(datasets_dir, 'fleet_stabling_data.csv')
+            if os.path.exists(stabling_path):
+                stabling_df = pd.read_csv(stabling_path)
+                self.training_data['stabling'] = stabling_df
+            else:
+                print(f"Warning: {stabling_path} not found, using empty DataFrame")
+                self.training_data['stabling'] = pd.DataFrame()
             
             # Load trainset data
-            trainsets_df = pd.read_csv('datasets/trainsets_ml_ready.csv')
-            self.training_data['trainsets'] = trainsets_df
+            trainsets_path = os.path.join(datasets_dir, 'trainsets_ml_ready.csv')
+            if os.path.exists(trainsets_path):
+                trainsets_df = pd.read_csv(trainsets_path)
+                self.training_data['trainsets'] = trainsets_df
+            else:
+                print(f"Warning: {trainsets_path} not found, using empty DataFrame")
+                self.training_data['trainsets'] = pd.DataFrame()
             
             # Load conflicts data
-            conflicts_df = pd.read_csv('datasets/fleet_stabling_conflicts.csv')
-            self.training_data['conflicts'] = conflicts_df
+            conflicts_path = os.path.join(datasets_dir, 'fleet_stabling_conflicts.csv')
+            if os.path.exists(conflicts_path):
+                conflicts_df = pd.read_csv(conflicts_path)
+                self.training_data['conflicts'] = conflicts_df
+            else:
+                print(f"Warning: {conflicts_path} not found, using empty DataFrame")
+                self.training_data['conflicts'] = pd.DataFrame()
             
             # Load bay layout data
-            bay_layout_df = pd.read_csv('datasets/depot_bay_layout.csv')
-            self.training_data['bay_layout'] = bay_layout_df
+            bay_layout_path = os.path.join(datasets_dir, 'depot_bay_layout.csv')
+            if os.path.exists(bay_layout_path):
+                bay_layout_df = pd.read_csv(bay_layout_path)
+                self.training_data['bay_layout'] = bay_layout_df
+            else:
+                print(f"Warning: {bay_layout_path} not found, using empty DataFrame")
+                self.training_data['bay_layout'] = pd.DataFrame()
             
-        except FileNotFoundError as e:
-            print(f"Warning: {e}")
+        except Exception as e:
+            print(f"Error loading training data: {e}")
             self.training_data = {}
     
     def _train_initial_models(self):
@@ -146,23 +170,34 @@ class BayManagementAI:
     
     def _train_maintenance_prediction_model(self):
         """Train model to predict maintenance needs"""
-        if 'trainsets' not in self.training_data:
+        if 'trainsets' not in self.training_data or self.training_data['trainsets'].empty:
             return
         
         df = self.training_data['trainsets']
         
-        # Prepare features
-        features = ['operational_days_since_service', 'mileage', 'age_years']
-        target = 'maintenance_risk_score'
+        # Use available columns from the CSV
+        available_features = []
+        if 'operational_days_since_service' in df.columns:
+            available_features.append('operational_days_since_service')
+        if 'mileage_total_km' in df.columns:
+            available_features.append('mileage_total_km')
+        if 'operational_reliability_score' in df.columns:
+            available_features.append('operational_reliability_score')
+        
+        target = 'ai_score'
+        
+        if not available_features or target not in df.columns:
+            print("Required columns not found for maintenance prediction model")
+            return
         
         # Filter valid data
-        valid_data = df[features + [target]].dropna()
+        valid_data = df[available_features + [target]].dropna()
         
         if len(valid_data) < 10:
             print("Insufficient data for maintenance prediction model")
             return
         
-        X = valid_data[features]
+        X = valid_data[available_features]
         y = valid_data[target]
         
         # Scale features
