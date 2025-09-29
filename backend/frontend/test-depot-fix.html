@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Depot Switching Fix Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        
+        .depot-switcher {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .current-depot {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .switch-button {
+            padding: 10px 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .switch-button:hover {
+            background: #2980b9;
+        }
+        
+        .depot-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        
+        .depot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .depot-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .metric-label {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .metric-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #3498db;
+        }
+        
+        .performance-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .performance-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            text-align: center;
+        }
+        
+        .performance-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .performance-trend {
+            font-size: 12px;
+            font-weight: 500;
+            color: #28a745;
+        }
+        
+        .debug-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        
+        .test-instructions {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+        }
+        
+        .test-instructions h3 {
+            margin: 0 0 15px 0;
+        }
+        
+        .test-instructions ol {
+            margin: 0;
+            padding-left: 20px;
+        }
+        
+        .test-instructions li {
+            margin: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1 style="text-align: center; color: #2c3e50; margin-bottom: 40px;">🔧 Depot Switching Fix Test</h1>
+        
+        <div class="header">
+            <div class="depot-switcher">
+                <div class="current-depot">
+                    Current Depot: <span id="selectedDepotName">Kakkanad Depot</span>
+                </div>
+                <button class="switch-button" onclick="changeDepot()">
+                    🔄 Change Depot
+                </button>
+            </div>
+        </div>
+        
+        <div class="depot-card">
+            <div class="depot-header">
+                <div class="depot-title" id="depotTitle">Kakkanad Depot</div>
+                <div class="status-badge" id="depotStatus">Operational</div>
+            </div>
+            
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Total Bays</div>
+                    <div class="metric-value" id="totalBays">25</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Area</div>
+                    <div class="metric-value" id="depotArea">30-35 acres</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Capacity</div>
+                    <div class="metric-value" id="depotCapacity">16 rakes (4-car)</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Location</div>
+                    <div class="metric-value" id="depotLocation">Phase-II Infopark</div>
+                </div>
+            </div>
+            
+            <div class="performance-metrics">
+                <div class="performance-card">
+                    <div class="performance-value" id="shuntingDistance">0.4-0.8 km</div>
+                    <div class="performance-trend">Optimized</div>
+                </div>
+                <div class="performance-card">
+                    <div class="performance-value" id="timeoutTime">5-10 min</div>
+                    <div class="performance-trend">-50%</div>
+                </div>
+                <div class="performance-card">
+                    <div class="performance-value" id="efficiency">90-95%</div>
+                    <div class="performance-trend">+10%</div>
+                </div>
+                <div class="performance-card">
+                    <div class="performance-value" id="electricitySavings">15-20%</div>
+                    <div class="performance-trend">+5%</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="debug-info">
+            <strong>Debug Information:</strong><br>
+            <div id="debugLog">Click "Change Depot" to test the switching functionality...</div>
+        </div>
+        
+        <div class="test-instructions">
+            <h3>🧪 Test Instructions</h3>
+            <ol>
+                <li><strong>Click "Change Depot"</strong> to toggle between Kakkanad Depot and Muttom Yard</li>
+                <li><strong>Check the debug log</strong> to see if the function is being called</li>
+                <li><strong>Verify all values change</strong> when switching depots</li>
+                <li><strong>Open browser console</strong> (F12) to see detailed logs</li>
+                <li><strong>Test multiple switches</strong> to ensure consistency</li>
+            </ol>
+        </div>
+        
+        <div style="text-align: center; margin: 30px 0;">
+            <button class="switch-button" onclick="testFunction()" style="background: #28a745; font-size: 16px; padding: 15px 30px;">
+                🚀 Test Function Directly
+            </button>
+        </div>
+    </div>
+    
+    <script>
+        // Depot configurations
+        const depotConfigs = {
+            'Kakkanad Depot': {
+                totalBays: 25,
+                area: '30-35 acres',
+                capacity: '16 rakes (4-car)',
+                location: 'Phase-II Infopark',
+                shuntingDistance: '0.4-0.8 km',
+                timeoutTime: '5-10 min',
+                efficiency: '90-95%',
+                electricitySavings: '15-20%'
+            },
+            'Muttom Yard': {
+                totalBays: 22,
+                area: '~31 acres',
+                capacity: '~26 rakes (3-car)',
+                location: 'Aluva-Pulinchodu',
+                shuntingDistance: '0.6-1.2 km',
+                timeoutTime: '10-15 min',
+                efficiency: '80-85%',
+                electricitySavings: '10-15%'
+            }
+        };
+        
+        let currentDepot = 'Kakkanad Depot';
+        
+        function changeDepot() {
+            console.log('changeDepot function called');
+            updateDebugLog('changeDepot function called');
+            
+            // Get current depot name
+            const selectedDepotElement = document.getElementById('selectedDepotName');
+            if (!selectedDepotElement) {
+                console.error('selectedDepotName element not found');
+                updateDebugLog('ERROR: selectedDepotName element not found');
+                return;
+            }
+            
+            const currentDepot = selectedDepotElement.textContent.trim();
+            console.log('Current depot:', currentDepot);
+            updateDebugLog(`Current depot: ${currentDepot}`);
+            
+            // Toggle to the other depot
+            const newDepot = currentDepot === 'Kakkanad Depot' ? 'Muttom Yard' : 'Kakkanad Depot';
+            console.log('Switching from', currentDepot, 'to', newDepot);
+            updateDebugLog(`Switching from ${currentDepot} to ${newDepot}`);
+            
+            // Update the selected depot name
+            selectedDepotElement.textContent = newDepot;
+            
+            // Load the new depot's data
+            loadDepotData(newDepot);
+            
+            updateDebugLog(`Successfully switched to ${newDepot}`);
+        }
+        
+        function loadDepotData(depotName) {
+            console.log('loadDepotData called with:', depotName);
+            updateDebugLog(`loadDepotData called with: ${depotName}`);
+            
+            const config = depotConfigs[depotName];
+            if (!config) {
+                console.error('No config found for depot:', depotName);
+                updateDebugLog(`ERROR: No config found for depot: ${depotName}`);
+                return;
+            }
+            
+            console.log('Loading depot data for:', depotName, config);
+            updateDebugLog(`Loading depot data for: ${depotName}`);
+            
+            // Update all UI elements
+            const elements = {
+                depotTitle: document.getElementById('depotTitle'),
+                totalBays: document.getElementById('totalBays'),
+                depotArea: document.getElementById('depotArea'),
+                depotCapacity: document.getElementById('depotCapacity'),
+                depotLocation: document.getElementById('depotLocation'),
+                shuntingDistance: document.getElementById('shuntingDistance'),
+                timeoutTime: document.getElementById('timeoutTime'),
+                efficiency: document.getElementById('efficiency'),
+                electricitySavings: document.getElementById('electricitySavings')
+            };
+            
+            // Update depot details
+            if (elements.depotTitle) elements.depotTitle.textContent = depotName;
+            if (elements.totalBays) elements.totalBays.textContent = config.totalBays;
+            if (elements.depotArea) elements.depotArea.textContent = config.area;
+            if (elements.depotCapacity) elements.depotCapacity.textContent = config.capacity;
+            if (elements.depotLocation) elements.depotLocation.textContent = config.location;
+            
+            // Update metrics
+            if (elements.shuntingDistance) elements.shuntingDistance.textContent = config.shuntingDistance;
+            if (elements.timeoutTime) elements.timeoutTime.textContent = config.timeoutTime;
+            if (elements.efficiency) elements.efficiency.textContent = config.efficiency;
+            if (elements.electricitySavings) elements.electricitySavings.textContent = config.electricitySavings;
+            
+            updateDebugLog(`UI updated for ${depotName}`);
+        }
+        
+        function updateDebugLog(message) {
+            const debugLog = document.getElementById('debugLog');
+            if (debugLog) {
+                const timestamp = new Date().toLocaleTimeString();
+                debugLog.innerHTML += `<br>[${timestamp}] ${message}`;
+            }
+        }
+        
+        function testFunction() {
+            updateDebugLog('Testing function directly...');
+            changeDepot();
+        }
+        
+        // Make functions globally accessible
+        window.changeDepot = changeDepot;
+        window.loadDepotData = loadDepotData;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Depot switching fix test loaded');
+            updateDebugLog('Page loaded successfully');
+        });
+    </script>
+</body>
+</html>

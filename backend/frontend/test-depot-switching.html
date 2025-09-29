@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Depot Switching Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .test-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        
+        .depot-switcher {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .current-depot {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .switch-button {
+            padding: 10px 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .switch-button:hover {
+            background: #2980b9;
+        }
+        
+        .depot-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        
+        .depot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .depot-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .status-operational {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .metric-label {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .metric-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #3498db;
+        }
+        
+        .performance-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .performance-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            text-align: center;
+        }
+        
+        .performance-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .performance-trend {
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .trend-positive { color: #28a745; }
+        .trend-negative { color: #dc3545; }
+        
+        .test-instructions {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+        }
+        
+        .test-instructions h3 {
+            margin: 0 0 15px 0;
+        }
+        
+        .test-instructions ol {
+            margin: 0;
+            padding-left: 20px;
+        }
+        
+        .test-instructions li {
+            margin: 8px 0;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            display: none;
+        }
+        
+        .notification.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1 style="text-align: center; color: #2c3e50; margin-bottom: 40px;">🔄 Depot Switching Test</h1>
+        
+        <div class="header">
+            <div class="depot-switcher">
+                <div class="current-depot">
+                    Current Depot: <span id="currentDepotName">Kakkanad Depot</span>
+                </div>
+                <button class="switch-button" onclick="switchDepot()">
+                    🔄 Switch Depot
+                </button>
+            </div>
+        </div>
+        
+        <div class="depot-card">
+            <div class="depot-header">
+                <div class="depot-title" id="depotTitle">Kakkanad Depot</div>
+                <div class="status-badge status-operational" id="depotStatus">Operational</div>
+            </div>
+            
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Total Bays</div>
+                    <div class="metric-value" id="totalBays">25</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Area</div>
+                    <div class="metric-value" id="depotArea">30-35 acres</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Capacity</div>
+                    <div class="metric-value" id="depotCapacity">16 rakes (4-car)</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Location</div>
+                    <div class="metric-value" id="depotLocation">Phase-II Infopark</div>
+                </div>
+            </div>
+            
+            <div class="performance-metrics">
+                <div class="performance-card">
+                    <div class="performance-value" id="shuntingDistance">0.4-0.8 km</div>
+                    <div class="performance-trend trend-positive">Optimized</div>
+                </div>
+                <div class="performance-card">
+                    <div class="performance-value" id="timeoutTime">5-10 min</div>
+                    <div class="performance-trend trend-positive">-50%</div>
+                </div>
+                <div class="performance-card">
+                    <div class="performance-value" id="efficiency">90-95%</div>
+                    <div class="performance-trend trend-positive">+10%</div>
+                </div>
+                <div class="performance-card">
+                    <div class="performance-value" id="electricitySavings">15-20%</div>
+                    <div class="performance-trend trend-positive">+5%</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="test-instructions">
+            <h3>🧪 Test Instructions</h3>
+            <ol>
+                <li><strong>Click "Switch Depot"</strong> to toggle between Kakkanad Depot and Muttom Yard</li>
+                <li><strong>Observe the changes</strong> in all metrics and values</li>
+                <li><strong>Verify different data</strong> for each depot</li>
+                <li><strong>Check the notification</strong> that appears when switching</li>
+                <li><strong>Repeat the process</strong> to ensure consistent switching</li>
+            </ol>
+        </div>
+        
+        <div style="text-align: center; margin: 30px 0;">
+            <button class="switch-button" onclick="testMultipleSwitches()" style="background: #28a745; font-size: 16px; padding: 15px 30px;">
+                🚀 Test Multiple Switches
+            </button>
+        </div>
+    </div>
+    
+    <div class="notification" id="notification">
+        <span id="notificationMessage">Depot switched successfully!</span>
+    </div>
+    
+    <script>
+        // Depot configurations
+        const depotConfigs = {
+            'Kakkanad Depot': {
+                totalBays: 25,
+                area: '30-35 acres',
+                capacity: '16 rakes (4-car)',
+                location: 'Phase-II Infopark',
+                shuntingDistance: '0.4-0.8 km',
+                timeoutTime: '5-10 min',
+                efficiency: '90-95%',
+                electricitySavings: '15-20%'
+            },
+            'Muttom Yard': {
+                totalBays: 22,
+                area: '~31 acres',
+                capacity: '~26 rakes (3-car)',
+                location: 'Aluva-Pulinchodu',
+                shuntingDistance: '0.6-1.2 km',
+                timeoutTime: '10-15 min',
+                efficiency: '80-85%',
+                electricitySavings: '10-15%'
+            }
+        };
+        
+        let currentDepot = 'Kakkanad Depot';
+        
+        function switchDepot() {
+            // Toggle to the other depot
+            const newDepot = currentDepot === 'Kakkanad Depot' ? 'Muttom Yard' : 'Kakkanad Depot';
+            
+            console.log('Switching from', currentDepot, 'to', newDepot);
+            
+            // Update current depot
+            currentDepot = newDepot;
+            
+            // Update UI elements
+            updateDepotData(newDepot);
+            
+            // Show notification
+            showNotification(`Switched to ${newDepot}`);
+        }
+        
+        function updateDepotData(depotName) {
+            const config = depotConfigs[depotName];
+            if (!config) {
+                console.error('No config found for depot:', depotName);
+                return;
+            }
+            
+            // Update all UI elements
+            document.getElementById('currentDepotName').textContent = depotName;
+            document.getElementById('depotTitle').textContent = depotName;
+            document.getElementById('totalBays').textContent = config.totalBays;
+            document.getElementById('depotArea').textContent = config.area;
+            document.getElementById('depotCapacity').textContent = config.capacity;
+            document.getElementById('depotLocation').textContent = config.location;
+            document.getElementById('shuntingDistance').textContent = config.shuntingDistance;
+            document.getElementById('timeoutTime').textContent = config.timeoutTime;
+            document.getElementById('efficiency').textContent = config.efficiency;
+            document.getElementById('electricitySavings').textContent = config.electricitySavings;
+            
+            console.log('Updated UI for:', depotName, config);
+        }
+        
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            const messageEl = document.getElementById('notificationMessage');
+            
+            messageEl.textContent = message;
+            notification.classList.add('show');
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        function testMultipleSwitches() {
+            let switchCount = 0;
+            const maxSwitches = 6;
+            
+            const switchInterval = setInterval(() => {
+                if (switchCount >= maxSwitches) {
+                    clearInterval(switchInterval);
+                    showNotification('✅ Multiple switch test completed!');
+                    return;
+                }
+                
+                switchDepot();
+                switchCount++;
+            }, 1500);
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Depot switching test loaded');
+            updateDepotData(currentDepot);
+        });
+    </script>
+</body>
+</html>

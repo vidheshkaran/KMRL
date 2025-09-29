@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cleaning Section AI Enhancement Test</title>
+    <link rel="stylesheet" href="/assets/ai-info-button.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif';
+            padding: 20px;
+            background: white;
+            color: #333;
+        }
+        
+        .test-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .section-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 30px 0 20px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+        }
+        
+        .card {
+            background: white;
+            padding: 25px;
+            margin: 20px 0;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e9ecef;
+            overflow: visible;
+            position: relative;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        h2, h3 {
+            margin: 0;
+            overflow: visible;
+            position: relative;
+            color: #2c3e50;
+        }
+        
+        .metrics-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #3498db;
+            position: relative;
+            overflow: visible;
+        }
+        
+        .metric-label {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            overflow: visible;
+            position: relative;
+        }
+        
+        .metric-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #3498db;
+            margin-bottom: 5px;
+        }
+        
+        .metric-trend {
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .trend-positive { color: #28a745; }
+        .trend-neutral { color: #6c757d; }
+        
+        .test-button {
+            padding: 8px 16px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .test-button:hover {
+            background: #2980b9;
+        }
+        
+        .status-completed {
+            background: #28a745;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        
+        .status-inprogress {
+            background: #17a2b8;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        
+        .status-scheduled {
+            background: #6c757d;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        
+        .bay-status {
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            position: relative;
+        }
+        
+        .bay-occupied {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+        }
+        
+        .bay-available {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+        }
+        
+        .bay-maintenance {
+            background: #fff3cd;
+            border-left: 4px sólid #ffc107;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1 style="text-align: center; color: #2c3e50; margin-bottom: 40px;">🧹 Cleaning Section AI Enhancement Test</h1>
+        
+        <div class="section-title">
+            Advanced Cleaning & Detailing Management<div class="ai-info-button card-context" data-reasoning-key="cleaning-management"><span class="ai-tooltip">AI-powered cleaning management system that optimizes staff allocation, schedules maintenance windows, and ensures efficient bay utilization for train cleaning operations.</span></div>
+        </div>
+        
+        <div class="metrics-row">
+            <div class="metric-card">
+                <div class="metric-label">Available Staff<div class="ai-info-button card-context" data-reasoning-key="staff-allocation"><span class="ai-tooltip">AI analyzes current workload, shift patterns, and staff skills to predict optimal workforce allocation for cleaning operations.</span></div></div>
+                <div class="metric-value">12</div>
+                <div class="metric-trend positive">+2 from yesterday</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-label">Active Cleaning Bays<div class="ai-info-button card-context" data-reasoning-key="bay-management"><span class="ai-tooltip">AI tracks bay utilization patterns and predicts cleaning efficiency based on bay characteristics and train types for optimal resource allocation.</span></div></div>
+                <div class="metric-value">8</div>
+                <div class="metric-trend neutral">8 total bays</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-label">Avg Cleaning Time</div>
+                <div class="metric-value">45 min</div>
+                <div class="metric-trend positive">Optimized</div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h3>📅 Cleaning Schedule & Progress<div class="ai-info-button card-context" data-reasoning-key="cleaning-schedule"><span class="ai-tooltip">AI optimizes cleaning schedules using workforce availability, bay occupancy patterns, and historical cleaning duration data to maximize efficiency.</span></div></h3>
+                <button class="test-button">+ Add Task</button>
+            </div>
+            
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="background: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+                            <th style="padding: 12px; text-align: left;">Train ID</th>
+                            <th style="padding: 12px; text-align: left;">Bay</th>
+                            <th style="padding: 12px; text-align: left;">Start Time</th>
+                            <th style="padding: 12px; text-align: left;">End Time</th>
+                            <th style="padding: 12px; text-align: left;">Staff</th>
+                            <th style="padding: 12px; text-align: left;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom: 1px solid #dee2e6;">
+                            <td style="padding: 10px;"><strong>KMRL-001</strong></td>
+                            <td style="padding: 10px;">A01</td>
+                            <td style="padding: 10px;">06:00</td>
+                            <td style="padding: 10px;">07:00</td>
+                            <td style="padding: 10px;">Rajesh, Priya</td>
+                            <td style="padding: 10px;"><span class="status-completed">COMPLETED</span></td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #dee2e6;">
+                            <td style="padding: 10px;"><strong>KMRL-002</strong></td>
+                            <td style="padding: 10px;">A02</td>
+                            <td style="padding: 10px;">06:30</td>
+                            <td style="padding: 10px;">07:30</td>
+                            <td style="padding: 10px;">Suresh, Anita</td>
+                            <td style="padding: 10px;"><span class="status-inprogress">IN PROGRESS</span></td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #dee2e6;">
+                            <td style="padding: 10px;"><strong>KMRL-003</strong></td>
+                            _ <td style="padding: 10px;">A03</td>
+                            <td style="padding: 10px;">07:00</td>
+                            <td style="padding: 10px;">08:00</td>
+                            <td style="padding: 10px;">Rajesh, Priya, Suresh</td>
+                            <td style="padding: 10px;"><span class="status-scheduled">SCHEDULED</span></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 10px;"><strong>KMRL-004</strong></td>
+                            <td style="padding: 10px;">A04</td>
+                            <td style="padding: 10px;">07:30</td>
+                            <td style="padding: 10px;">08:30</td>
+                            <td style="padding: 10px;">Anita, Rajesh</td>
+                            <td style="padding: 10px;"><span class="status-scheduled">SCHEDULED</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h3>🏭 Bay Occupancy & Status<div class="ai-info-button card-context" data-reasoning-key="bay-occupancy"><span class="ai-tooltip">AI monitors bay utilization in real-time using IoT sensors and predicts optimal bay assignments based on cleaning schedules and train maintenance patterns.</span></div></h3>
+                <button class="test-button">Grid View</button>
+            </div>
+            
+            <div class="bay-status bay-occupied">
+                <h4>A01</h4>
+                <p><strong>Status:</strong> Occupied</p>
+                <p><strong>Train:</strong> KMRL-001</p>
+                <p><strong>Time:</strong> 2h 15m</p>
+            </div>
+            
+            <div class="bay-status bay-occupied">
+                <h4>A02</h4>
+                <p><strong>Status:</strong> Occupied</p>
+                <p><strong>Train:</strong> KMRL-002</p>
+                <p><strong>Time:</strong> 1h 45m</p>
+            </div>
+            
+            <div class="bay-status bay-available">
+                <h4>A03</h4>
+                <p><strong>Status:</strong> Available</p>
+                <p><strong>Time:</strong> 0m</p>
+            </div>
+            
+            <div class="bay-status bay-maintenance">
+                <h4>A04</h4>
+                <p><strong>Status:</strong> Maintenance</p>
+            </div>
+        </div>
+        
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 12px; margin: 30px 0;">
+            <h2 style="color: white; margin: 0 0 15px 0;">Test Summary</h2>
+            <ul style="color: white; margin: 0;">
+                <li>✅ Applied AI info buttons to Cleaning Management section</li>
+                <li>✅ Added reasoning for Cleaning Schedule & Progress</li>
+                <li>✅ Added reasoning for Bay Occupancy & Status</li>
+                <li>✅ Enhanced Staff Allocation AI reasoning</li>
+                <li>✅ Added Bay Management AI reasoning</li>
+                <li>✅ Updated data to match dashboard image</li>
+                <li>✅ Enhanced light mode visibility</li>
+            </ul>
+        </div>
+    </div>
+    
+    <script src="/assets/ai-info-button.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Cleaning section AI enhancement test loaded');
+            console.log('Found', document.querySelectorAll('.ai-info-button').length, 'AI info buttons in cleaning section');
+        });
+    </script>
+</body>
+</html>

@@ -10849,12 +10849,34 @@ function selectDepot(depotName) {
 }
 
 function changeDepot() {
-  // Hide bay management dashboard
-  document.getElementById('bay-management-dashboard').style.display = 'none';
+  console.log('changeDepot function called');
   
-  // Show depot selection screen
-  document.getElementById('depot-selection').style.display = 'flex';
+  // Get current depot name
+  const selectedDepotElement = document.getElementById('selectedDepotName');
+  if (!selectedDepotElement) {
+    console.error('selectedDepotName element not found');
+    return;
+  }
+  
+  const currentDepot = selectedDepotElement.textContent.trim();
+  console.log('Current depot:', currentDepot);
+  
+  // Toggle to the other depot
+  const newDepot = currentDepot === 'Kakkanad Depot' ? 'Muttom Yard' : 'Kakkanad Depot';
+  console.log('Switching from', currentDepot, 'to', newDepot);
+  
+  // Update the selected depot name
+  selectedDepotElement.textContent = newDepot;
+  
+  // Load the new depot's data
+  loadDepotData(newDepot);
+  
+  // Show a brief notification
+  showNotification(`Switched to ${newDepot}`, 'success');
 }
+
+// Make function globally accessible
+window.changeDepot = changeDepot;
 
 // Depot data configuration
 const depotConfigs = {
@@ -10896,6 +10918,8 @@ const depotConfigs = {
 
 // Load depot-specific data
 function loadDepotData(depotName) {
+  console.log('loadDepotData called with:', depotName);
+  
   const config = depotConfigs[depotName];
   if (!config) {
     console.error('No config found for depot:', depotName);
@@ -10938,6 +10962,9 @@ function loadDepotData(depotName) {
   // Load CSV data for other cards
   loadCSVData(depotName);
 }
+
+// Make function globally accessible
+window.loadDepotData = loadDepotData;
 
 // Render bay layout visualization
 function renderBayLayout(bayConfig) {
@@ -11260,7 +11287,7 @@ function updateActiveConflicts(depotName, conflictsData = []) {
     // Update conflict list with real data
     updateConflictList(conflictsData);
   } else {
-    // Fallback to simulated data
+    // Fallback to simulated data - depot-specific
     const conflicts = {
       'Kakkanad Depot': {
         high: 2,
@@ -11268,9 +11295,9 @@ function updateActiveConflicts(depotName, conflictsData = []) {
         low: 1
       },
       'Muttom Yard': {
-        high: 3,
+        high: 1,
         medium: 2,
-        low: 2
+        low: 3
       }
     };
     
@@ -11585,10 +11612,27 @@ function updateAIPredictiveInsights(depotName, aiData = []) {
   const container = document.getElementById('aiPredictiveInsights');
   if (!container) return;
   
-  let maintenancePrediction = 'AI models predict 3 trainsets require maintenance in next 7 days';
-  let demandForecast = 'Peak demand expected during 7-9 AM based on ML analysis';
-  let maintenanceConfidence = '87%';
-  let demandConfidence = '92%';
+  // Depot-specific AI predictions
+  const depotPredictions = {
+    'Kakkanad Depot': {
+      maintenancePrediction: 'AI models predict 3 trainsets require maintenance in next 7 days',
+      demandForecast: 'Peak demand expected during 7-9 AM based on ML analysis',
+      maintenanceConfidence: '87%',
+      demandConfidence: '92%'
+    },
+    'Muttom Yard': {
+      maintenancePrediction: 'AI models predict 2 trainsets require maintenance in next 5 days',
+      demandForecast: 'Peak demand expected during 6:30-8:30 AM based on ML analysis',
+      maintenanceConfidence: '82%',
+      demandConfidence: '88%'
+    }
+  };
+  
+  const predictions = depotPredictions[depotName] || depotPredictions['Kakkanad Depot'];
+  let maintenancePrediction = predictions.maintenancePrediction;
+  let demandForecast = predictions.demandForecast;
+  let maintenanceConfidence = predictions.maintenanceConfidence;
+  let demandConfidence = predictions.demandConfidence;
   
   if (aiData.length > 0) {
     const maintenanceRecs = aiData.filter(rec => rec.type === 'maintenance');
@@ -11637,12 +11681,30 @@ function updateAIRecommendations(depotName, aiData = []) {
   
   if (!confidenceEl || !scoreEl || !listEl) return;
   
-  let avgConfidence = 94;
-  let optimizationScore = 8.7;
-  let recommendations = [
-    { icon: 'fas fa-robot', text: 'AI suggests optimizing bay assignments for morning peak' },
-    { icon: 'fas fa-brain', text: 'ML predicts 15% shunting distance reduction' }
-  ];
+  // Depot-specific AI recommendations
+  const depotRecommendations = {
+    'Kakkanad Depot': {
+      avgConfidence: 94,
+      optimizationScore: 8.7,
+      recommendations: [
+        { icon: 'fas fa-robot', text: 'AI suggests optimizing bay assignments for morning peak' },
+        { icon: 'fas fa-brain', text: 'ML predicts 15% shunting distance reduction' }
+      ]
+    },
+    'Muttom Yard': {
+      avgConfidence: 89,
+      optimizationScore: 7.2,
+      recommendations: [
+        { icon: 'fas fa-robot', text: 'AI suggests optimizing maintenance schedules for Line 2' },
+        { icon: 'fas fa-brain', text: 'ML predicts 12% energy efficiency improvement' }
+      ]
+    }
+  };
+  
+  const depotData = depotRecommendations[depotName] || depotRecommendations['Kakkanad Depot'];
+  let avgConfidence = depotData.avgConfidence;
+  let optimizationScore = depotData.optimizationScore;
+  let recommendations = depotData.recommendations;
   
   if (aiData.length > 0) {
     avgConfidence = Math.round(aiData.reduce((sum, rec) => sum + rec.confidence, 0) / aiData.length * 100);
@@ -11692,13 +11754,23 @@ function updateAIAnalytics(depotName) {
     efficiencyImprovement: document.getElementById('efficiencyImprovement')
   };
   
-  // Simulated real-time analytics
-  const analytics = {
-    predictionsToday: Math.floor(Math.random() * 50) + 200,
-    optimizationsRun: Math.floor(Math.random() * 10) + 10,
-    conflictsDetected: Math.floor(Math.random() * 5) + 5,
-    efficiencyImprovement: (Math.random() * 5 + 10).toFixed(1)
+  // Depot-specific real-time analytics
+  const depotAnalytics = {
+    'Kakkanad Depot': {
+      predictionsToday: Math.floor(Math.random() * 50) + 200,
+      optimizationsRun: Math.floor(Math.random() * 10) + 10,
+      conflictsDetected: Math.floor(Math.random() * 5) + 5,
+      efficiencyImprovement: (Math.random() * 5 + 10).toFixed(1)
+    },
+    'Muttom Yard': {
+      predictionsToday: Math.floor(Math.random() * 40) + 150,
+      optimizationsRun: Math.floor(Math.random() * 8) + 8,
+      conflictsDetected: Math.floor(Math.random() * 4) + 3,
+      efficiencyImprovement: (Math.random() * 4 + 8).toFixed(1)
+    }
   };
+  
+  const analytics = depotAnalytics[depotName] || depotAnalytics['Kakkanad Depot'];
   
   if (elements.predictionsToday) elements.predictionsToday.textContent = analytics.predictionsToday;
   if (elements.optimizationsRun) elements.optimizationsRun.textContent = analytics.optimizationsRun;

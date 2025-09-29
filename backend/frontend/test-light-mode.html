@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Light Mode AI Tooltips Test</title>
+    <link rel="stylesheet" href="/assets/ai-info-button.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #ffffff;
+            color: #333;
+            overflow-y: auto;
+        }
+        
+        .test-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .section-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 30px 0 20px 0;
+            padding: 15px;
+            background: linear-gradient(90deg, #f8f9fa 0%, #e9ecef 100%);
+            border-left: 4px solid #3498db;
+            border-radius: 8px;
+        }
+        
+        .card {
+            background: white;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e9ecef;
+            overflow: visible;
+            position: relative;
+        }
+        
+        h2, h3 {
+            margin: 0 0 15px 0;
+            overflow: visible;
+            position: relative;
+            color: #2c3e50;
+        }
+        
+        p {
+            margin: 10px 0;
+            color: #6c757d;
+            line-height: 1.6;
+        }
+        
+        .available-button {
+            display: inline-block;
+            padding: 8px 16px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .available-button:hover {
+            background: #5a6268;
+        }
+        
+        .report-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #e9ecef;
+            transition: background-color 0.3s ease;
+        }
+        
+        .report-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .report-item:last-child {
+            border-bottom: none;
+        }
+        
+        .report-info h4 {
+            margin: 0 0 5px 0;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+        
+        .report-info small {
+            color: #6c757d;
+        }
+        
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 10000;
+        }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" onclick="toggleTheme()">Switch Theme</button>
+    
+    <div class="test-container">
+        <h1 style="text-align: center; color: #2c3e50; margin-bottom: 40px;">Light Mode AI Tooltips Visibility Test</h1>
+        
+        <div class="section-title">
+            Available Reports Section Test
+        </div>
+        
+        <div class="card">
+            <h3>Available Reports<div class="ai-info-button card-context" data-reasoning-key="analytics-performance"><span class="ai-tooltip">AI processes comprehensive reporting data streams to generate detailed insights on operational performance and system analytics across all metro sections.</span></div></h3>
+            
+            <div class="report-item">
+                <div class="report-info">
+                    <h4>Daily Operations</h4>
+                    <small>Daily operational metrics and KPIs</small>
+                </div>
+                <button class="available-button">Available</button>
+            </div>
+            
+            <div class="report-item">
+                <div class="report-info">
+                    <h4>Maintenance Plan</h4>
+                    <small>Scheduled maintenance activities</small>
+                </div>
+                <button class="available-button">Available</button>
+            </div>
+            
+            <div class="report-item">
+                <div class="report-info">
+                    <h4>Executive Summary</h4>
+                    <small>High-level performance overview</small>
+                </div>
+                <button class="available-button">Available</button>
+            </div>
+            
+            <div class="report-item">
+                <div class="report-info">
+                    <h4>Energy Report</h4>
+                    <small>Energy consumption and optimization</small>
+                </div>
+                <button class="available-button">Available</button>
+            </div>
+            
+            <div class="report-item">
+                <div class="report-info">
+                    <h4>Passenger Analytics</h4>
+                    <small>Passenger flow and demand analysis</small>
+                </div>
+                <button class="available-button">Available</button>
+            </div>
+            
+            <div class="report-item">
+                <div class="report-info">
+                    <h4>Fleet Status</h4>
+                    <small>Train fleet operational status</small>
+                </div>
+                <button class="available-button">Available</button>
+            </div>
+            
+            <div class="report-item">
+                <div class="report-info">
+                    <h4>Safety Report</h4>
+                    <small>Safety incidents and compliance</small>
+                </div>
+                <button class="available-button">Available</button>
+            </div>
+            
+            <div class="report-item">
+                <div class="report-info">
+                    <h4>Financial Summary</h4>
+                    <small>Revenue and cost analysis</small>
+                </div>
+                <button class="available-button">Available</button>
+            </div>
+        </div>
+        
+        <div class="section-title">
+            Additional AI Sections
+        </div>
+        
+        <div class="card">
+            <h3>Weather Integration<div class="ai-info-button card-context" data-reasoning-key="weather-integration"><span class="ai-tooltip">Machine learning predicts weather impact on operations using historical data and real-time weather conditions.</span></div></h3>
+            <p>Testing weather AI tooltip visibility in light mode.</p>
+        </div>
+        
+        <div class="card">
+            <h3>Fleet Performance<div class="ai-info-button card-context" data-reasoning-key="fleet-performance"><span class="ai-tooltip">Machine learning models evaluate train reliability, punctuality, and energy efficiency to determine performance rankings.</span></div></h3>
+            <p>Testing fleet performance AI tooltip visibility in light mode.</p>
+        </div>
+        
+        <div class="card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <h3>ML Performance<div class="ai-info-button card-context" data-reasoning-key="analytics-performance"><span class="ai-tooltip">AI processes real-time data streams to generate insights on fleet performance and operational efficiency using advanced machine learning algorithms.</span></div></h3>
+            <p>Testing tooltip visibility over colored background.</p>
+        </div>
+        
+        <div style="height: 50vh; background: linear-gradient(45deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%); border-radius: 12px; margin: 20px 0; display: flex; align-items: center; justify-content: center;">
+            <div class="card" style="background: rgba(255,255,255,0.9); backdrop-filter: blur(10px);">
+                <h3>Complex Background<div class="ai-info-button card-context" data-reasoning-key="recommendation-engine"><span class="ai-tooltip">AI generates actionable recommendations by analyzing operational data, performance metrics, and optimization opportunities using advanced algorithms.</span></div></h3>
+                <p>Testing tooltip visibility over complex gradients.</p>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/assets/ai-info-button.js"></script>
+    <script>
+        let isDarkMode = false;
+        
+        function toggleTheme() {
+            if (!isDarkMode) {
+                document.body.style.backgroundColor = '#1a1a1a';
+                document.body.style.color = '#ffffff';
+                document.body.setAttribute('data-theme', 'dark');
+                isDarkMode = true;
+                document.querySelector('.theme-toggle').textContent = 'Light Mode';
+            } else {
+                document.body.style.backgroundColor = '#ffffff';
+                document.body.style.color = '#333';
+                document.body.removeAttribute('data-theme');
+                isDarkMode = false;
+                document.querySelector('.theme-toggle').textContent = 'Switch Theme';
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Light mode visibility test loaded');
+            console.log('Found', document.querySelectorAll('.ai-info-button').length, 'AI info buttons');
+        });
+    </script>
+</body>
+</html>

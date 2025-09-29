@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All AI Tooltips Test</title>
+    <link rel="stylesheet" href="/assets/ai-info-button.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+            overflow-y: scroll;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: visible;
+            position: relative;
+            height: 200px;
+        }
+        h2, h3 {
+            margin: 0 0 10px 0;
+            overflow: visible;
+            position: relative;
+        }
+        .card {
+            overflow: visible;
+            position: relative;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            margin: 10px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <h1>All AI Tooltips Test - Horizontal Boxes</h1>
+    
+    <div class="test-section card">
+        <h3><i class="fas fa-cloud-sun"></i> Weather Integration<div class="ai-info-button card-context" data-reasoning-key="weather-integration"><span class="ai-tooltip">Machine learning predicts weather impact on operations using historical data and real-time weather conditions.</span></div></h3>
+        <p>Test 1: Weather AI horizontal tooltip.</p>
+    </div>
+    
+    <div class="test-section card">
+        <h3><i class="fas fa-brain"></i> ML Performance<div class="ai-info-button card-context" data-reasoning-key="analytics-performance"><span class="ai-tooltip">AI processes real-time data streams to generate insights on fleet performance and operational efficiency using advanced machine learning algorithms.</span></div></h3>
+        <p>Test 2: ML Performance horizontal tooltip.</p>
+    </div>
+    
+    <div class="test-section card">
+        <h3><i class="fas fa-lightbulb"></i> Recommendations<div class="ai-info-button card-context" data-reasoning-key="recommendation-engine"><span class="ai-tooltip">AI generates actionable recommendations by analyzing operational data, performance metrics, and optimization opportunities using advanced algorithms.</span></div></h3>
+        <p>Test 3: Recommendation horizontal tooltip.</p>
+    </div>
+    
+    <div class="test-section card">
+        <h3><i class="fas fa-wrench"></i> Maintenance<div class="ai-info-button card-context" data-reasoning-key="maintenance-predictive"><span class="ai-tooltip">AI uses historical breakdown patterns and current condition data to predict maintenance needs with 94% accuracy using machine learning models.</span></div></h3>
+        <p>Test 4: Maintenance horizontal tooltip.</p>
+    </div>
+    
+    <div class="test-section card">
+        <h3><i class="fas fa-question-circle"></i> What If Analysis<div class="ai-info-button card-context" data-reasoning-key="whatif-analysis"><span class="ai-tooltip">AI simulates scenarios using historical patterns to predict operational impact of schedule changes and policy modifications.</span></div></h3>
+        <p>Test 5: What If Analysis horizontal tooltip.</p>
+    </div>
+    
+    <div style="height: 1000px; background: linear-gradient(to bottom, #f0f0f0, #cccccc); margin: 20px 0; border-radius: 8px;">
+        <h2 style="padding: 50px; text-align: center;">Scroll Test Area</h2>
+        <p style="text-align: center; padding: 20px;">Scroll down and hover over tooltips above to test positioning.</p>
+        
+        <div style="position: absolute; bottom: 50px; left: 50px;">
+            <h3>Bottom Test<div class="ai-info-button card-context" data-reasoning-key="bay-management"><span class="ai-tooltip">Algorithms optimize train stabling positions to minimize shunting time and operational conflicts using intelligent bay assignment.</span></div></h3>
+            <p>Test 6: Bottom positioned horizontal tooltip.</p>
+        </div>
+    </div>
+    
+    <script src="/assets/ai-info-button.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('All tooltips test loaded');
+            console.log('Found', document.querySelectorAll('.ai-info-button').length, 'AI info buttons');
+        });
+    </script>
+</body>
+</html>

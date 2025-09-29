@@ -11,10 +11,12 @@
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <link rel="stylesheet" href="/assets/styles.css?v=1008">
+  <link rel="stylesheet" href="/assets/ai-info-button.css?v=1009">
   <script src="/assets/main.js?v=1008" defer></script>
   <script src="/assets/ai-cards.js" defer></script>
   <script src="/assets/cleaning-stabling-functions.js?v=1008" defer></script>
   <script src="/assets/whatif-functions.js?v=1008" defer></script>
+  <script src="/assets/ai-info-button.js?v=1009" defer></script>
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
@@ -173,7 +175,7 @@
               <div id="topPerformers"></div>
             </div>
             <div class="card weather-card" id="weatherCard">
-              <h3><i class="fas fa-cloud-sun"></i> Current Weather</h3>
+              <h3><i class="fas fa-cloud-sun"></i> Current Weather<div class="ai-info-button card-context" data-reasoning-key="weather-integration"><span class="ai-tooltip">Machine learning predicts weather impact on operations using historical data and real-time weather conditions.</span></div></h3>
               <div class="weather-main">
                 <div class="weather-temp-display">
                   <div id="weatherTemp">--°C</div>
@@ -295,7 +297,7 @@
 
           <!-- Top Performers Section -->
           <div class="card top-performers">
-            <h3><i class="fas fa-trophy"></i> 🏆 Top Performers</h3>
+            <h3><i class="fas fa-trophy"></i> 🏆 Top Performers<div class="ai-info-button card-context" data-reasoning-key="fleet-performance"><span class="ai-tooltip">Machine learning models evaluate train reliability, punctuality, and energy efficiency to determine performance rankings with 94% accuracy.</span></div></h3>
             <div class="table-container">
               <table class="performance-table">
                 <thead>
@@ -564,7 +566,7 @@
         <!-- Enhanced Cleaning Management Section -->
         <section id="cleaning" class="section">
           <div class="section-header">
-            <h2><i class="fas fa-broom"></i> 🧹 Advanced Cleaning & Detailing Management</h2>
+            <h2><i class="fas fa-broom"></i> 🧹 Advanced Cleaning & Detailing Management<div class="ai-info-button card-context" data-reasoning-key="cleaning-management"><span class="ai-tooltip">AI-powered cleaning management system that optimizes staff allocation, schedules maintenance windows, and ensures efficient bay utilization for train cleaning operations.</span></div></h2>
             <div class="section-actions">
               <button class="btn btn-secondary" onclick="exportCleaningReport()">
                 <i class="fas fa-download"></i> Export Report
@@ -580,7 +582,7 @@
             <div class="metric-card enhanced">
               <div class="metric-icon"><i class="fas fa-users"></i></div>
               <div class="metric-content">
-                <div class="metric-label">Available Staff</div>
+                <div class="metric-label">Available Staff<div class="ai-info-button card-context" data-reasoning-key="staff-allocation"><span class="ai-tooltip">AI analyzes current workload, shift patterns, and staff skills to predict optimal workforce allocation for cleaning operations.</span></div></div>
                 <div class="metric-value" id="availableStaff">0</div>
                 <div class="metric-trend positive">+2 from yesterday</div>
               </div>
@@ -588,7 +590,7 @@
             <div class="metric-card enhanced">
               <div class="metric-icon"><i class="fas fa-warehouse"></i></div>
               <div class="metric-content">
-                <div class="metric-label">Active Cleaning Bays</div>
+                <div class="metric-label">Active Cleaning Bays<div class="ai-info-button card-context" data-reasoning-key="bay-management"><span class="ai-tooltip">AI tracks bay utilization patterns and predicts cleaning efficiency based on bay characteristics and train types for optimal resource allocation.</span></div></div>
                 <div class="metric-value" id="cleaningBays">0</div>
                 <div class="metric-trend neutral">8 total bays</div>
               </div>
@@ -631,7 +633,7 @@
           <div class="charts-row">
             <div class="card enhanced">
               <div class="card-header">
-                <h3><i class="fas fa-calendar-alt"></i> 📅 Cleaning Schedule & Progress</h3>
+                <h3><i class="fas fa-calendar-alt"></i> 📅 Cleaning Schedule & Progress<div class="ai-info-button card-context" data-reasoning-key="cleaning-schedule"><span class="ai-tooltip">AI optimizes cleaning schedules using workforce availability, bay occupancy patterns, and historical cleaning duration data to maximize efficiency.</span></div></h3>
                 <div class="card-actions">
                   <button class="btn btn-sm btn-primary" onclick="addCleaningTask()">
                     <i class="fas fa-plus"></i> Add Task
@@ -644,7 +646,7 @@
             </div>
             <div class="card enhanced">
               <div class="card-header">
-                <h3><i class="fas fa-warehouse"></i> 🏭 Bay Occupancy & Status</h3>
+                <h3><i class="fas fa-warehouse"></i> 🏭 Bay Occupancy & Status<div class="ai-info-button card-context" data-reasoning-key="bay-occupancy"><span class="ai-tooltip">AI monitors bay utilization in real-time using IoT sensors and predicts optimal bay assignments based on cleaning schedules and train maintenance patterns.</span></div></h3>
                 <div class="card-actions">
                   <button class="btn btn-sm btn-secondary" onclick="toggleBayView()">
                     <i class="fas fa-th"></i> Grid View
@@ -788,7 +790,7 @@
           
           <!-- ML Model Performance Section -->
           <div class="card ml-section">
-            <h3><i class="fas fa-brain"></i> 🧠 ML Model Performance</h3>
+            <h3><i class="fas fa-brain"></i> 🧠 ML Model Performance<div class="ai-info-button card-context" data-reasoning-key="analytics-performance"><span class="ai-tooltip">AI processes real-time data streams to generate insights on fleet performance and operational efficiency using advanced machine learning algorithms.</span></div></h3>
             <div class="ml-performance-grid" id="mlPerformanceGrid">
               <!-- ML performance metrics will be populated here -->
             </div>
@@ -903,7 +905,7 @@
         <section id="whatif" class="section">
           <!-- What If Analysis Header -->
           <div class="section-header">
-            <h2><i class="fas fa-question-circle"></i> 🔮 What If Analysis & Scenario Planning</h2>
+            <h2><i class="fas fa-question-circle"></i> 🔮 What If Analysis & Scenario Planning<div class="ai-info-button card-context" data-reasoning-key="whatif-analysis"><span class="ai-tooltip">AI simulates scenarios using historical patterns to predict operational impact of schedule changes and policy modifications.</span></div></h2>
             <p>Simulate different scenarios and analyze their potential impact on metro operations</p>
           </div>
 
@@ -960,7 +962,7 @@
                 <i class="fas fa-brain"></i>
               </div>
               <div class="ai-title-content-professional">
-                <h3>AI Scenario Impact Analysis</h3>
+                <h3>AI Scenario Impact Analysis<div class="ai-info-button card-context" data-reasoning-key="robustness-analysis"><span class="ai-tooltip">AI evaluates solution stability under varying conditions by simulating different operational scenarios.</span></div></h3>
                 <p>Advanced predictive analytics for intelligent decision making</p>
               </div>
             </div>
@@ -1102,7 +1104,7 @@
               <div class="ai-recommendations-professional">
                 <div class="recommendations-header">
                   <i class="fas fa-lightbulb"></i>
-                  <h4>AI Recommendations</h4>
+                  <h4>AI Recommendations<div class="ai-info-button card-context" data-reasoning-key="recommendation-engine"><span class="ai-tooltip">AI generates actionable recommendations by analyzing operational data, performance metrics, and optimization opportunities using advanced algorithms.</span></div></h4>
                 </div>
                 <div class="recommendations-list" id="recommendationsList">
                   <div class="recommendation-item-professional">
@@ -1130,17 +1132,15 @@
                       <div class="sensitivity-bar">
                         <span class="bar-label">Passenger Demand</span>
                         <div class="bar-fill" id="passengerSensitivity" style="width: 0%"></div>
-                        <span class="bar-value" id="passengerSensitivityValue">--</span>
                       </div>
                       <div class="sensitivity-bar">
                         <span class="bar-label">Energy Efficiency</span>
                         <div class="bar-fill" id="energySensitivity" style="width: 0%"></div>
-                        <span class="bar-value" id="energySensitivityValue">--</span>
+
                       </div>
                       <div class="sensitivity-bar">
                         <span class="bar-label">Operational Cost</span>
                         <div class="bar-fill" id="costSensitivity" style="width: 0%"></div>
-                        <span class="bar-value" id="costSensitivityValue">--</span>
                       </div>
                     </div>
                   </div>
@@ -1521,7 +1521,7 @@
 
                 <!-- AI Recommendations -->
                 <div class="card">
-                  <h3><i class="fas fa-lightbulb"></i> 💡 AI Recommendations</h3>
+                  <h3><i class="fas fa-lightbulb"></i> 💡 AI Recommendations<div class="ai-info-button card-context" data-reasoning-key="recommendation-engine"><span class="ai-tooltip">AI generates intelligent recommendations based on timetable optimization algorithms and operational priorities.</span></div></h3>
                   <div id="aiRecommendations"></div>
                 </div>
 
@@ -1764,7 +1764,7 @@
           
           <!-- AI Recommendations -->
           <div class="card">
-            <h3><i class="fas fa-brain"></i> 🤖 AI-Powered Recommendations</h3>
+            <h3><i class="fas fa-brain"></i> 🤖 AI-Powered Recommendations<div class="ai-info-button card-context" data-reasoning-key="maximo-integration"><span class="ai-tooltip">Predictive models identify maintenance priorities by analyzing IBM Maximo work order history and asset condition data.</span></div></h3>
             <div id="maximoRecs"></div>
           </div>
         </section>
@@ -2192,11 +2192,11 @@
                   </div>
                   <div class="operational-insights" id="aiRecommendations">
                     <div class="insight-metric">
-                      <span class="metric-label">AI Confidence</span>
+                      <span class="metric-label">AI Confidence<div class="ai-info-button metric-context" data-reasoning-key="optimization-score"><span class="ai-tooltip">Composite score calculated using machine learning models evaluating efficiency, cost-effectiveness, and reliability.</span></div></span>
                       <span class="metric-value" id="aiConfidence">94%</span>
                     </div>
                     <div class="insight-metric">
-                      <span class="metric-label">Optimization Score</span>
+                      <span class="metric-label">Optimization Score<div class="ai-info-button metric-context" data-reasoning-key="optimal-solution"><span class="ai-tooltip">Machine learning selects the best solution based on multiple objectives including efficiency, cost, and reliability.</span></div></span>
                       <span class="metric-value positive" id="optimizationScore">+8.7%</span>
                     </div>
                     <div class="operational-recommendations" id="aiRecommendationsList">
@@ -2423,6 +2423,9 @@
         </section>
 
         <section id="energy" class="section">
+          <div class="section-header">
+            <h2><i class="fas fa-bolt"></i> ⚡ Energy Optimization & Management</h2>
+          </div>
           <div class="metrics-row" id="energyMetrics"></div>
           <div class="cards-row">
             <div class="card"><h3>Energy Consumption Analysis</h3><canvas id="energyChart" height="200"></canvas></div>

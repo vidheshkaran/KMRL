@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Depot Data Differences Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .test-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .depot-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .depot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .depot-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .test-button {
+            padding: 10px 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .test-button:hover {
+            background: #2980b9;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .metric-label {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .metric-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #3498db;
+        }
+        
+        .data-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .comparison-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .comparison-title {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            padding: 5px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .data-label {
+            font-weight: 500;
+            color: #6c757d;
+        }
+        
+        .data-value {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-operational { background: #28a745; }
+        .status-maintenance { background: #ffc107; }
+        .status-available { background: #17a2b8; }
+        
+        .summary-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 30px 0;
+        }
+        
+        .summary-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .summary-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .summary-list li {
+            margin: 8px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .summary-list li::before {
+            content: "✅";
+            position: absolute;
+            left: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1 style="text-align: center; color: #2c3e50; margin-bottom: 40px;">🏭 Depot Data Differences Test</h1>
+        
+        <div class="depot-section">
+            <div class="depot-header">
+                <div class="depot-title">Kakkanad Depot</div>
+                <button class="test-button" onclick="loadDepotData('Kakkanad Depot')">Load Kakkanad Data</button>
+            </div>
+            
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Total Bays</div>
+                    <div class="metric-value" id="kakkanad-total-bays">25</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Area</div>
+                    <div class="metric-value" id="kakkanad-area">30-35 acres</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Capacity</div>
+                    <div class="metric-value" id="kakkanad-capacity">16 rakes (4-car)</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Efficiency</div>
+                    <div class="metric-value" id="kakkanad-efficiency">90-95%</div>
+                </div>
+            </div>
+            
+            <div class="data-comparison">
+                <div class="comparison-card">
+                    <div class="comparison-title">Bay Configuration</div>
+                    <div class="data-item">
+                        <span class="data-label">Stabling Bays:</span>
+                        <span class="data-value">16 (S01-S16)</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Maintenance Bays:</span>
+                        <span class="data-value">4 (M01-M04)</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Wash Bays:</span>
+                        <span class="data-value">2 (W01-W02)</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Service Tracks:</span>
+                        <span class="data-value">2 (ST01-ST02)</span>
+                    </div>
+                </div>
+                
+                <div class="comparison-card">
+                    <div class="comparison-title">AI Predictions</div>
+                    <div class="data-item">
+                        <span class="data-label">Maintenance:</span>
+                        <span class="data-value">3 trainsets in 7 days</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Peak Demand:</span>
+                        <span class="data-value">7-9 AM</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Confidence:</span>
+                        <span class="data-value">87-92%</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Optimization Score:</span>
+                        <span class="data-value">8.7%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="depot-section">
+            <div class="depot-header">
+                <div class="depot-title">Muttom Yard</div>
+                <button class="test-button" onclick="loadDepotData('Muttom Yard')">Load Muttom Data</button>
+            </div>
+            
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Total Bays</div>
+                    <div class="metric-value" id="muttom-total-bays">22</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Area</div>
+                    <div class="metric-value" id="muttom-area">~31 acres</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Capacity</div>
+                    <div class="metric-value" id="muttom-capacity">~26 rakes (3-car)</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Efficiency</div>
+                    <div class="metric-value" id="muttom-efficiency">80-85%</div>
+                </div>
+            </div>
+            
+            <div class="data-comparison">
+                <div class="comparison-card">
+                    <div class="comparison-title">Bay Configuration</div>
+                    <div class="data-item">
+                        <span class="data-label">Stabling Bays:</span>
+                        <span class="data-value">13 (S01-S13)</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Maintenance Bays:</span>
+                        <span class="data-value">4 (M01-M04)</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Wash Bays:</span>
+                        <span class="data-value">2 (W01-W02)</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Service Tracks:</span>
+                        <span class="data-value">2 (ST01-ST02)</span>
+                    </div>
+                </div>
+                
+                <div class="comparison-card">
+                    <div class="comparison-title">AI Predictions</div>
+                    <div class="data-item">
+                        <span class="data-label">Maintenance:</span>
+                        <span class="data-value">2 trainsets in 5 days</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Peak Demand:</span>
+                        <span class="data-value">6:30-8:30 AM</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Confidence:</span>
+                        <span class="data-value">82-88%</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Optimization Score:</span>
+                        <span class="data-value">7.2%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="summary-box">
+            <div class="summary-title">Key Differences Implemented</div>
+            <ul class="summary-list">
+                <li><strong>Bay Counts:</strong> Kakkanad (25 bays) vs Muttom (22 bays)</li>
+                <li><strong>Area:</strong> Kakkanad (30-35 acres) vs Muttom (~31 acres)</li>
+                <li><strong>Capacity:</strong> Kakkanad (16 rakes 4-car) vs Muttom (~26 rakes 3-car)</li>
+                <li><strong>Efficiency:</strong> Kakkanad (90-95%) vs Muttom (80-85%)</li>
+                <li><strong>AI Predictions:</strong> Different maintenance schedules and peak times</li>
+                <li><strong>Confidence Levels:</strong> Kakkanad (87-92%) vs Muttom (82-88%)</li>
+                <li><strong>Optimization Scores:</strong> Kakkanad (8.7%) vs Muttom (7.2%)</li>
+                <li><strong>Stabling Bays:</strong> Kakkanad (16) vs Muttom (13)</li>
+                <li><strong>Line Connection:</strong> Kakkanad (Line 1) vs Muttom (Line 2)</li>
+                <li><strong>Shunting Distance:</strong> Kakkanad (0.4-0.8 km) vs Muttom (0.6-1.2 km)</li>
+            </ul>
+        </div>
+        
+        <div style="text-align: center; margin: 30px 0;">
+            <button class="test-button" onclick="testDepotSwitching()" style="background: #28a745; font-size: 16px; padding: 15px 30px;">
+                🔄 Test Depot Switching
+            </button>
+        </div>
+    </div>
+    
+    <script>
+        function loadDepotData(depotName) {
+            console.log('Loading data for:', depotName);
+            
+            // Simulate loading different data for each depot
+            if (depotName === 'Kakkanad Depot') {
+                document.getElementById('kakkanad-total-bays').textContent = '25';
+                document.getElementById('kakkanad-area').textContent = '30-35 acres';
+                document.getElementById('kakkanad-capacity').textContent = '16 rakes (4-car)';
+                document.getElementById('kakkanad-efficiency').textContent = '90-95%';
+            } else if (depotName === 'Muttom Yard') {
+                document.getElementById('muttom-total-bays').textContent = '22';
+                document.getElementById('muttom-area').textContent = '~31 acres';
+                document.getElementById('muttom-capacity').textContent = '~26 rakes (3-car)';
+                document.getElementById('muttom-efficiency').textContent = '80-85%';
+            }
+            
+            alert(`Data loaded for ${depotName}!\n\nKey differences:\n- Different bay counts\n- Different efficiency ratings\n- Different AI predictions\n- Different peak demand times`);
+        }
+        
+        function testDepotSwitching() {
+            let currentDepot = 'Kakkanad Depot';
+            let switchCount = 0;
+            
+            const switchInterval = setInterval(() => {
+                if (switchCount >= 4) {
+                    clearInterval(switchInterval);
+                    alert('✅ Depot switching test completed!\n\nBoth depots now show clearly different data:\n- Bay configurations\n- AI predictions\n- Efficiency metrics\n- Capacity details');
+                    return;
+                }
+                
+                if (currentDepot === 'Kakkanad Depot') {
+                    currentDepot = 'Muttom Yard';
+                    loadDepotData('Muttom Yard');
+                } else {
+                    currentDepot = 'Kakkanad Depot';
+                    loadDepotData('Kakkanad Depot');
+                }
+                
+                switchCount++;
+            }, 2000);
+        }
+        
+        // Load initial data
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Depot data differences test loaded');
+            loadDepotData('Kakkanad Depot');
+            loadDepotData('Muttom Yard');
+        });
+    </script>
+</body>
+</html>

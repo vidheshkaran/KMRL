@@ -29,6 +29,11 @@
   --gray-700: #2d3748;
   --gray-800: #1a202c;
   --gray-500: #718096;
+  --info-button-bg: rgba(255, 255, 255, 0.8);
+  --info-button-border: rgba(52, 152, 219, 0.3);
+  --info-button-hover: rgba(52, 152, 219, 0.1);
+  --tooltip-bg: rgba(15, 20, 30, 0.95);
+  --tooltip-text: #ffffff;
 }
 
 * {

@@ -55,12 +55,12 @@ async function loadCleaningData() {
 
 async function loadCleaningSchedule() {
   try {
-    // Mock cleaning schedule data
+    // Enhanced cleaning schedule data matching the dashboard image
     const scheduleData = [
-      { train_id: 'KMRL-001', bay: 'A01', start_time: '06:00', end_time: '07:00', staff: 'Rajesh, Priya', status: 'Completed' },
-      { train_id: 'KMRL-002', bay: 'A02', start_time: '06:30', end_time: '07:30', staff: 'Suresh, Anita', status: 'In Progress' },
-      { train_id: 'KMRL-003', bay: 'A03', start_time: '07:00', end_time: '08:00', staff: 'Rajesh, Priya, Suresh', status: 'Scheduled' },
-      { train_id: 'KMRL-004', bay: 'A04', start_time: '07:30', end_time: '08:30', staff: 'Anita, Rajesh', status: 'Scheduled' }
+      { train_id: 'KMRL-001', bay: 'A01', start_time: '06:00', end_time: '07:00', staff: 'Rajesh, Priya', status: 'COMPLETED' },
+      { train_id: 'KMRL-002', bay: 'A02', start_time: '06:30', end_time: '07:30', staff: 'Suresh, Anita', status: 'IN PROGRESS' },
+      { train_id: 'KMRL-003', bay: 'A03', start_time: '07:00', end_time: '08:00', staff: 'Rajesh, Priya, Suresh', status: 'SCHEDULED' },
+      { train_id: 'KMRL-004', bay: 'A04', start_time: '07:30', end_time: '08:30', staff: 'Anita, Rajesh', status: 'SCHEDULED' }
     ];
     
     const scheduleContainer = document.getElementById('cleaningSchedule');
@@ -103,8 +103,7 @@ async function loadBayOccupancy() {
       { bay: 'A01', status: 'Occupied', train_id: 'KMRL-001', occupancy_time: '2h 15m' },
       { bay: 'A02', status: 'Occupied', train_id: 'KMRL-002', occupancy_time: '1h 45m' },
       { bay: 'A03', status: 'Available', train_id: null, occupancy_time: '0m' },
-      { bay: 'A04', status: 'Maintenance', train_id: null, occupancy_time: '3h 20m' },
-      { bay: 'A05', status: 'Available', train_id: null, occupancy_time: '0m' }
+      { bay: 'A04', status: 'Maintenance', train_id: null, occupancy_time: '3h 20m' }
     ];
     
     const occupancyContainer = document.getElementById('bayOccupancy');
